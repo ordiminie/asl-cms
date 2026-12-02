@@ -93,6 +93,14 @@ import {
   parseEmailAddress,
 } from '@/lib/emails/transport/email-transport'
 import VerificationEmail from '@/lib/emails/verification-email'
+import WaterReadingsReportMail, {
+  emailSummaryOf,
+  introOf,
+  summaryRowsOf,
+  WATER_READINGS_REPORT_NAMESPACE,
+  WATER_READINGS_REPORT_SUBJECT_MAX_LENGTH,
+  type WaterReadingsReportEmailAssociation,
+} from '@/lib/emails/water-readings-report-email'
 import WelcomeFollowUpEmail from '@/lib/emails/welcome-follow-up-email'
 import type {SupportedLocale} from '@/lib/helper/locale-helper'
 import {logger} from '@/lib/logger'
@@ -149,6 +157,7 @@ import {
   type ScheduledJobHandlers,
   type ScheduledJobOutcome,
 } from './types/domain/scheduled-job-types'
+import type {WaterReadingImportReportDTO} from './types/domain/water-reading-import-types'
 
 const DEFAULT_EMAIL_FROM = 'onboarding@resend.dev'
 
@@ -2015,3 +2024,76 @@ export const sendInvoiceStatusAlertEmailService = async ({
 export const readEmailTagStatisticsService = async (
   query: TagStatisticsQuery
 ): Promise<TagStatisticsResult> => getEmailTransport().readTagStatistics(query)
+
+/**
+ * Envoie le rapport d'un import de releves d'eau au Bureau et a la
+ * Presidence (s17, ecran 3) : **un envoi par adresse**, dans l'ordre recu.
+ * Comptages, lignes et compteurs seulement, ni nom ni parcelle. Notification
+ * au bureau (`board_notification`) : chaque envoi decompte le budget du
+ * tenant et peut etre reporte (s52) ; l'issue de chaque envoi est rendue
+ * telle quelle. Un echec du transport remonte a l'appelant.
+ */
+export const sendWaterReadingsReportEmailService = async ({
+  organizationId,
+  recipients,
+  locale,
+  association,
+  fileName,
+  importedAt,
+  report,
+  importUrl,
+}: {
+  organizationId: string
+  recipients: readonly string[]
+  locale: SupportedLocale
+  association: WaterReadingsReportEmailAssociation
+  fileName: string
+  importedAt: Date
+  report: WaterReadingImportReportDTO
+  importUrl: string
+}): Promise<EmailSendResult[]> => {
+  const t = await getTranslations({
+    locale,
+    namespace: WATER_READINGS_REPORT_NAMESPACE,
+  })
+  const summary = emailSummaryOf(report)
+  const props = {association, summary, fileName, importedAt, importUrl, locale}
+  const text = [
+    t('title'),
+    introOf(t, props),
+    summaryRowsOf(t, summary)
+      .map((row) => t('textRow', row))
+      .join('\n'),
+    t('rejectedTitle'),
+    summary.rejections.length === 0
+      ? t('rejectedNone')
+      : summary.rejections
+          .map((rejection) =>
+            t('textRejection', {
+              line: rejection.line,
+              meter: rejection.meterNumber,
+              reason: t(`reasons.${rejection.reason}`),
+            })
+          )
+          .join('\n'),
+    t('detail'),
+    `${t('urlIntro')}\n${importUrl}`,
+    t('footer', {name: association.name}),
+  ].join('\n\n')
+  const subject = fitToLength(
+    t('subject', {rejected: summary.rejections.length}),
+    WATER_READINGS_REPORT_SUBJECT_MAX_LENGTH
+  )
+
+  const results: EmailSendResult[] = []
+  for (const to of recipients) {
+    results.push(
+      await sendEmailService(
+        {to, subject, text, react: WaterReadingsReportMail(props)},
+        {scope: 'tenant', organizationId, nature: 'board_notification'},
+        {recipientType: 'system'}
+      )
+    )
+  }
+  return results
+}

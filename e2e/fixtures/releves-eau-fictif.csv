@@ -1,0 +1,8 @@
+Rue;Parcelle;Propriétaire;Occupant;Type compteur;N° compteur;Index 10/01/2026;Index 10/07/2026;Index 15/11/2026;Index estimés (H);Consommation;Observation
+Allée des Essais;12;Nom-Fictif-S17;;GPA;00TC000012;100;120;140;;20;
+Allée des Essais;13;Nom-Fictif-S17;;GPA;00TC000013;50;55;60;10/07/2026;5;Lecture impossible
+Allée des Essais;47;Nom-Fictif-S17;;GPA;00TC000047;200;210;230;;20;
+Allée des Essais;022;Nom-Fictif-S17;;GPA;00TC000021;10;12;15;;3;
+Allée des Essais;999;Nom-Fictif-S17;;GPA;00TC000099;1;2;3;;1;
+Allée des Essais;998;Nom-Fictif-S17;;GPA;00TC000098;30;20;25;;5;
+Allée des Essais;997;Nom-Fictif-S17;;EXT;00TC000097;5;illisible;7;;2;

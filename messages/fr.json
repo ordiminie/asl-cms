@@ -1008,6 +1008,52 @@
         "urlIntro": "Ouvrir les réglages de l’association :",
         "footer": "Cet email vous est envoyé parce qu’une facture du site de {name} porte un statut inconnu, et que cette adresse est celle que l’association a choisie pour ces signalements."
       }
+    },
+    "waterReadings": {
+      "report": {
+        "subject": "{rejected, plural, =0 {Relevés d’eau importés : aucune ligne mise de côté} one {Relevés d’eau importés : # ligne mise de côté} other {Relevés d’eau importés : # lignes mises de côté}}",
+        "preview": "{recorded, plural, =0 {Aucun nouveau relevé} one {# relevé enregistré} other {# relevés enregistrés}} sur le site de {name}",
+        "title": "Relevés d’eau importés",
+        "intro": "Le fichier {fileName} a été importé le {date} à {hour}:{minute} sur le site de {name}.",
+        "summaryTitle": "Bilan",
+        "labels": {
+          "linesRead": "Lignes lues",
+          "linesImported": "Lignes importées",
+          "linesRejected": "Lignes mises de côté",
+          "readingsRecorded": "Relevés enregistrés",
+          "readingsAlreadyPresent": "Relevés déjà présents",
+          "parcelMismatches": "Parcelle différente de celle du compteur",
+          "unownedReadings": "Relevés sans propriétaire à leur date",
+          "period": "Période"
+        },
+        "textRow": "{label} : {value}",
+        "periodValue": "{from} → {to}",
+        "noPeriod": "aucune",
+        "rejectedTitle": "Lignes mises de côté",
+        "rejectedNone": "Aucune ligne mise de côté.",
+        "columns": {
+          "line": "Ligne",
+          "meter": "Compteur",
+          "reason": "Motif"
+        },
+        "textRejection": "Ligne {line} · {meter} · {reason}",
+        "reasons": {
+          "malformed_line": "Ligne mal formée",
+          "missing_meter": "Compteur absent",
+          "duplicate_meter": "Compteur en double dans le fichier",
+          "unreadable_index": "Index illisible",
+          "no_index": "Aucun index",
+          "index_decrease": "Index en recul",
+          "unknown_meter": "Compteur inconnu du site",
+          "shared_meter": "Compteur porté par plusieurs parcelles du site",
+          "conflicting_reading": "Index différent d’un relevé déjà enregistré",
+          "write_failed": "Enregistrement interrompu, à relancer"
+        },
+        "detail": "Le détail avec les fiches concernées est sur le site. Il n’y est pas conservé : relancez le même fichier pour le réafficher, rien ne sera enregistré deux fois.",
+        "action": "Ouvrir l’import des relevés",
+        "urlIntro": "Si le bouton ne fonctionne pas, copiez cette adresse :",
+        "footer": "Cet email vous est envoyé parce qu’un fichier de relevés d’eau a été importé sur le site de {name}, et que vous êtes membre du Bureau ou de la Présidence de l’association."
+      }
     }
   },
   "Tasks": {
@@ -4247,7 +4293,8 @@
         "removeFailed": "Les fiches n’ont pas été retirées du groupe. Rien n’a changé. Réessayez."
       }
     },
-    "importContacts": "Mettre à jour les coordonnées"
+    "importContacts": "Mettre à jour les coordonnées",
+    "importWaterReadings": "Importer les relevés d’eau"
   },
   "MemberSpaceLayout": {
     "skipToContent": "Aller au contenu"
@@ -6052,6 +6099,131 @@
       "importAnother": "Importer un autre fichier",
       "pageError": "Le rapport n’a pas pu s’afficher. La mise à jour, elle, est terminée.",
       "pageErrorNext": "Relancez le même fichier pour retrouver le rapport : ce qui est déjà fait ne changera pas."
+    }
+  },
+  "BureauWaterReadingImport": {
+    "metadata": {
+      "title": "Importer les relevés d’eau"
+    },
+    "breadcrumb": {
+      "label": "Fil d’Ariane",
+      "parent": "Propriétaires",
+      "current": "Importer les relevés d’eau"
+    },
+    "title": "Importer les relevés d’eau",
+    "intro": "Déposez le fichier des relevés de compteurs de l’année. Chaque relevé est rattaché au compteur et au propriétaire de la parcelle à la date du relevé.",
+    "file": {
+      "cardTitle": "Fichier",
+      "help": "Fichier CSV (.csv) des relevés, 16 Mo au plus. Une ligne par compteur, une colonne « Index » par date de relevé.",
+      "choose": "Choisir un fichier",
+      "chooseAnother": "Choisir un autre fichier",
+      "inputLabel": "Fichier des relevés d’eau"
+    },
+    "explain": {
+      "title": "Ce qui va se passer",
+      "meter": "Chaque ligne est rapprochée d’une parcelle par son numéro de compteur. Un compteur inconnu du site est mis de côté et listé au rapport.",
+      "dated": "Chaque colonne « Index » devient un relevé daté. Le relevé suit la parcelle : après une vente, il reste au propriétaire de l’époque.",
+      "doubtful": "Les lignes douteuses (index illisible, index qui recule, compteur en double) sont mises de côté, sans bloquer les autres. Le site ne corrige rien : corrigez le fichier, puis relancez-le.",
+      "noDuplicate": "Un relevé déjà enregistré n’est pas dupliqué : relancer le même fichier ne change rien.",
+      "email": "Le rapport est envoyé par email au Bureau et à la Présidence."
+    },
+    "submit": "Importer les relevés",
+    "submitting": "Import en cours…",
+    "progress": "Import depuis {file} en cours…",
+    "cancel": "Annuler",
+    "missingInput": "Choisissez un fichier pour continuer.",
+    "retry": "Réessayer",
+    "denied": {
+      "title": "Cette page ne vous est pas accessible",
+      "description": "L’import des relevés d’eau est réservé aux rôles choisis par l’association. Pour consulter une fiche, ouvrez-la depuis la liste des propriétaires.",
+      "back": "Revenir aux propriétaires"
+    },
+    "errors": {
+      "forbidden": "L’import des relevés d’eau est réservé aux rôles choisis par l’association.",
+      "invalidData": "Choisissez un fichier pour continuer.",
+      "fileType": "Le fichier doit être un fichier CSV (.csv).",
+      "fileTooLarge": "Le fichier dépasse 16 Mo.",
+      "unreadableTitle": "Le fichier ne peut pas être lu.",
+      "missingColumns": "Il manque la colonne « N° compteur », ou aucune colonne « Index jj/mm/aaaa ».",
+      "nothingRecorded": "Aucun relevé n’a été enregistré.",
+      "chooseAnotherFile": "Choisissez un autre fichier.",
+      "failedTitle": "L’import s’est arrêté en cours de route.",
+      "failed": "Les relevés déjà enregistrés sont conservés. Relancez le même fichier pour terminer : ce qui est déjà fait ne sera pas enregistré deux fois."
+    },
+    "report": {
+      "title": "Rapport d’import des relevés",
+      "done": "Import terminé : {readings, plural, one {# relevé enregistré} other {# relevés enregistrés}} pour {meters, plural, one {# compteur} other {# compteurs}}.",
+      "toReview": "{rejected, plural, =0 {Aucune ligne mise de côté} one {# ligne mise de côté} other {# lignes mises de côté}} et {points, plural, =0 {aucun point à vérifier} one {# point à vérifier} other {# points à vérifier}}, détaillés ci-dessous.",
+      "nothingNew": "Aucun nouveau relevé : ceux de ce fichier sont déjà enregistrés.",
+      "stillRejected": "{rejected, plural, =0 {Aucune ligne n’a été mise de côté.} one {La ligne mise de côté l’est toujours.} other {Les # lignes mises de côté le sont toujours.}}",
+      "noneUsefulTitle": "Aucun relevé n’a été enregistré.",
+      "noneUsefulBody": "Toutes les lignes ont été mises de côté. Le plus souvent, les compteurs du fichier ne sont pas ceux du site : vérifiez que c’est bien le fichier de {name}.",
+      "emailSent": "Rapport envoyé par email au Bureau et à la Présidence ({count, plural, one {# adresse} other {# adresses}}). L’email donne les comptages et les lignes mises de côté, sans nom de propriétaire.",
+      "emailDeferredTitle": "L’email du rapport partira demain matin.",
+      "emailDeferredBody": "Le plafond d’envois du jour de l’association est atteint : l’envoi au Bureau et à la Présidence est reporté au {date}, sans rien à faire de votre part. Le rapport ci-dessous est complet.",
+      "emailFailed": "L’email du rapport n’a pas pu partir. Le rapport ci-dessous est complet ; relancez le même fichier pour renvoyer l’email, rien ne sera enregistré deux fois.",
+      "emailNoRecipient": "Aucun compte du Bureau ni de la Présidence n’a d’adresse : le rapport n’a pas été envoyé par email.",
+      "privacy": "Ce rapport n’est pas conservé sur le site. Pour le retrouver, relancez le même fichier : ce qui est déjà enregistré ne change pas.",
+      "summaryTitle": "Bilan",
+      "summary": {
+        "linesRead": "Lignes lues",
+        "linesImported": "Lignes importées",
+        "linesRejected": "Lignes mises de côté",
+        "membersConcerned": "Membres concernés",
+        "readingsRecorded": "Relevés enregistrés",
+        "readingsAlreadyPresent": "Relevés déjà présents",
+        "period": "Période",
+        "estimatedReadings": "Index estimés par le releveur"
+      },
+      "periodValue": "{from} → {to}",
+      "noPeriod": "Aucune",
+      "sections": {
+        "rejections": {
+          "title": "Lignes mises de côté",
+          "intro": "Ces lignes n’ont rien enregistré. Corrigez-les dans le fichier, puis relancez-le : les autres lignes ne seront pas enregistrées deux fois.",
+          "empty": "Aucune ligne mise de côté."
+        },
+        "parcelMismatches": {
+          "title": "Parcelle différente de celle du compteur",
+          "intro": "Le relevé est enregistré sur la parcelle qui porte ce compteur sur le site. Si le fichier a raison, corrigez la parcelle depuis la fiche.",
+          "empty": "Chaque parcelle du fichier est celle de son compteur."
+        },
+        "unowned": {
+          "title": "Relevés sans propriétaire à leur date",
+          "intro": "Le relevé est enregistré sur la parcelle, mais aucune fiche n’en était propriétaire à cette date : il n’apparaîtra dans aucun espace membre. Vérifiez la propriété de la parcelle depuis sa fiche.",
+          "empty": "Tous les relevés ont un propriétaire à leur date."
+        }
+      },
+      "columns": {
+        "line": "Ligne",
+        "meter": "Compteur",
+        "fileParcel": "Parcelle (fichier)",
+        "reason": "Motif",
+        "parcelInFile": "Parcelle dans le fichier",
+        "parcelOnSite": "Parcelle du compteur sur le site",
+        "profile": "Fiche",
+        "parcel": "Parcelle",
+        "unownedDates": "Relevés sans propriétaire"
+      },
+      "noValue": "—",
+      "noProfile": "Aucune fiche à cette date",
+      "reasons": {
+        "malformed_line": "Ligne mal formée : elle n’a pas autant de cellules que de colonnes",
+        "missing_meter": "Compteur absent",
+        "duplicate_meter": "Compteur en double dans le fichier (voir la ligne {related})",
+        "unreadable_index": "Index illisible (colonne « Index {date} »)",
+        "no_index": "Aucun index",
+        "index_decrease": "Index en recul : {value} le {date}, {previousValue} le {previousDate}",
+        "unknown_meter": "Compteur inconnu du site",
+        "shared_meter": "Compteur porté par plusieurs parcelles du site",
+        "conflicting_reading": "Index différent d’un relevé déjà enregistré : {storedValue} le {date} sur le site, {value} dans le fichier",
+        "write_failed": "Enregistrement interrompu : relancez le même fichier"
+      },
+      "backToList": "Retour aux propriétaires",
+      "importAnother": "Importer un autre fichier",
+      "pageError": "Le rapport ne s’affiche pas.",
+      "pageErrorNext": "L’import, lui, est terminé et le rapport est parti par email. Relancez le même fichier pour l’afficher : rien ne sera enregistré deux fois.",
+      "retryFile": "Relancer le même fichier"
     }
   }
 }

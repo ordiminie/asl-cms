@@ -14,6 +14,7 @@ import {
 } from './tenant-member-invoices-seed'
 import {
   TEST_MEMBER_PROFILES,
+  TEST_PARCEL_METERS,
   TEST_PARCEL_OWNERSHIPS,
 } from './tenant-member-profiles-seed'
 import {TEST_TENANT_SETTINGS} from './tenant-settings-seed'
@@ -666,6 +667,20 @@ const seed = async () => {
         ownership.startsOn,
         ownership.endsOn,
       ]
+    )
+  }
+
+  // Compteurs d'eau fictifs (s17, ADR 079) : l'import des releves rapproche
+  // chaque ligne par numero de compteur.
+  for (const meter of TEST_PARCEL_METERS) {
+    await client.query(
+      `
+      UPDATE "parcel" p
+      SET meter_number = $3
+      FROM "organization" o
+      WHERE o.slug = $1 AND p.organization_id = o.id AND p.number = $2;
+    `,
+      [meter.organizationSlug, meter.parcelNumber, meter.meterNumber]
     )
   }
 

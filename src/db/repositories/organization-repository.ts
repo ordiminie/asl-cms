@@ -597,3 +597,26 @@ export const getOrganizationOwnersDao = async (
         ne(user.role, 'super_admin')
       )
     )
+
+/**
+ * Les adresses des comptes Bureau et President(e) de l'association, hors
+ * SuperAdmin, dedoublonnees (s17) : les destinataires du rapport d'import des
+ * releves, lus par role, jamais codes en dur (ADR 010).
+ */
+export const getOrganizationBoardEmailsDao = async (
+  organizationId: string
+): Promise<string[]> => {
+  const rows = await getDb()
+    .selectDistinct({email: user.email})
+    .from(member)
+    .innerJoin(user, eq(user.id, member.userId))
+    .where(
+      and(
+        eq(member.organizationId, organizationId),
+        inArray(member.role, CAPABLE_ROLES),
+        ne(user.role, 'super_admin')
+      )
+    )
+    .orderBy(user.email)
+  return rows.map((row) => row.email)
+}

@@ -1,0 +1,6 @@
+import waterReadingImportServiceInterceptor from './interceptors/water-reading-import-service-logger-interceptor'
+
+export const canImportWaterReadingsService =
+  waterReadingImportServiceInterceptor.canImportWaterReadingsService
+export const importWaterReadingsService =
+  waterReadingImportServiceInterceptor.importWaterReadingsService

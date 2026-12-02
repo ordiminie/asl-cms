@@ -617,6 +617,20 @@
       "when": 1795773907800,
       "tag": "0087_chilly_black_tarantula",
       "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1796240719537,
+      "tag": "0088_clean_black_queen",
+      "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1796240733185,
+      "tag": "0089_water_reading_rls",
+      "breakpoints": true
     }
   ]
 }
