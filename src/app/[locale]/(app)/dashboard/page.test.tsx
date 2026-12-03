@@ -54,6 +54,14 @@ vi.mock('@/app/dal/member-space-dal', () => ({
     })
   ),
   getMyLandsDal: vi.fn(),
+  getMyWaterConsumptionDal: vi.fn(() =>
+    Promise.resolve({
+      status: 'ready',
+      landCount: 1,
+      hasAnyReading: false,
+      meters: [],
+    })
+  ),
 }))
 vi.mock('@/app/dal/shared-document-dal', () => ({
   getMySharedDocumentsDal: vi.fn(() =>
@@ -101,6 +109,7 @@ import {
   getMyIncidentReportsDal,
   getMyInvoicesDal,
   getMyLandsDal,
+  getMyWaterConsumptionDal,
 } from '@/app/dal/member-space-dal'
 
 import DashboardPage from './page'
@@ -660,5 +669,23 @@ describe('DashboardPage — « Mes documents » (s32)', () => {
     expect(
       await screen.findByRole('region', {name: 'Mes documents'})
     ).toHaveTextContent('Facture 2026')
+  })
+})
+
+describe('DashboardPage — « Ma consommation d’eau » (s18)', () => {
+  it('lit la consommation sur l’association du domaine, entre « Mes terrains » et « Mes factures »', async () => {
+    vi.mocked(getMyLandsDal).mockResolvedValue(parcelsOf())
+    vi.mocked(getMyContactDal).mockResolvedValue(CONTACT)
+
+    await renderDashboard()
+
+    const water = await screen.findByRole('region', {
+      name: 'Ma consommation d’eau',
+    })
+    expect(getMyWaterConsumptionDal).toHaveBeenCalledWith()
+    expect(water).toHaveTextContent('Aucun relevé importé pour l’instant')
+    const invoices = screen.getByRole('region', {name: 'Mes factures'})
+    expect(isBefore(myParcels(), water)).toBe(true)
+    expect(isBefore(water, invoices)).toBe(true)
   })
 })

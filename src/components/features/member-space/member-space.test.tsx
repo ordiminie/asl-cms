@@ -8,6 +8,7 @@ import type {
   MyInvoicesDTO,
   MyLandDTO,
   MyLandsDTO,
+  MyWaterConsumptionDTO,
 } from '@/services/types/domain/member-space-types'
 import type {SharedDocumentDTO} from '@/services/types/domain/shared-document-types'
 
@@ -48,6 +49,8 @@ const renderSpace = async (
     memberDocuments?: MyMemberDocumentDTO[] | null
     /** Sans fiche : la lecture des coordonnees ne rend rien (C5). */
     withoutProfile?: boolean
+    /** « Ma consommation d'eau » (s18). */
+    waterConsumption?: MyWaterConsumptionDTO
   } = {}
 ) => {
   const parcelsPromise = Promise.resolve(lands)
@@ -74,6 +77,14 @@ const renderSpace = async (
           reportSent={false}
           invoicesPromise={Promise.resolve(invoices ?? undefined)}
           openInvoicePdfAction={vi.fn()}
+          waterConsumptionPromise={Promise.resolve(
+            options.waterConsumption ?? {
+              status: 'ready',
+              landCount: 1,
+              hasAnyReading: false,
+              meters: [],
+            }
+          )}
           sharedDocumentsPromise={Promise.resolve(options.documents ?? [])}
           memberDocumentsPromise={Promise.resolve(
             options.memberDocuments === null
@@ -426,5 +437,81 @@ describe('MemberSpace — « Mes documents » (s32, écran 1)', () => {
 
     await screen.findByRole('region', {name: 'Mes factures'})
     expect(screen.queryByRole('region', {name: 'Mes documents'})).toBeNull()
+  })
+})
+
+describe('MemberSpace — « Ma consommation d’eau » (s18, écran 1)', () => {
+  const WATER = 'Ma consommation d’eau'
+  const follows = (a: Element, b: Element) =>
+    Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+  const CONSUMPTION: MyWaterConsumptionDTO = {
+    status: 'ready',
+    landCount: 1,
+    hasAnyReading: true,
+    meters: [
+      {
+        meterNumber: '00TS000012',
+        parcelNumbers: ['12'],
+        holderName: null,
+        soldOn: null,
+        years: [
+          {
+            year: 2026,
+            readings: [
+              {
+                readOn: '2026-02-03',
+                indexValue: 483,
+                isEstimated: false,
+                consumption: 103,
+                since: '2025-08-08',
+                regression: false,
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  }
+
+  it('avec parcelles : après « Mes terrains », avant « Mes factures »', async () => {
+    await renderSpace(THREE_LANDS, undefined, {waterConsumption: CONSUMPTION})
+
+    const water = await screen.findByRole('region', {name: WATER})
+    const invoices = screen.getByRole('region', {name: 'Mes factures'})
+    expect(follows(myLands(), water)).toBe(true)
+    expect(follows(water, invoices)).toBe(true)
+    expect(within(water).getAllByText('03/02/2026').length).toBeGreaterThan(0)
+  })
+
+  it('sans parcelle : la carte n’est pas rendue', async () => {
+    await renderSpace({accountName: 'Lucie', lands: []}, undefined, {
+      waterConsumption: CONSUMPTION,
+    })
+
+    expect(
+      await screen.findByRole('region', {name: 'Mes coordonnées'})
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('region', {name: WATER})).toBeNull()
+  })
+
+  it('sans fiche : la carte n’est pas rendue', async () => {
+    await renderSpace({accountName: 'Lucie', lands: []}, null, {
+      withoutProfile: true,
+      waterConsumption: CONSUMPTION,
+    })
+
+    expect(screen.queryByRole('region', {name: WATER})).toBeNull()
+  })
+
+  it('une lecture indisponible : l’alerte dans la carte, le reste de l’espace rendu', async () => {
+    await renderSpace(THREE_LANDS, undefined, {
+      waterConsumption: {status: 'unavailable'},
+    })
+
+    const water = await screen.findByRole('region', {name: WATER})
+    expect(within(water).getByRole('alert')).toBeInTheDocument()
+    expect(
+      screen.getByRole('region', {name: 'Mes factures'})
+    ).toBeInTheDocument()
   })
 })

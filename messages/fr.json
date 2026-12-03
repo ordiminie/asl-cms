@@ -4483,6 +4483,36 @@
       "syncFailedNever": "Les factures n’ont pas pu être mises à jour.",
       "unlinked": "Vos factures ne sont pas encore reliées à votre espace. Le bureau en est informé et s’en occupe."
     },
+    "waterConsumption": {
+      "title": "Ma consommation d’eau",
+      "intro": "{count, plural, one {Vos relevés par année, les plus récents en premier. La consommation est la différence avec le relevé précédent du même compteur.} other {Les relevés de vos # terrains, compteur par compteur, les plus récents en premier. Les consommations ne sont pas additionnées : chaque terrain a sa facture.}}",
+      "parcel": "Parcelle <mono>{number}</mono>",
+      "parcels": "Parcelles <mono>{numbers}</mono>",
+      "meter": "Compteur <mono>{number}</mono>",
+      "meterMissing": "Compteur non renseigné",
+      "soldOn": "vendue le {date}",
+      "caption": "Relevés {year}, les plus récents en premier",
+      "columns": {
+        "readOn": "Relevé le",
+        "index": "Index",
+        "consumption": "Consommation de la période",
+        "mention": "Mention"
+      },
+      "volume": "{value} m³",
+      "since": "depuis le {date}",
+      "first": "Premier relevé de ce compteur ici",
+      "regression": "Index en recul, voir le bureau",
+      "estimated": "Estimé par le releveur",
+      "noMeter": "Ce terrain n’a pas de compteur enregistré : aucun relevé ne peut s’y rattacher. Le bureau peut le compléter.",
+      "noReading": "Pas encore de relevé pour ce compteur. Les compteurs sont relevés deux fois par an ; le relevé apparaîtra ici après le prochain import du bureau.",
+      "afterSale": "Les relevés postérieurs à la vente appartiennent au nouveau propriétaire et ne s’affichent pas ici.",
+      "empty": "Aucun relevé importé pour l’instant. Les compteurs sont relevés deux fois par an ; vos relevés apparaîtront ici après le prochain import du bureau.",
+      "mistake": "Un relevé vous semble faux ?",
+      "question": "Une question sur votre compteur ?",
+      "contact": "Écrivez au bureau depuis la page Contact.",
+      "unavailableTitle": "Vos relevés n’ont pas pu être lus.",
+      "unavailableBody": "Rien n’est perdu : ils restent enregistrés. Rechargez la page dans un instant."
+    },
     "memberDocuments": {
       "title": "Mes documents",
       "description": "{count, plural, one {Vos documents personnels déposés par le bureau. Vous seul les voyez.} other {Vos documents personnels déposés par le bureau, pour vos # terrains. Vous seul les voyez.}}",

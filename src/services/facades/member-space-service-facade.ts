@@ -11,3 +11,5 @@ export const getMyInvoicesService =
   memberSpaceServiceInterceptor.getMyInvoicesService
 export const getMyInvoicePdfUrlService =
   memberSpaceServiceInterceptor.getMyInvoicePdfUrlService
+export const getMyWaterConsumptionService =
+  memberSpaceServiceInterceptor.getMyWaterConsumptionService

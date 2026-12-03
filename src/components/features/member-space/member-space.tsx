@@ -33,6 +33,7 @@ import type {
   MyInvoicesDTO,
   MyLandDTO,
   MyLandsDTO,
+  MyWaterConsumptionDTO,
 } from '@/services/types/domain/member-space-types'
 import type {SharedDocumentDTO} from '@/services/types/domain/shared-document-types'
 
@@ -50,6 +51,10 @@ import {
   MySharedDocumentsCard,
   MySharedDocumentsCardLoading,
 } from './my-shared-documents-card'
+import {
+  MyWaterConsumptionCard,
+  MyWaterConsumptionCardLoading,
+} from './my-water-consumption-card'
 
 /**
  * Espace membre (s46, s12d ecran C). Composants serveur, sans etat client :
@@ -60,7 +65,8 @@ import {
 const HEADING_CLASS = 'font-serif text-3xl font-semibold tracking-tight'
 
 /**
- * « Mes terrains » (s53), « Mes factures » (s19), « Mes coordonnees »,
+ * « Mes terrains » (s53), « Ma consommation d'eau » (s18, avec parcelles
+ * seulement), « Mes factures » (s19), « Mes coordonnees »,
  * « Mes adresses email » (s54),
  * « Mes signalements » (s22) et « Une question pour le bureau ? » (s23), ou
  * la page de s46 pour un compte sans fiche (C5). Un compte sans parcelle
@@ -79,6 +85,7 @@ export function MemberSpace({
   questionSent = false,
   invoicesPromise,
   openInvoicePdfAction,
+  waterConsumptionPromise,
   sharedDocumentsPromise,
   memberDocumentsPromise,
 }: {
@@ -96,6 +103,8 @@ export function MemberSpace({
   invoicesPromise: Promise<MyInvoicesDTO | undefined>
   /** Le PDF d'une facture, relu au clic (s20). */
   openInvoicePdfAction: MyInvoicePdfAction
+  /** « Ma consommation d'eau » (s18), lue a part, sans etre attendue. */
+  waterConsumptionPromise: Promise<MyWaterConsumptionDTO | undefined>
   /** « Documents de l'association » (s31), lue a part, sans etre attendue. */
   sharedDocumentsPromise: Promise<SharedDocumentDTO[] | undefined>
   /**
@@ -145,6 +154,7 @@ export function MemberSpace({
         name={lands.lands.length > 1 ? lands.accountName : lands.lands[0].name}
       />
       <MyLandsCard lands={lands.lands} />
+      <MyWaterConsumption promise={waterConsumptionPromise} />
       <MyInvoices
         invoicesPromise={invoicesPromise}
         openPdfAction={openInvoicePdfAction}
@@ -223,6 +233,34 @@ function MyInvoicesList({
   if (!invoices) return null
 
   return <MyInvoicesCard invoices={invoices} openPdfAction={openPdfAction} />
+}
+
+/**
+ * « Ma consommation d'eau » (s18) : lue a part, derriere son propre
+ * `<Suspense>` ; une lecture echouee s'affiche dans la carte (1f), sans
+ * emporter l'espace ; rien si la lecture ne rend rien.
+ */
+function MyWaterConsumption({
+  promise,
+}: {
+  promise: Promise<MyWaterConsumptionDTO | undefined>
+}) {
+  return (
+    <Suspense fallback={<MyWaterConsumptionCardLoading />}>
+      <MyWaterConsumptionList promise={promise} />
+    </Suspense>
+  )
+}
+
+function MyWaterConsumptionList({
+  promise,
+}: {
+  promise: Promise<MyWaterConsumptionDTO | undefined>
+}) {
+  const consumption = use(promise)
+  if (!consumption) return null
+
+  return <MyWaterConsumptionCard consumption={consumption} />
 }
 
 /**

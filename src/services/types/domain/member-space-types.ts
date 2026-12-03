@@ -168,3 +168,51 @@ export type MyInvoicePdfActionResult =
 export type MyInvoicePdfAction = (
   pdfRef: string
 ) => Promise<MyInvoicePdfActionResult>
+
+/**
+ * Un releve tel que le membre le voit (s18, ADR 079). `consumption` est la
+ * difference avec le releve **precedent visible** du meme compteur, `since`
+ * sa date ; nuls pour le premier releve visible et pour un index en recul
+ * (`regression`), jamais un chiffre negatif.
+ */
+export type MyWaterReadingDTO = {
+  readOn: string
+  indexValue: number
+  isEstimated: boolean
+  consumption: number | null
+  since: string | null
+  regression: boolean
+}
+
+/** Les releves d'un compteur sur une annee, decroissants. */
+export type MyWaterReadingYearDTO = {
+  year: number
+  readings: MyWaterReadingDTO[]
+}
+
+/**
+ * Un terrain de « Ma consommation d'eau » (s18) : un compteur d'une fiche,
+ * les parcelles qui le portent, le nom de la fiche quand il n'est pas celui
+ * du compte, la date de vente d'une parcelle vendue. `meterNumber` nul pour
+ * une parcelle sans compteur. Aucun identifiant.
+ */
+export type MyMeterHistoryDTO = {
+  meterNumber: string | null
+  parcelNumbers: string[]
+  holderName: string | null
+  soldOn: string | null
+  years: MyWaterReadingYearDTO[]
+}
+
+/**
+ * « Ma consommation d'eau » (s18) : une section par compteur, sans total ;
+ * `unavailable` quand la lecture a echoue (1f).
+ */
+export type MyWaterConsumptionDTO =
+  | {
+      status: 'ready'
+      landCount: number
+      hasAnyReading: boolean
+      meters: MyMeterHistoryDTO[]
+    }
+  | {status: 'unavailable'}
