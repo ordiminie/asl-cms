@@ -22,6 +22,7 @@ vi.mock('@/app/dal/tenant-dal', () => ({requireCurrentTenantDal: vi.fn()}))
 vi.mock('@/app/dal/member-profile-dal', () => ({
   getMemberParcelsForBureauDal: vi.fn(),
   getMemberProfileForBureauDal: vi.fn(),
+  canManageCurrentMemberProfilesDal: vi.fn(async () => true),
 }))
 vi.mock('@/app/dal/member-document-dal', () => ({
   canManageCurrentMemberDocumentsDal: vi.fn(),

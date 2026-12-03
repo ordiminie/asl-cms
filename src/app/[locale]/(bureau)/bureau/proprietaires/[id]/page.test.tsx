@@ -29,6 +29,7 @@ vi.mock('@/app/dal/member-profile-dal', () => ({
 }))
 vi.mock('@/app/dal/member-note-dal', () => ({
   getMemberNotesForBureauDal: vi.fn(),
+  canManageCurrentMemberNotesDal: vi.fn(async () => true),
 }))
 vi.mock('@/app/dal/member-invoice-dal', () => ({
   getMemberInvoicesForBureauDal: vi.fn(),

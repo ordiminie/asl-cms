@@ -17,7 +17,6 @@ import {resizeToFitWebp} from '@/lib/files/resize-image'
 
 import {getAuthUser} from './authentication/auth-service'
 import {canPerformAction} from './authorization/action-registry-authorization'
-import {canManageAssociation} from './authorization/association-authorization'
 import {getContentFileStorage} from './content-file-service'
 import {AuthorizationError} from './errors/authorization-error'
 import {NotFoundError} from './errors/not-found-error'
@@ -45,6 +44,7 @@ import {
   isPageShareImageKeyAllowed,
   PAGE_SHARE_IMAGE_SLOT,
   PAGE_SLUG_UNAVAILABLE,
+  PageChoicePurpose,
   PageDTO,
   PageMutationResult,
   PagePublicationResult,
@@ -425,7 +425,7 @@ export const canManagePagesService = async (
   if (!parsed.success) return false
 
   const authUser = await getAuthUser()
-  return canManageAssociation(authUser, parsed.data)
+  return canPerformAction(authUser, parsed.data, ActionIdConst.PAGE_MANAGE)
 }
 
 export type PageBlockFileUpload =
@@ -567,4 +567,41 @@ export const uploadPageShareImageService = async (input: {
     fileName: input.file.name,
     fileSize: resized.length,
   }
+}
+
+const PAGE_CHOICE_ACTION_OF: Record<PageChoicePurpose, string> = {
+  home: ActionIdConst.HOME_PAGE_MANAGE,
+  navigation: ActionIdConst.SITE_NAVIGATION_MANAGE,
+}
+
+const PAGE_CHOICE_DENIED =
+  "Seul le bureau de l'association peut choisir parmi ses pages"
+
+/**
+ * Pages de l'association offertes au choix d'un autre ecran que « Pages »
+ * (s37a, decision 10, piege s44) : la page d'accueil et la navigation. La
+ * lecture est gardee par l'action **de l'ecran qui choisit**
+ * (`site.home.manage`, `site.navigation.manage`), pas par `page.manage` :
+ * retirer l'ecriture des pages ne ferme pas ces ecrans.
+ */
+export const getPageChoicesService = async (
+  organizationId: string,
+  purpose: PageChoicePurpose
+): Promise<PageDTO[]> => {
+  const parsed = pageOrganizationIdSchema.safeParse(organizationId)
+  if (!parsed.success) {
+    throw new ValidationError('Identifiant d association invalide')
+  }
+
+  const authUser = await getAuthUser()
+  if (
+    !canPerformAction(authUser, parsed.data, PAGE_CHOICE_ACTION_OF[purpose])
+  ) {
+    throw new AuthorizationError(PAGE_CHOICE_DENIED)
+  }
+
+  const rows = await withTenant(parsed.data, () =>
+    getPagesByOrganizationDao(parsed.data)
+  )
+  return rows.map((row) => toPageDto(row))
 }

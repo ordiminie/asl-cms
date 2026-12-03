@@ -6,7 +6,7 @@ import {
   canManageCurrentHomePageDal,
   getHomePageForBureauDal,
 } from '@/app/dal/home-page-dal'
-import {getPagesForBureauDal} from '@/app/dal/page-dal'
+import {getPageChoicesForBureauDal} from '@/app/dal/page-dal'
 import {requireCurrentTenantDal} from '@/app/dal/tenant-dal'
 import {BureauAccessDenied} from '@/components/features/association/bureau-access-denied'
 import {HomePageForm} from '@/components/features/association/home-page-form'
@@ -58,7 +58,7 @@ async function HomePageSection() {
 
   const [{page: current}, pages] = await Promise.all([
     getHomePageForBureauDal(tenant.id),
-    getPagesForBureauDal(tenant.id),
+    getPageChoicesForBureauDal(tenant.id, 'home'),
   ])
 
   return (

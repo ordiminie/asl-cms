@@ -2399,6 +2399,57 @@
       "superAdminOnly": "Réglé par l’équipe technique de la plateforme, après avis du conseil RGPD : vous ne pouvez pas le modifier."
     }
   },
+  "BureauPermissionsPage": {
+    "groups": {
+      "site": {"title": "Le site"},
+      "members": {"title": "Propriétaires"},
+      "documents": {"title": "Documents"},
+      "campaigns": {"title": "Campagnes"},
+      "association": {"title": "L’association"},
+      "memberSpace": {
+        "title": "Espace membre",
+        "description": "Ce que les membres font depuis leur espace. Seul groupe où la colonne Membre se règle."
+      }
+    },
+    "actions": {
+      "page_manage": {"label": "Créer, modifier et publier les pages"},
+      "site_home_manage": {"label": "Composer la page d’accueil"},
+      "news_manage": {"label": "Publier les actualités"},
+      "water_analysis_manage": {"label": "Publier les analyses d’eau"},
+      "site_navigation_manage": {"label": "Organiser le menu du site"},
+      "contact_message_read": {"label": "Lire les messages reçus"},
+      "report_manage": {"label": "Traiter les signalements"},
+      "board_member_manage": {"label": "Présenter les membres du bureau"},
+      "site_alert_manage": {"label": "Publier le bandeau d’alerte"},
+      "member_profile_manage": {"label": "Gérer les fiches des propriétaires"},
+      "member_role_assign": {"label": "Attribuer les rôles"},
+      "member_note_manage": {
+        "label": "Écrire les notes internes sur une fiche"
+      },
+      "member_invoice_manage": {
+        "label": "Gérer les factures d’un propriétaire"
+      },
+      "member_contact_import": {
+        "label": "Mettre à jour les coordonnées depuis le fichier Pennylane"
+      },
+      "water_reading_import": {"label": "Importer les relevés d’eau"},
+      "question_manage": {"label": "Répondre aux questions des membres"},
+      "shared_document_manage": {"label": "Déposer les documents partagés"},
+      "member_document_manage": {"label": "Déposer les documents nominatifs"},
+      "document_template_manage": {"label": "Gérer les modèles de documents"},
+      "campaign_manage": {"label": "Préparer et envoyer les campagnes"},
+      "campaign_group_manage": {"label": "Gérer les groupes de destinataires"},
+      "association_identity_update": {
+        "label": "Modifier l’identité de l’association"
+      },
+      "association_settings_update": {"label": "Modifier les réglages"},
+      "association_permissions_manage": {
+        "label": "Modifier les droits par rôle",
+        "hint": "La présidence garde toujours ce droit : sans lui, plus personne dans l’association ne pourrait corriger les droits."
+      },
+      "shared_document_read": {"label": "Consulter les documents partagés"}
+    }
+  },
   "BureauSettingsPage": {
     "metadata": {
       "title": "Réglages de l'association"

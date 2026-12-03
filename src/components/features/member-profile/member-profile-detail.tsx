@@ -107,8 +107,11 @@ type MemberProfileDetailProps = MemberNoteActions &
     updateContactAction: MemberProfileFormAction
     attachParcelAction: AttachParcelFormAction
     changeRoleAction: ChangeMemberRoleFormAction
-    /** Le fil des notes internes (s24), lu sans etre attendu. */
-    notesPromise: Promise<MemberNotesPageDTO | undefined>
+    /**
+     * Le fil des notes internes (s24), lu sans etre attendu ; absent sans
+     * `member.note.manage` (s37a) : la carte n'est alors pas rendue.
+     */
+    notesPromise?: Promise<MemberNotesPageDTO | undefined>
     /** Le refus des campagnes (s25), lu a part de la fiche, sans etre attendu. */
     unsubscribePromise: Promise<MemberUnsubscribeDTO | null>
     /**
@@ -354,12 +357,14 @@ export function MemberProfileDetail({
         canGenerateDocument={canGenerateDocument}
       />
 
-      <MemberNotesCard
-        memberProfileId={profile.id}
-        notesPromise={notesPromise}
-        today={today}
-        {...noteActions}
-      />
+      {notesPromise && (
+        <MemberNotesCard
+          memberProfileId={profile.id}
+          notesPromise={notesPromise}
+          today={today}
+          {...noteActions}
+        />
+      )}
 
       <AttachParcelDialog
         profile={profile}

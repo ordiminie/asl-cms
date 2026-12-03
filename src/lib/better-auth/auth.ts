@@ -37,6 +37,7 @@ import {
   organizationAccessControl,
   organizationRoles,
 } from '@/lib/better-auth/organization-roles'
+import {withActionOverrides} from '@/lib/better-auth/session-action-overrides'
 import {APP_ISSUER} from '@/lib/constants'
 import {buildBannedMessage, isUserBanned} from '@/lib/helper/auth-helper'
 import {BILLING_MODE} from '@/lib/helper/subscription-helper'
@@ -313,11 +314,12 @@ export const auth = betterAuth({
   ...options,
   plugins: [
     ...(options.plugins ?? []),
-    customSession(async ({session}) => {
+    customSession(async ({session}, ctx) => {
       // Maintenant TypeScript connaît tous les champs des plugins, y compris activeOrganizationId
       const fullUser = await getUserByIdDao(session.userId)
+      // Surcharge des droits par role de l'association du domaine (ADR 080)
       return {
-        user: fullUser,
+        user: await withActionOverrides(fullUser, ctx.headers),
         session,
       }
     }, options), // Passer les options pour l'inférence TypeScript

@@ -6,3 +6,5 @@ export const updateAssociationSettingsService =
   associationSettingsServiceInterceptor.updateAssociationSettingsService
 export const canEditSuperAdminOnlySettingsService =
   associationSettingsServiceInterceptor.canEditSuperAdminOnlySettingsService
+export const canManageAssociationSettingsService =
+  associationSettingsServiceInterceptor.canManageAssociationSettingsService

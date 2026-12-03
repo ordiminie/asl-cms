@@ -45,7 +45,10 @@ import {
   ValidationError,
   ValidationParsedZodError,
 } from './errors/validation-error'
-import {decideMemberRemoval} from './rules/member-role-rules'
+import {
+  capableRolesOfAccount,
+  decideMemberRemoval,
+} from './rules/member-role-rules'
 import {orderMyProfiles} from './rules/my-profiles-order-rules'
 import {Pagination} from './types/common-type'
 import {RoleConst, UserOrganizationRoleConst} from './types/domain/auth-types'
@@ -301,6 +304,10 @@ export const removeUserFromOrganizationService = async (
     throw new AuthorizationError()
   }
   const author = await removalTraceAuthorOf()
+  const capableRoles = capableRolesOfAccount(
+    (await getAuthUser())?.actionOverrides,
+    organizationIdSanitized
+  )
 
   await withTenant(organizationIdSanitized, async () => {
     await lockOrganizationRolesDao(organizationIdSanitized)
@@ -319,8 +326,12 @@ export const removeUserFromOrganizationService = async (
     const targetAccount = await getUserByIdDao(userIdSanitized)
     const decision = decideMemberRemoval({
       targetRole: membership.role,
-      capableCount: await countCapableMembersDao(organizationIdSanitized),
+      capableCount: await countCapableMembersDao(
+        organizationIdSanitized,
+        capableRoles
+      ),
       targetIsSuperAdmin: targetAccount?.role === RoleConst.SUPER_ADMIN,
+      capableRoles,
     })
     if (decision.kind === 'refuse') {
       throw new ValidationError(LAST_CAPABLE_REMOVAL_MESSAGE)

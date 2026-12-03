@@ -1,9 +1,9 @@
 import {Metadata} from 'next'
 import {getTranslations, setRequestLocale} from 'next-intl/server'
 
-import {canManageCurrentAssociationIdentityDal} from '@/app/dal/association-identity-dal'
 import {
   canEditSuperAdminOnlySettingsDal,
+  canManageCurrentAssociationSettingsDal,
   getAssociationSettingsDal,
 } from '@/app/dal/association-settings-dal'
 import {getBillingSyncOverviewForBureauDal} from '@/app/dal/member-invoice-dal'
@@ -57,7 +57,7 @@ export default async function BureauSettingsPage({
 
   const [tenant, allowed, t] = await Promise.all([
     requireCurrentTenantDal(),
-    canManageCurrentAssociationIdentityDal(),
+    canManageCurrentAssociationSettingsDal(),
     getTranslations('BureauSettingsPage'),
   ])
 

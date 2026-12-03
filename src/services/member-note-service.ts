@@ -229,3 +229,22 @@ export const deleteMemberNoteService = async (
     return row ? {status: 'deleted'} : {status: 'not_found'}
   })
 }
+
+/**
+ * Le compte connecte tient-il les notes internes des fiches de cette
+ * association (s37a) ? Garde de la carte « Notes et echanges » de la fiche :
+ * sans `member.note.manage`, la carte n'est ni lue ni rendue.
+ */
+export const canManageMemberNotesService = async (
+  organizationId: string
+): Promise<boolean> => {
+  const parsed = z.string().uuid().safeParse(organizationId)
+  if (!parsed.success) return false
+
+  const authUser = await getAuthUser()
+  return canPerformAction(
+    authUser,
+    parsed.data,
+    ActionIdConst.MEMBER_NOTE_MANAGE
+  )
+}

@@ -557,11 +557,14 @@ export const lockOrganizationRolesDao = async (
 }
 
 /**
- * Comptes capables d'attribuer les roles (D3) : lignes `owner` ou `board` de
- * l'association dont le compte n'est pas SuperAdmin.
+ * Comptes capables d'attribuer les roles (D3) : lignes des roles capables de
+ * l'association dont le compte n'est pas SuperAdmin. Les roles capables sont
+ * calcules par le service depuis la surcharge du tenant (s37a, ADR 080) ;
+ * defaut : `owner` et `board`.
  */
 export const countCapableMembersDao = async (
-  organizationId: string
+  organizationId: string,
+  roles: readonly OrganizationRoleEnumModel[] = CAPABLE_ROLES
 ): Promise<number> => {
   const [row] = await getDb()
     .select({total: count()})
@@ -570,7 +573,7 @@ export const countCapableMembersDao = async (
     .where(
       and(
         eq(member.organizationId, organizationId),
-        inArray(member.role, CAPABLE_ROLES),
+        inArray(member.role, [...roles]),
         ne(user.role, 'super_admin')
       )
     )

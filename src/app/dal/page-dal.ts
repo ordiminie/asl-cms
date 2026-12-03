@@ -7,10 +7,15 @@ import {requireCurrentTenantDal} from '@/app/dal/tenant-dal'
 import {
   canManagePagesService,
   getPageBySlugService,
+  getPageChoicesService,
   getPageForBureauService,
   getPagesForBureauService,
 } from '@/services/facades/page-service-facade'
-import {PageDTO, PageWithBlocksDTO} from '@/services/types/domain/page-types'
+import {
+  PageChoicePurpose,
+  PageDTO,
+  PageWithBlocksDTO,
+} from '@/services/types/domain/page-types'
 
 /**
  * Tag d'invalidation d'une page publique. Porte l'identifiant de
@@ -108,3 +113,15 @@ export const canManageCurrentPagesDal = cache(async (): Promise<boolean> => {
   const tenant = await requireCurrentTenantDal()
   return canManagePagesService(tenant.id)
 })
+
+/**
+ * Pages offertes au choix de la page d'accueil ou de la navigation (s37a,
+ * decision 10), gardees par l'action de l'ecran qui choisit. Non cachee :
+ * ecran d'administration.
+ */
+export const getPageChoicesForBureauDal = cache(
+  async (
+    organizationId: string,
+    purpose: PageChoicePurpose
+  ): Promise<PageDTO[]> => getPageChoicesService(organizationId, purpose)
+)

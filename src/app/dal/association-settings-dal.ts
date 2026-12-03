@@ -3,9 +3,13 @@ import 'server-only'
 import {cacheLife, cacheTag} from 'next/cache'
 import {cache} from 'react'
 
-import {getCurrentTenantDal} from '@/app/dal/tenant-dal'
+import {
+  getCurrentTenantDal,
+  requireCurrentTenantDal,
+} from '@/app/dal/tenant-dal'
 import {
   canEditSuperAdminOnlySettingsService,
+  canManageAssociationSettingsService,
   getAssociationSettingsService,
 } from '@/services/facades/association-settings-service-facade'
 import {ResolvedAssociationSettings} from '@/services/types/domain/association-settings-types'
@@ -52,4 +56,16 @@ export const getCurrentAssociationSettingsDal = cache(
  */
 export const canEditSuperAdminOnlySettingsDal = cache(
   async (): Promise<boolean> => canEditSuperAdminOnlySettingsService()
+)
+
+/**
+ * Le compte connecte peut-il modifier les reglages de l'association du
+ * domaine appele (s37a, decision 10) ? Garde de l'ecran « Reglages ».
+ * Donnee par utilisateur : aucun cache au-dela de la requete.
+ */
+export const canManageCurrentAssociationSettingsDal = cache(
+  async (): Promise<boolean> => {
+    const tenant = await requireCurrentTenantDal()
+    return canManageAssociationSettingsService(tenant.id)
+  }
 )

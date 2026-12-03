@@ -12,3 +12,5 @@ export const updateMemberExchangeService =
   memberNoteServiceInterceptor.updateMemberExchangeService
 export const deleteMemberNoteService =
   memberNoteServiceInterceptor.deleteMemberNoteService
+export const canManageMemberNotesService =
+  memberNoteServiceInterceptor.canManageMemberNotesService

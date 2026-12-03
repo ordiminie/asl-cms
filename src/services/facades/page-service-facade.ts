@@ -15,3 +15,5 @@ export const uploadPageBlockFileService =
   pageServiceInterceptor.uploadPageBlockFileService
 export const uploadPageShareImageService =
   pageServiceInterceptor.uploadPageShareImageService
+export const getPageChoicesService =
+  pageServiceInterceptor.getPageChoicesService

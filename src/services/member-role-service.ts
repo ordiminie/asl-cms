@@ -24,7 +24,10 @@ import {getActingContext, getAuthUser} from './authentication/auth-service'
 import {canAssignMemberRole} from './authorization/member-role-authorization'
 import {AuthorizationError} from './errors/authorization-error'
 import {ValidationParsedZodError} from './errors/validation-error'
-import {decideRoleChange} from './rules/member-role-rules'
+import {
+  capableRolesOfAccount,
+  decideRoleChange,
+} from './rules/member-role-rules'
 import {orderMyProfiles} from './rules/my-profiles-order-rules'
 import {RoleConst} from './types/domain/auth-types'
 import {effectiveAuthor} from './types/domain/impersonation-types'
@@ -297,6 +300,10 @@ export const changeMemberRoleService = async (
     )
     const self = viewer.id === targetUserId
     const targetAccount = await getUserByIdDao(targetUserId)
+    const capableRoles = capableRolesOfAccount(
+      viewer.actionOverrides,
+      organizationId
+    )
     const decision = decideRoleChange({
       viewerRole,
       viewerIsSuperAdmin: viewer.role === RoleConst.SUPER_ADMIN,
@@ -304,7 +311,8 @@ export const changeMemberRoleService = async (
       nextRole: role,
       isSelf: self,
       targetIsSuperAdmin: targetAccount?.role === RoleConst.SUPER_ADMIN,
-      capableCount: await countCapableMembersDao(organizationId),
+      capableCount: await countCapableMembersDao(organizationId, capableRoles),
+      capableRoles,
     })
 
     if (decision.kind === 'refuse') {

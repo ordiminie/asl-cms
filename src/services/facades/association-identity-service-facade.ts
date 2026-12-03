@@ -6,3 +6,5 @@ export const readAssociationIdentityFileService =
   associationIdentityServiceInterceptor.readAssociationIdentityFileService
 export const canManageAssociationIdentityService =
   associationIdentityServiceInterceptor.canManageAssociationIdentityService
+export const canAccessBureauService =
+  associationIdentityServiceInterceptor.canAccessBureauService

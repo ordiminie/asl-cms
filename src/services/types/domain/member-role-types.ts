@@ -29,6 +29,12 @@ export type MemberRoleChangeInput = {
   targetIsSuperAdmin: boolean
   /** Comptes capables d'attribuer les roles, lus sous verrou (D3). */
   capableCount: number
+  /**
+   * Roles capables d'attribuer les roles dans le tenant (s37a, ADR 080) :
+   * ceux a qui la surcharge laisse `member.role.assign`. Defaut : `owner`,
+   * `board`.
+   */
+  capableRoles?: readonly MemberAccountRole[]
 }
 
 export type MemberRoleRefusal =
