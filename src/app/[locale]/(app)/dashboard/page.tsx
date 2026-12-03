@@ -7,6 +7,7 @@ import {
   getMyIncidentReportsDal,
   getMyInvoicesDal,
   getMyLandsDal,
+  getMyWaterConsumptionDal,
 } from '@/app/dal/member-space-dal'
 import {getMySharedDocumentsDal} from '@/app/dal/shared-document-dal'
 import withAuth, {
@@ -53,7 +54,7 @@ type DashboardPageProps = WithAuthProps & {
 
 /**
  * Espace membre (s46, s12d ecran C) : « Mes terrains » du proprietaire
- * connecte (s53), « Mes factures » (s19), « Mes coordonnees » (s16), puis la securite du compte. La fiche se lit cote serveur, par la
+ * connecte (s53), « Ma consommation d'eau » (s18), « Mes factures » (s19), « Mes coordonnees » (s16), puis la securite du compte. La fiche se lit cote serveur, par la
  * session et le domaine appele, derriere un `<Suspense>` ; un compte sans
  * fiche dans l'association retrouve la page de s46 (C5). Apres sa propre
  * retrogradation, `?role=retire` le dit en tete (s14, A12). « Mes
@@ -69,6 +70,7 @@ async function Page({user, searchParams}: DashboardPageProps) {
   const emailsPromise = getMyEmailsDal()
   const reportsPromise = getMyIncidentReportsDal()
   const invoicesPromise = getMyInvoicesDal()
+  const waterConsumptionPromise = getMyWaterConsumptionDal()
   const sharedDocumentsPromise = getMySharedDocumentsDal()
   const memberDocumentsPromise = getMyMemberDocumentsDal()
   const {role, signalement, question} = await searchParams
@@ -88,6 +90,7 @@ async function Page({user, searchParams}: DashboardPageProps) {
           questionSent={question === QUESTION_SENT}
           invoicesPromise={invoicesPromise}
           openInvoicePdfAction={openMyInvoicePdfAction}
+          waterConsumptionPromise={waterConsumptionPromise}
           sharedDocumentsPromise={sharedDocumentsPromise}
           memberDocumentsPromise={memberDocumentsPromise}
         />

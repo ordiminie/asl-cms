@@ -3,6 +3,8 @@ import 'server-only'
 import {cache} from 'react'
 
 import {requireCurrentTenantDal} from '@/app/dal/tenant-dal'
+import {logger} from '@/lib/logger'
+import {AuthorizationError} from '@/services/errors/authorization-error'
 import {
   getMyIncidentReportsService,
   getMyReportIdentityService,
@@ -11,6 +13,7 @@ import {
   getMyContactService,
   getMyInvoicesService,
   getMyLandsService,
+  getMyWaterConsumptionService,
   isPlainMemberOfService,
 } from '@/services/facades/member-space-service-facade'
 import {getMyEmailsService} from '@/services/facades/my-email-service-facade'
@@ -23,6 +26,7 @@ import {
   MyContactDTO,
   MyInvoicesDTO,
   MyLandsDTO,
+  MyWaterConsumptionDTO,
 } from '@/services/types/domain/member-space-types'
 
 /**
@@ -94,5 +98,27 @@ export const getMyInvoicesDal = cache(
   async (): Promise<MyInvoicesDTO | undefined> => {
     const tenant = await requireCurrentTenantDal()
     return getMyInvoicesService(tenant.id)
+  }
+)
+
+/**
+ * « Ma consommation d'eau » du compte connecte, sur l'association du domaine
+ * (s18). Sans cache : un import du bureau se voit a la lecture suivante. Une
+ * erreur inattendue rend « indisponible » (1f) pour que la carte echoue
+ * seule ; elle est journalisee par sa classe, sans donnee. Un refus
+ * d'autorisation repart tel quel.
+ */
+export const getMyWaterConsumptionDal = cache(
+  async (): Promise<MyWaterConsumptionDTO | undefined> => {
+    const tenant = await requireCurrentTenantDal()
+    try {
+      return await getMyWaterConsumptionService(tenant.id)
+    } catch (error) {
+      if (error instanceof AuthorizationError) throw error
+      logger.error('[MEMBER-SPACE] Lecture des releves impossible', {
+        error: error instanceof Error ? error.name : 'unknown',
+      })
+      return {status: 'unavailable'}
+    }
   }
 )

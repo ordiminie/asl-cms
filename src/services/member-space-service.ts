@@ -11,6 +11,7 @@ import {
   getMemberFormerParcelsDao,
   listOwnershipPeriodsByProfilesDao,
 } from '@/db/repositories/parcel-ownership-repository'
+import {listWaterReadingsForMemberProfileDao} from '@/db/repositories/water-reading-repository'
 import {withTenant} from '@/db/tenant-scope'
 import {PennylaneError} from '@/lib/pennylane/pennylane-client'
 import {getPennylaneClient} from '@/lib/pennylane/pennylane-client.server'
@@ -38,6 +39,10 @@ import {
   type OwnershipPeriod,
   parcelsOwnedOn,
 } from './rules/pennylane-invoice-mapping'
+import {
+  buildMeterHistories,
+  type MeterHistoryProfile,
+} from './rules/water-consumption-rules'
 import {BILLING_PROVIDER_PENNYLANE} from './types/domain/association-settings-types'
 import {UserOrganizationRoleConst} from './types/domain/auth-types'
 import {
@@ -54,6 +59,7 @@ import {
   MyLandDTO,
   MyLandsDTO,
   MyPostalContactDTO,
+  MyWaterConsumptionDTO,
   UpdateMyContactInput,
   UpdateMyContactResult,
 } from './types/domain/member-space-types'
@@ -512,4 +518,66 @@ export const getMyInvoicePdfUrlService = async (
     if (error instanceof PennylaneError) return {status: 'unavailable'}
     throw error
   }
+}
+
+/**
+ * Ce que « Ma consommation d'eau » lit d'une fiche accessible : ses releves
+ * dates de sa propriete (jointure de s17), dont, en delai (s57), ceux d'avant
+ * la vente seulement ; ses parcelles actuelles et leur compteur ; ses
+ * parcelles vendues et leur date.
+ */
+const readMeterHistoryProfile = async (
+  profile: AccessibleProfile
+): Promise<MeterHistoryProfile> => {
+  const readings = await listWaterReadingsForMemberProfileDao(profile.id)
+  const current = await getCurrentParcelsByMemberDao(profile.id)
+  const former = await getMemberFormerParcelsDao(profile.id)
+  return {
+    name: profile.name,
+    readings: readings.filter(({readOn}) =>
+      isBeforeSale(readOn, profile.access)
+    ),
+    currentParcels: current.map(({number, meterNumber}) => ({
+      number,
+      meterNumber,
+    })),
+    formerParcels: former.map(({number, endsOn}) => ({number, endsOn})),
+  }
+}
+
+/**
+ * « Ma consommation d'eau » du proprietaire connecte (s18, criteres 1 a 5) :
+ * les releves de **toutes** ses fiches accessibles, une section par compteur
+ * dans l'ordre de « Mes terrains », sans total. Aucun identifiant en entree ;
+ * rien pour un compte sans fiche.
+ */
+export const getMyWaterConsumptionService = async (
+  organizationId: string
+): Promise<MyWaterConsumptionDTO | undefined> => {
+  const parsed = memberProfileOrganizationIdSchema.safeParse(organizationId)
+  if (!parsed.success) {
+    throw new ValidationParsedZodError(parsed.error)
+  }
+
+  const authUser = await getAuthUser()
+  if (!authUser) {
+    throw new AuthorizationError('Connectez-vous pour voir vos releves')
+  }
+
+  return withTenant(parsed.data, async () => {
+    const profiles = await getMyAccessibleProfiles(parsed.data, authUser.id)
+    if (profiles.length === 0) return undefined
+
+    const inputs: MeterHistoryProfile[] = []
+    for (const profile of profiles) {
+      inputs.push(await readMeterHistoryProfile(profile))
+    }
+    const meters = buildMeterHistories(inputs, authUser.name)
+    return {
+      status: 'ready',
+      landCount: meters.length,
+      hasAnyReading: inputs.some(({readings}) => readings.length > 0),
+      meters,
+    }
+  })
 }
