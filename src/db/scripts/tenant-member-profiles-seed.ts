@@ -407,3 +407,24 @@ export const TEST_PARCEL_OWNERSHIPS: readonly TestParcelOwnership[] = [
     endsOn: null,
   },
 ]
+
+/** Le compteur d'eau d'une parcelle du seed (s17). */
+export type TestParcelMeter = {
+  organizationSlug: string
+  parcelNumber: string
+  meterNumber: string
+}
+
+/**
+ * Compteurs d'eau **fictifs** de parcelles TechCorp (s17, ADR 079) : l'import
+ * des releves les rapproche par numero. La 47, vendue de Dubois a Roy, porte
+ * le cas « releve d'avant la vente au vendeur, d'apres a l'acquereur ». Les
+ * parcelles 61 a 63 restent sans compteur : l'espace membre de Bernard
+ * Lefevre l'affiche « non renseigne » (s53).
+ */
+export const TEST_PARCEL_METERS: readonly TestParcelMeter[] = [
+  {organizationSlug: TECHCORP, parcelNumber: '12', meterNumber: '00TC000012'},
+  {organizationSlug: TECHCORP, parcelNumber: '13', meterNumber: '00TC000013'},
+  {organizationSlug: TECHCORP, parcelNumber: '21', meterNumber: '00TC000021'},
+  {organizationSlug: TECHCORP, parcelNumber: '47', meterNumber: '00TC000047'},
+]

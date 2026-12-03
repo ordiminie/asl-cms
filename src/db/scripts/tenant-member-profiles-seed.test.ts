@@ -14,6 +14,7 @@ import type {OwnershipPeriod} from '@/services/types/domain/parcel-ownership-typ
 
 import {
   TEST_MEMBER_PROFILES,
+  TEST_PARCEL_METERS,
   TEST_PARCEL_OWNERSHIPS,
 } from './tenant-member-profiles-seed'
 
@@ -303,5 +304,37 @@ describe('seed des adresses multiples (s54)', () => {
       expect(new Set(all).size).toBe(all.length)
       for (const email of all) expect(email).toMatch(/@[a-z0-9-]+\.test$/)
     }
+  })
+})
+
+describe('seed des compteurs d’eau (s17, ADR 079)', () => {
+  it('pose un compteur fictif sur des parcelles de TechCorp, dont la 47 vendue', () => {
+    expect(
+      TEST_PARCEL_METERS.every((row) => row.organizationSlug === TECHCORP)
+    ).toBe(true)
+    expect(TEST_PARCEL_METERS.map((row) => row.parcelNumber)).toContain('47')
+    expect(periodsOf(TECHCORP, '47')).toHaveLength(2)
+  })
+
+  it('chaque compteur porte sur une parcelle du seed, une seule fois', () => {
+    const meters = TEST_PARCEL_METERS.map((row) => row.meterNumber)
+
+    expect(new Set(meters).size).toBe(meters.length)
+    for (const row of TEST_PARCEL_METERS) {
+      expect(
+        ownershipsOf(row.organizationSlug).some(
+          (ownership) => ownership.parcelNumber === row.parcelNumber
+        ),
+        row.parcelNumber
+      ).toBe(true)
+    }
+  })
+
+  it('laisse sans compteur les parcelles de Bernard Lefèvre, que l’espace membre montre « non renseigné »', () => {
+    const numbers = TEST_PARCEL_METERS.map((row) => row.parcelNumber)
+
+    expect(numbers).not.toContain('61')
+    expect(numbers).not.toContain('62')
+    expect(numbers).not.toContain('63')
   })
 })

@@ -12,6 +12,7 @@ import {
   getRecipientGroupsForBureauDal,
 } from '@/app/dal/recipient-group-dal'
 import {requireCurrentTenantDal} from '@/app/dal/tenant-dal'
+import {canImportCurrentWaterReadingsDal} from '@/app/dal/water-reading-import-dal'
 import {BureauAccessDenied} from '@/components/features/association/bureau-access-denied'
 import {
   MemberProfileList,
@@ -83,11 +84,18 @@ async function MemberProfilesSection({
   search?: string
   groupId?: string
 }) {
-  const [tenant, allowed, managesGroups, importsContacts] = await Promise.all([
+  const [
+    tenant,
+    allowed,
+    managesGroups,
+    importsContacts,
+    importsWaterReadings,
+  ] = await Promise.all([
     requireCurrentTenantDal(),
     canManageCurrentMemberProfilesDal(),
     canManageCurrentRecipientGroupsDal(),
     canImportCurrentMemberContactsDal(),
+    canImportCurrentWaterReadingsDal(),
   ])
 
   if (!allowed) {
@@ -105,6 +113,7 @@ async function MemberProfilesSection({
       list={list}
       search={search}
       canImportContacts={importsContacts}
+      canImportWaterReadings={importsWaterReadings}
       groupSelection={
         groups && {
           groups,

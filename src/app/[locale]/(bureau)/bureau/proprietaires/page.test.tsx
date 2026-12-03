@@ -16,6 +16,9 @@ vi.mock('@/app/dal/member-profile-dal', () => ({
 vi.mock('@/app/dal/member-annual-import-dal', () => ({
   canImportCurrentMemberContactsDal: vi.fn(),
 }))
+vi.mock('@/app/dal/water-reading-import-dal', () => ({
+  canImportCurrentWaterReadingsDal: vi.fn(),
+}))
 vi.mock('@/app/dal/recipient-group-dal', () => ({
   canManageCurrentRecipientGroupsDal: vi.fn(),
   getRecipientGroupsForBureauDal: vi.fn(),
@@ -37,6 +40,7 @@ import {
   getRecipientGroupsForBureauDal,
 } from '@/app/dal/recipient-group-dal'
 import {requireCurrentTenantDal} from '@/app/dal/tenant-dal'
+import {canImportCurrentWaterReadingsDal} from '@/app/dal/water-reading-import-dal'
 
 import BureauMemberProfilesPage from './page'
 
@@ -70,6 +74,7 @@ beforeEach(() => {
   })
   vi.mocked(canManageCurrentRecipientGroupsDal).mockResolvedValue(false)
   vi.mocked(canImportCurrentMemberContactsDal).mockResolvedValue(false)
+  vi.mocked(canImportCurrentWaterReadingsDal).mockResolvedValue(false)
   vi.mocked(getRecipientGroupsForBureauDal).mockResolvedValue([])
 })
 
@@ -241,6 +246,30 @@ describe('/bureau/proprietaires — mise à jour annuelle (s56, écran 0)', () =
 
     expect(
       screen.queryByRole('link', {name: 'Mettre à jour les coordonnées'})
+    ).toBeNull()
+  })
+})
+
+describe('/bureau/proprietaires — import des relevés d’eau (s17, écran 0)', () => {
+  it('le Bureau voit « Importer les relevés d’eau », vers la sous-route', async () => {
+    vi.mocked(canManageCurrentMemberProfilesDal).mockResolvedValue(true)
+    vi.mocked(canImportCurrentWaterReadingsDal).mockResolvedValue(true)
+
+    await renderPage()
+
+    expect(
+      screen.getByRole('link', {name: 'Importer les relevés d’eau'})
+    ).toHaveAttribute('href', '/bureau/proprietaires/releves-eau')
+  })
+
+  it('un rôle sans l’action ne voit pas le bouton', async () => {
+    vi.mocked(canManageCurrentMemberProfilesDal).mockResolvedValue(true)
+    vi.mocked(canImportCurrentWaterReadingsDal).mockResolvedValue(false)
+
+    await renderPage()
+
+    expect(
+      screen.queryByRole('link', {name: 'Importer les relevés d’eau'})
     ).toBeNull()
   })
 })

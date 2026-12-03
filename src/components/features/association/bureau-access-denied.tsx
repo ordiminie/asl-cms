@@ -8,7 +8,10 @@ type BureauAccessDeniedProps = {
    * Le texte du refus : celui de l'espace bureau par defaut ; celui d'une
    * page reservee, rendue avec la barre laterale (s56, 1f).
    */
-  namespace?: 'BureauIdentityPage.denied' | 'BureauMemberAnnualImport.denied'
+  namespace?:
+    | 'BureauIdentityPage.denied'
+    | 'BureauMemberAnnualImport.denied'
+    | 'BureauWaterReadingImport.denied'
   /** Le lien de retour : l'accueil par defaut. */
   backHref?: string
 }

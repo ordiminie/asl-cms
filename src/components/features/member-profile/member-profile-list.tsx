@@ -20,6 +20,7 @@ import type {
   MemberProfileListItemDTO,
   MemberProfilePageDTO,
 } from '@/services/types/domain/member-profile-types'
+import {WATER_READINGS_IMPORT_PATH} from '@/services/types/domain/water-reading-import-types'
 
 import {
   BoardRoleBadge,
@@ -56,6 +57,11 @@ type MemberProfileListProps = {
    * (s56, ecran 0) : bouton d'entree, masque au Bureau.
    */
   canImportContacts?: boolean
+  /**
+   * Le Bureau et la presidence importent les releves d'eau (s17, ecran 0) :
+   * bouton d'entree, rendu selon l'autorisation.
+   */
+  canImportWaterReadings?: boolean
 }
 
 /**
@@ -68,6 +74,7 @@ export function MemberProfileList({
   search,
   groupSelection,
   canImportContacts,
+  canImportWaterReadings,
 }: MemberProfileListProps) {
   const content = (
     <MemberProfileListContent
@@ -75,6 +82,7 @@ export function MemberProfileList({
       search={search}
       groupSelection={groupSelection}
       canImportContacts={canImportContacts}
+      canImportWaterReadings={canImportWaterReadings}
     />
   )
   if (!groupSelection) return content
@@ -93,6 +101,7 @@ function MemberProfileListContent({
   search,
   groupSelection,
   canImportContacts,
+  canImportWaterReadings,
 }: MemberProfileListProps) {
   const t = useTranslations('BureauMemberProfilesPage')
   const groupId = groupSelection?.groupId
@@ -113,6 +122,18 @@ function MemberProfileListContent({
           </p>
         </div>
         <div className="flex flex-col gap-3 sm:flex-row">
+          {canImportWaterReadings && (
+            <Button
+              asChild
+              variant="outline"
+              className="h-14 w-full sm:h-11 sm:w-auto"
+            >
+              <Link href={WATER_READINGS_IMPORT_PATH}>
+                <Upload aria-hidden="true" />
+                {t('importWaterReadings')}
+              </Link>
+            </Button>
+          )}
           {canImportContacts && (
             <Button
               asChild

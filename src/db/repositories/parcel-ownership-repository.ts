@@ -327,3 +327,61 @@ export const listOwnershipPeriodsByProfilesDao = async (
     .innerJoin(parcel, eq(parcel.id, parcelOwnership.parcelId))
     .where(inArray(parcelOwnership.memberProfileId, [...memberProfileIds]))
 }
+
+/** Une parcelle qui porte un compteur d'eau (s17). */
+export type ParcelWithMeterRow = {
+  id: string
+  number: string
+  meterNumber: string
+}
+
+/**
+ * Les parcelles de l'association qui portent un compteur (s17, ADR 079) :
+ * l'import des releves les rapproche par numero de compteur, regle pure de
+ * l'appelant (comparaison sans casse ni espaces).
+ */
+export const listParcelsWithMeterDao = async (): Promise<
+  ParcelWithMeterRow[]
+> => {
+  const rows = await getDb()
+    .select({
+      id: parcel.id,
+      number: parcel.number,
+      meterNumber: parcel.meterNumber,
+    })
+    .from(parcel)
+    .where(isNotNull(parcel.meterNumber))
+  return rows.flatMap((row) =>
+    row.meterNumber === null ? [] : [{...row, meterNumber: row.meterNumber}]
+  )
+}
+
+/** Une periode de propriete d'une parcelle, avec le nom de la fiche. */
+export type ParcelOwnershipPeriodRow = ParcelPeriodRow & {parcelId: string}
+
+/**
+ * Toutes les periodes de ces parcelles (s17) : le proprietaire de chaque
+ * releve se resout a sa date par la regle pure `ownerAt`, sans une lecture
+ * par ligne.
+ */
+export const listOwnershipPeriodsByParcelsDao = async (
+  parcelIds: readonly string[]
+): Promise<ParcelOwnershipPeriodRow[]> => {
+  if (parcelIds.length === 0) return []
+  return getDb()
+    .select({
+      id: parcelOwnership.id,
+      parcelId: parcelOwnership.parcelId,
+      memberProfileId: parcelOwnership.memberProfileId,
+      memberName: memberProfile.name,
+      startsOn: parcelOwnership.startsOn,
+      endsOn: parcelOwnership.endsOn,
+    })
+    .from(parcelOwnership)
+    .innerJoin(
+      memberProfile,
+      eq(memberProfile.id, parcelOwnership.memberProfileId)
+    )
+    .where(inArray(parcelOwnership.parcelId, [...parcelIds]))
+    .orderBy(asc(parcelOwnership.startsOn))
+}

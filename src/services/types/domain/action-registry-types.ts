@@ -184,6 +184,11 @@ export const ActionIdConst = {
    * `MEMBER_PROFILE_MANAGE`.
    */
   MEMBER_CONTACT_IMPORT: 'member.contact.import',
+  /**
+   * Importer le fichier des releves de compteurs d'eau (s17, ADR 079) : tout
+   * le bureau, pas seulement la presidence.
+   */
+  WATER_READING_IMPORT: 'water.reading.import',
 } as const
 
 export const ACTION_REGISTRY: ActionRegistry = [
@@ -278,5 +283,9 @@ export const ACTION_REGISTRY: ActionRegistry = [
   {
     id: ActionIdConst.MEMBER_CONTACT_IMPORT,
     defaultRoles: ['owner'],
+  },
+  {
+    id: ActionIdConst.WATER_READING_IMPORT,
+    defaultRoles: ['owner', 'board'],
   },
 ]
