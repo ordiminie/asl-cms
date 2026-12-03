@@ -244,9 +244,20 @@ const meterSection = (page: Page, meterNumber: string) =>
     name: new RegExp(`Compteur ${meterNumber}`),
   })
 
-/** La ligne du tableau d'un relevé (la vue en cartes est masquée en desktop). */
+/**
+ * La ligne du tableau d'un relevé (la vue en cartes est masquée en desktop).
+ * Filtrée sur la seule cellule de date : la consommation de la ligne suivante
+ * cite la même date (« depuis le … »).
+ */
 const readingRow = (section: Locator, date: string) =>
-  section.getByRole('table').locator('tbody tr').filter({hasText: date})
+  section
+    .getByRole('table')
+    .locator('tbody tr')
+    .filter({
+      has: section.page().locator('td:first-child', {
+        hasText: new RegExp(`^${date.replaceAll('/', '\\/')}$`),
+      }),
+    })
 
 /** Les cellules « Index » et « Consommation de la période » d'un relevé. */
 const indexCell = (section: Locator, date: string) =>
