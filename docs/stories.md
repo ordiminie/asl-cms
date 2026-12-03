@@ -29,6 +29,7 @@ avant la mise en ligne ; s46 fixe l'adresse de l'espace membre que s12d remplit,
 destination après connexion. s48, ajoutée le 28 octobre 2026, peut se jouer dès la fusion de s14.
 **s52**, scindée de s26 le 11 novembre 2026, se joue **juste après s26 et avant s29 et s42**, qui en dépendent.
 **s42a et s42b**, scindées de s42 le 24 novembre 2026, se jouent dans cet ordre ; ailleurs dans ce document, « s42 » désigne les deux.
+**s37a et s37b**, scindées de s37 le 3 décembre 2026, se jouent dans cet ordre ; ailleurs dans ce document, « s37 » désigne les deux.
 **s53 à s57**, ajoutées le 15 novembre 2026 après les réponses de La Fourche, se jouent ainsi : s53
 **après s25** et **avant s18, s19 et s33**, qui lisent « mes terrains » — s25 se joue donc avant s18 et s19 ;
 s54 **après s26** (elle étend le calcul de la cible) et **avant s27, s29 et s42** ; s55 **avant s28** ; s56 après s20, s53, s54 et s55 ; s57 après s19, s32, s53 et s54.
@@ -93,14 +94,14 @@ Six points en attente d'un retour extérieur conditionnent des stories précises
 contournent sont ordonnées avant. La dernière colonne donne l'état au **16 novembre 2026** (ligne Pennylane : **19 novembre 2026**), après les
 réponses de La Fourche (`docs/Admin-MEL/questions-*.md` et `demande-fichier-releves-eau-la-fourche.md`).
 
-| Réserve                                                          | Bloque                                                                                        | Contournement prévu                                                                                | État au 16 novembre 2026                                                                                                                                                                                                                                                            |
-| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Accès API Pennylane + clé de rapprochement                       | s20 seule                                                                                     | s19 livre l'interface et la saisie manuelle ; s27 et s29 s'appuient dessus et ne sont pas bloquées | **Levée.** Clé de rapprochement = identifiant client Pennylane (ADR 048). **Jeton valide depuis le 18/11** (`GET /me`, `/customers`, `/customer_invoices` → 200 ; statuts relevés, voir s20). **Reste avant la production** : obtenir du cabinet une clé **en lecture seule** limitée à `customers:readonly` et `customer_invoices:readonly` (le jeton actuel a 30 droits, presque tous en écriture : ne jamais le déployer), et son autorisation d'usage en production. |
-| Contenu détaillé des 4 modèles d'email et de leurs variables     | la rédaction des modèles de s25, pas son code                                                 | livrer les modèles câblés avec un contenu provisoire marqué comme tel                              | Inchangé : non abordé dans les réponses.                                                                                                                                                                                                                                            |
-| Fichier exemple des relevés d'eau (format imposé par Pennylane)  | le parseur de s17, et par ricochet s18 (historique de consommation) — donc l'angle n°1 du PRD | aucun — s17 attend le fichier réel                                                                 | **Toujours en attente** : La Fourche refait le fichier, puis le transmettra. Relevé en janvier, remise au bureau entre janvier et mars : s17 doit être prête avant.                                                                                                                  |
-| Accès ASL Community + validation statutaire du vote électronique | s33 en entier, et s58 qui en dépend                                                           | aucun, mais le module n'est pas en doute : seul son fournisseur l'est (voir s33)                   | Inchangé, et deux points s'ajoutent : faire valider l'**adresse votante** désignée par terrain (s58), qui peut être celle d'un proche, et **vérifier avec ASL Community comment ils gèrent le multi-vote** (une cotisation = un droit de vote, plusieurs terrains = plusieurs droits).                                                                                                       |
-| Arbitrage RGPD sur la rétention des données d'un ex-propriétaire | la coupure d'accès de s12                                                                     | s12 livre le modèle daté sans purge                                                                | **Règle fonctionnelle reçue** : l'ancien propriétaire garde son accès six mois, puis il est fermé ; l'espace reste consultable par le bureau. Codée par s57 avec un délai paramétrable. La confirmation du conseil RGPD sur la durée reste attendue.                                  |
-| Avis RGPD sur l'accès d'un tiers (proche connecté avec sa propre adresse) aux données d'un membre | le fil privé du bureau (notes et échanges de s24) dans la copie en ligne (s40) | s40 exclut tout le fil de s24 de la copie en ligne, la copie complète passe par le bureau. La connexion de toutes les adresses (s54) n'attend pas l'avis : l'association l'a décidée le 16 novembre 2026 | **Ouvert le 15 novembre 2026** (PRD, _Constraints_). Ni s54 ni s40 n'attendent l'avis. L'avis demandé couvre l'accès d'un tiers connecté avec une adresse supplémentaire, les **envois** à ces adresses (relances, factures) et l'adresse d'un proche désignée titulaire par l'import (s56) ; un avis restrictif donnera une nouvelle story. |
+| Réserve                                                                                           | Bloque                                                                                        | Contournement prévu                                                                                                                                                                                      | État au 16 novembre 2026                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Accès API Pennylane + clé de rapprochement                                                        | s20 seule                                                                                     | s19 livre l'interface et la saisie manuelle ; s27 et s29 s'appuient dessus et ne sont pas bloquées                                                                                                       | **Levée.** Clé de rapprochement = identifiant client Pennylane (ADR 048). **Jeton valide depuis le 18/11** (`GET /me`, `/customers`, `/customer_invoices` → 200 ; statuts relevés, voir s20). **Reste avant la production** : obtenir du cabinet une clé **en lecture seule** limitée à `customers:readonly` et `customer_invoices:readonly` (le jeton actuel a 30 droits, presque tous en écriture : ne jamais le déployer), et son autorisation d'usage en production. |
+| Contenu détaillé des 4 modèles d'email et de leurs variables                                      | la rédaction des modèles de s25, pas son code                                                 | livrer les modèles câblés avec un contenu provisoire marqué comme tel                                                                                                                                    | Inchangé : non abordé dans les réponses.                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Fichier exemple des relevés d'eau (format imposé par Pennylane)                                   | le parseur de s17, et par ricochet s18 (historique de consommation) — donc l'angle n°1 du PRD | aucun — s17 attend le fichier réel                                                                                                                                                                       | **Toujours en attente** : La Fourche refait le fichier, puis le transmettra. Relevé en janvier, remise au bureau entre janvier et mars : s17 doit être prête avant.                                                                                                                                                                                                                                                                                                      |
+| Accès ASL Community + validation statutaire du vote électronique                                  | s33 en entier, et s58 qui en dépend                                                           | aucun, mais le module n'est pas en doute : seul son fournisseur l'est (voir s33)                                                                                                                         | Inchangé, et deux points s'ajoutent : faire valider l'**adresse votante** désignée par terrain (s58), qui peut être celle d'un proche, et **vérifier avec ASL Community comment ils gèrent le multi-vote** (une cotisation = un droit de vote, plusieurs terrains = plusieurs droits).                                                                                                                                                                                   |
+| Arbitrage RGPD sur la rétention des données d'un ex-propriétaire                                  | la coupure d'accès de s12                                                                     | s12 livre le modèle daté sans purge                                                                                                                                                                      | **Règle fonctionnelle reçue** : l'ancien propriétaire garde son accès six mois, puis il est fermé ; l'espace reste consultable par le bureau. Codée par s57 avec un délai paramétrable. La confirmation du conseil RGPD sur la durée reste attendue.                                                                                                                                                                                                                     |
+| Avis RGPD sur l'accès d'un tiers (proche connecté avec sa propre adresse) aux données d'un membre | le fil privé du bureau (notes et échanges de s24) dans la copie en ligne (s40)                | s40 exclut tout le fil de s24 de la copie en ligne, la copie complète passe par le bureau. La connexion de toutes les adresses (s54) n'attend pas l'avis : l'association l'a décidée le 16 novembre 2026 | **Ouvert le 15 novembre 2026** (PRD, _Constraints_). Ni s54 ni s40 n'attendent l'avis. L'avis demandé couvre l'accès d'un tiers connecté avec une adresse supplémentaire, les **envois** à ces adresses (relances, factures) et l'adresse d'un proche désignée titulaire par l'import (s56) ; un avis restrictif donnera une nouvelle story.                                                                                                                             |
 
 ---
 
@@ -2845,10 +2846,26 @@ l'inventaire que lit le test de restauration de s12c.
 
 ---
 
-## Story s37-permissions-configurables — Ajuster les droits par rôle
+## Story s37a-droits-par-role-sans-ecran — Rendre les droits par rôle configurables par association
 
-**En tant que** présidente **je veux** régler ce que chaque rôle peut faire depuis le back-office
-**afin de** réserver ou d'ouvrir une action sans dépendre du prestataire.
+⚠️ **Scindée de s37 le 3 décembre 2026, après sa recherche, son design et son plan**
+(`docs/research/s37a-droits-par-role-sans-ecran.md`) : le plan comptait onze tâches et touchait la
+session, l'autorisation, une table sous RLS, une vingtaine d'écrans et la barre latérale — une
+complexité 5 de fait. Coupe : **s37a** rend la décision d'autorisation configurable par association,
+**sans écran** — métadonnées de la matrice, table de surcharge, canal de session, verrou de s14,
+gardes d'interface rebranchées, lectures croisées corrigées, barre latérale filtrée ; **s37b** livre
+l'écran de la matrice. Livrable sûr : aucun écran n'écrit de surcharge en s37a, les surcharges
+n'existent que si des lignes sont insérées (tests, maintenance) ; sans ligne, rien ne change. Dans les
+stories antérieures et ailleurs dans ce document, « s37 » désigne les deux. **Arbitrages du
+3 décembre 2026 (utilisatrice)** : régler la matrice est une action du registre, réservée à la
+présidence par défaut, ouvrable au Bureau, jamais retirable à la présidence ; colonne Président(e)
+verrouillée, Bureau réglable partout, Membre réglable seulement sur l'espace membre, pas de colonne
+SuperAdmin ; la barre latérale et les écrans masquent ce que le rôle ne peut plus faire — détail dans
+`docs/research/s37a-droits-par-role-sans-ecran.md`, section « Arbitrages ».
+
+**En tant que** présidente **je veux** que les droits de chaque rôle puissent être réglés pour mon
+association **afin de** réserver ou d'ouvrir une action sans dépendre du prestataire, sans que rien ne
+change tant que rien n'est réglé.
 
 ### Complexity
 
@@ -2856,14 +2873,12 @@ l'inventaire que lit le test de restauration de s12c.
 
 ### Acceptance criteria
 
-- [ ] Une page de back-office présente la matrice rôle × action et permet d'accorder ou de retirer un droit.
-- [ ] Retirer un droit à un rôle bloque immédiatement l'action pour ses titulaires, en interface **et** côté serveur (test sur l'appel serveur direct, pas seulement sur le bouton masqué).
-- [ ] Toute action déclarée au registre apparaît dans la matrice avec, par défaut, exactement les rôles qui l'exécutaient avant : la suite de tests d'autorisation des stories précédentes passe sans modification une fois la matrice branchée.
-- [ ] Une story ultérieure qui introduit une action réservée la déclare, et cette action apparaît dans la matrice sans modification du code de la matrice (vérifié en enregistrant une action de test).
-- [ ] Les actions d'un module désactivé, ou d'un module non encore livré, n'apparaissent pas dans la matrice et n'y laissent pas de ligne orpheline.
-- [ ] Un module de test déclarant une action réservée à la présidente la voit apparaître dans la matrice, réservée par défaut, et refusée aux autres rôles. (La vérification sur les actions réelles du vote appartient à s33, qui peut être livrée bien après.)
-- [ ] La configuration est propre à chaque association et ne fuit pas d'un tenant à l'autre.
-- [ ] Une configuration ne peut pas retirer à la présidente le droit de modifier la matrice elle-même (verrouillage anti-blocage).
+- [ ] Une surcharge qui retire un droit à un rôle bloque l'action pour ses titulaires dès la requête suivante, **côté serveur** (test sur l'appel serveur direct, pas seulement sur le bouton masqué) **et** en interface : l'entrée de la barre latérale et l'écran gardé par cette action disparaissent ou rendent le refus.
+- [ ] Toute action déclarée au registre apparaît dans la matrice calculée avec, par défaut, exactement les rôles qui l'exécutaient avant : la suite de tests d'autorisation des stories précédentes passe sans modification une fois la surcharge branchée.
+- [ ] Une story ultérieure qui introduit une action réservée la déclare, et cette action apparaît dans la matrice calculée sans modification du code de la matrice (vérifié en enregistrant une action de test).
+- [ ] Les actions d'un module désactivé, ou d'un module non encore livré, n'apparaissent pas dans la matrice calculée et n'y laissent pas de ligne orpheline.
+- [ ] Un module de test déclarant une action réservée à la présidente la voit apparaître dans la matrice calculée, réservée par défaut, et refusée aux autres rôles. (La vérification sur les actions réelles du vote appartient à s33, qui peut être livrée bien après.)
+- [ ] Le stockage des surcharges est propre à chaque association et ne fuit pas d'un tenant à l'autre (test d'isolation RLS de la nouvelle table).
 
 ### Dependencies
 
@@ -2876,7 +2891,7 @@ dépendance de feature — voir les notes.)_
 ### Agentic notes
 
 Réf. `V5 §2, §3.2`, `CDCT §2` (« prévoir un mécanisme de permission par rôle configurable en BO
-plutôt qu'un hardcode par action »), `PRD` (complexité 4).
+plutôt qu'un hardcode par action »), `PRD` (complexité 4 pour s37 entière).
 
 Risque (complexité 4) : autorisation **transverse à tout le produit**. Placée tard exprès — la
 matrice se dérive d'actions réelles, existantes et testées, et non l'inverse. La coder trop tôt
@@ -2884,8 +2899,8 @@ aurait produit une abstraction devinée.
 
 **La matrice est alimentée par le registre d'actions créé en s03b**, que chaque story alimente au fur
 et à mesure (règle transverse en tête de document). Cette story n'instrumente donc rien
-rétroactivement : elle lit un registre déjà rempli et lui ajoute la configuration par tenant et
-l'écran. C'est ce qui la maintient à 4 et lui permet de ne dépendre d'aucune story de feature. C'est ce qui permet à
+rétroactivement : elle lit un registre déjà rempli et lui ajoute la configuration par tenant. C'est ce
+qui lui permet de ne dépendre d'aucune story de feature. C'est ce qui permet à
 s38 d'ajouter « déclencher l'export » après coup, et au module vote d'apparaître quand il est livré
 sans que cette story l'attende. Faire dépendre la matrice d'une feature précise — le vote en
 particulier, suspendu à une condition suspensive du devis — rendrait une feature du tronc commun
@@ -2893,12 +2908,13 @@ otage d'un module activable. C'est le défaut relevé en revue du découpage, co
 
 CASL est déjà présent dans le boilerplate
 (`.claude/rules/02-services/rule-casl-authorization.md`) : rendre ses règles paramétrables par
-tenant, ne pas remplacer la brique.
+tenant, ne pas remplacer la brique. (La recherche a établi que l'autorisation par action ne passe pas
+par CASL, ADR 018 : la surcharge compose avec le registre, CASL n'est pas concerné — ADR 080.)
 
 Le vrai piège est la régression silencieuse : chaque story antérieure a ses propres tests
-d'autorisation. Ils doivent tous continuer à passer **sans modification** une fois la matrice
+d'autorisation. Ils doivent tous continuer à passer **sans modification** une fois la surcharge
 branchée, avec la configuration par défaut. C'est le filet de sécurité de cette story — et la raison
-pour laquelle sa liste de dépendances est courte alors que son critère 3 porte sur tout le produit :
+pour laquelle sa liste de dépendances est courte alors que son critère 2 porte sur tout le produit :
 ce sont les tests existants qui font foi, pas une dépendance déclarée story par story.
 
 Deuxième piège, relevé à la revue de s44 : un écran peut **lire** par une action et **écrire** par une
@@ -2906,11 +2922,58 @@ autre. L'écran « Page d'accueil » (s44) enregistre sous `site.home.manage` ma
 `getPagesForBureauDal`, gardé par `page.manage`. Les deux ont aujourd'hui les mêmes rôles par défaut,
 donc rien ne casse ; dès qu'un rôle aura l'une sans l'autre, il recevra une erreur d'autorisation en
 ouvrant l'écran. Cette story doit y ajouter une lecture dédiée des pages publiées (ou lever la
-dépendance), et chercher si d'autres écrans croisent ainsi deux actions du registre avant de rendre la
-matrice éditable.
+dépendance), et corriger les autres écrans qui croisent ainsi deux actions du registre (recensés par
+la recherche) **avant** que s37b rende la matrice éditable.
+
+Le verrou de s14 (« dernier compte capable d'attribuer les rôles », ADR 039) se redéfinit ici par
+l'action `member.role.assign` et non plus par le rôle : sans cela, il compterait comme capables des
+comptes à qui la matrice a retiré ce droit.
+
+---
+
+## Story s37b-ecran-droits-par-role — Ajuster les droits par rôle
+
+⚠️ **Scindée de s37 le 3 décembre 2026** (voir s37a). Elle réutilise le registre et ses métadonnées
+(`ACTION_MATRIX`), la matrice calculée (`buildPermissionMatrix`), la table de surcharge et son
+repository, l'action `association.permissions.manage` et le canal de session posés par s37a, sans rien
+en réimplémenter. Design : `docs/designs/s37b-ecran-droits-par-role.md`.
+
+**En tant que** présidente **je veux** régler ce que chaque rôle peut faire depuis le back-office
+**afin de** réserver ou d'ouvrir une action sans dépendre du prestataire.
+
+### Complexity
+
+3
+
+### Acceptance criteria
+
+- [ ] Une page de back-office présente la matrice rôle × action et permet d'accorder ou de retirer un droit.
+- [ ] Retirer un droit à un rôle depuis cette page bloque immédiatement l'action pour ses titulaires, en interface **et** côté serveur, vérifié de bout en bout (e2e : au rechargement suivant, l'entrée disparaît de la barre latérale et l'adresse directe rend le refus).
+- [ ] La configuration réglée depuis la page est propre à chaque association et ne fuit pas d'un tenant à l'autre : le Bureau d'une autre association garde le droit retiré dans la première.
+- [ ] Une configuration ne peut pas retirer à la présidente le droit de modifier la matrice elle-même (verrouillage anti-blocage), y compris par un enregistrement forgé côté serveur.
+
+### Dependencies
+
+s37a
+
+### Agentic notes
+
+Réf. `V5 §2, §3.2`, `CDCT §2`, `PRD` (complexité 4 pour s37 entière, ici 3 : l'autorisation
+transverse est portée par s37a).
+
+L'écran est un **formulaire** : cases + un seul bouton d'enregistrement, pas de `switch` à effet
+immédiat — un clic égaré serait un retrait de droit en production. Colonne Président(e) cochée et
+verrouillée, colonne Membre réglable seulement sur les actions de l'espace membre, pas de colonne
+SuperAdmin (arbitrages du 3 décembre 2026, `docs/research/s37a-droits-par-role-sans-ecran.md`,
+section « Arbitrages »). Le serveur revalide ces bornes : une ligne `owner`, ou une ligne `member` sur
+une action du back-office, est refusée à l'enregistrement.
 
 Le verrou anti-blocage est un vrai risque terrain : un bureau bénévole qui se retire ses propres
-droits n'a aucun moyen de revenir en arrière sans le prestataire.
+droits n'a aucun moyen de revenir en arrière sans le prestataire. D'où la présidence intouchable, et
+une confirmation quand un membre du Bureau retire à son propre rôle le droit de régler la matrice.
+
+L'entrée « Droits par rôle » de la barre latérale arrive avec l'écran ; le filtrage des entrées selon
+les droits est déjà livré par s37a.
 
 ---
 
@@ -2939,7 +3002,7 @@ droits n'a aucun moyen de revenir en arrière sans le prestataire.
 
 ### Dependencies
 
-s01b, s02, s04, s04b, s05, s06, s07, s08, s09, s10, s12, s14, s17, s19, s23, s24, s25, s26, s27, s27b, s29, s30, s31, s32, s36, s37, s42a, s42b, s52, s53, s54, s55
+s01b, s02, s04, s04b, s05, s06, s07, s08, s09, s10, s12, s14, s17, s19, s23, s24, s25, s26, s27, s27b, s29, s30, s31, s32, s36, s37a, s37b, s42a, s42b, s52, s53, s54, s55
 
 ### Agentic notes
 
@@ -3122,7 +3185,7 @@ d'une association **afin de** reproduire un problème signalé par le bureau san
 
 ### Dependencies
 
-s01, s03b, s24, s37, s38, s39
+s01, s03b, s24, s37a, s37b, s38, s39
 
 ### Agentic notes
 
@@ -4360,79 +4423,80 @@ Déclarer la nouvelle donnée à l'inventaire de s12c et à l'export de s38 ; si
 
 # Récapitulatif — ordre et dépendances
 
-| Id   | Story                            | Cx  | Dépend de                                                                                                                                     | Bloc |
-| ---- | -------------------------------- | --- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| s01  | provisionner-association         | 4   | —                                                                                                                                             | A    |
-| s01b | logo-association                 | 3   | s01                                                                                                                                           | A    |
-| s02  | parametres-association           | 3   | s01, s01b                                                                                                                                     | A    |
-| s03  | connexion-lien-magique           | 3   | s01, s01b, s02                                                                                                                                | A    |
-| s03b | roles-registre-actions           | 3   | s01, s01b, s02                                                                                                                                | A    |
-| s03c | session-multi-domaine            | 3   | s03                                                                                                                                           | A    |
-| s04  | pages-cms                        | 4   | s01, s02, s03b                                                                                                                                | A    |
-| s04b | navigation-publique              | 2   | s04                                                                                                                                           | A    |
-| s05  | actualites                       | 2   | s04                                                                                                                                           | A    |
-| s06  | presentation-bureau              | 2   | s04                                                                                                                                           | A    |
-| s07  | bandeau-alerte                   | 1   | s01, s03b                                                                                                                                     | A    |
-| s08  | formulaire-contact               | 2   | s02, s04                                                                                                                                      | A    |
-| s08b | limitation-debit-formulaires     | 1   | s08                                                                                                                                           | A    |
-| s09  | analyses-eau                     | 2   | s04                                                                                                                                           | A    |
-| s10  | signalements-publics             | 3   | s02, s04, s08b                                                                                                                                | A    |
-| s11  | seo                              | 2   | s02, s04, s05, s09                                                                                                                            | A    |
-| s12  | membres-parcelles                | 4   | s01, s03, s03b                                                                                                                                | B    |
-| s12a | retrait-supabase                 | 2   | s01b                                                                                                                                          | B    |
-| s12b | mise-en-ligne                    | 3   | s01, s01b, s03, s03c, s08b, s12a, s44, s45, s46, s46b, s47                                                                                    | B    |
-| s12c | sauvegarde                       | 3   | s01b, s04, s05, s06, s09, s12b                                                                                                                | B    |
-| s12d | comptes-membres                  | 3   | s03, s03c, s12, s46, s46b                                                                                                                     | B    |
-| s13  | import-initial-membres           | 3   | s12, s12d, s12c                                                                                                                               | B    |
-| s14  | attribuer-roles                  | 2   | s03b, s12, s12d                                                                                                                               | B    |
-| s16  | coordonnees-membre               | 1   | s12, s12d                                                                                                                                     | B    |
-| s17  | import-releves-eau               | 3   | s02, s12, s13                                                                                                                                 | B    |
-| s18  | historique-consommation          | 2   | s17, s53                                                                                                                                      | B    |
-| s19  | factures-liste                   | 3   | s02, s12, s12d, s53                                                                                                                           | B    |
-| s20  | factures-pennylane               | 3   | s02, s19                                                                                                                                      | B    |
-| s21  | redirection-paiement             | 2   | s02, s19, s20                                                                                                                                 | B    |
-| s22  | signalement-membre               | 2   | s10, s12, s12d                                                                                                                                | B    |
-| s23  | questions-bureau                 | 2   | s02, s10, s12, s12d                                                                                                                           | B    |
-| s24  | notes-internes-membre            | 2   | s12                                                                                                                                           | B    |
-| s25  | campagnes-email                  | 3   | s02, s03, s12                                                                                                                                 | C    |
-| s26  | envoi-echelonne                  | 4   | s02, s12b, s25                                                                                                                                | C    |
-| s27  | groupes-destinataires            | 3   | s19, s25, s54                                                                                                                                 | C    |
-| s27b | nature-envois                    | 2   | s25, s27                                                                                                                                      | C    |
-| s28  | publipostage-pdf                 | 3   | s12, s25, s55                                                                                                                                 | C    |
-| s29  | relances-impayes                 | 4   | s02, s19, s25, s26, s27, s27b, s28, s52, s53, s54                                                                                             | C    |
-| s30  | stats-campagnes                  | 2   | s25, s26                                                                                                                                      | C    |
-| s31  | documents-partages               | 2   | s01b, s03, s03b, s12, s12d                                                                                                                    | D    |
-| s32  | documents-nominatifs             | 4   | s12, s12d, s31, s53                                                                                                                           | D    |
-| s33  | vote-asl-community               | 3   | s02, s12, s31, s53                                                                                                                            | E    |
-| s34  | module-voirie                    | 2   | s01, s04, s04b                                                                                                                                | F    |
-| s35  | petites-annonces                 | 3   | s10, s12, s12d                                                                                                                                | F    |
-| s36  | modeles-documents                | 3   | s27, s28, s32                                                                                                                                 | F    |
-| s37  | permissions-configurables        | 4   | s03b                                                                                                                                          | F    |
-| s38  | export-donnees                   | 4   | s01b, s02, s04, s04b, s05, s06, s07, s08, s09, s10, s12, s14, s17, s19, s23, s24, s25, s26, s27, s27b, s29, s30, s31, s32, s36, s37, s42a, s42b, s52, s53, s54, s55 | F    |
-| s39  | completude-export                | 2   | s38                                                                                                                                           | F    |
-| s40  | export-membre                    | 2   | s12, s12d, s22, s23, s24, s38, s39, s53, s54                                                                                                    | F    |
-| s41  | simulation-role                  | 2   | s01, s03b, s24, s37, s38, s39                                                                                                                 | F    |
-| s42a | invitation-individuelle          | 4   | s02, s03, s03c, s12, s12d, s52, s53, s54                                                                                                      | F    |
-| s42b | lancement-invitations            | 4   | s02, s13, s25, s26, s27, s27b, s28, s42a, s52, s53, s54                                                                                       | F    |
-| s43  | locale-unique                    | 2   | s11                                                                                                                                           | A    |
-| s44  | page-accueil                     | 3   | s02, s04, s04b, s05, s07, s11                                                                                                                 | A    |
-| s45  | retrait-pages-publiques-heritees | 3   | s43, s44                                                                                                                                      | A    |
-| s46  | comptes-herites-minimum          | 3   | s03, s03b, s43, s45                                                                                                                           | B    |
-| s46b | connexion-limitee-association    | 4   | s03, s03b, s03c, s46                                                                                                                          | B    |
-| s47  | roles-globaux-reduits            | 3   | s03b, s46b                                                                                                                                    | B    |
-| s48  | connexion-a-la-place             | 3   | s03, s03c, s12d, s14, s46b, s47                                                                                                               | B    |
-| s49  | correctif-proxy-nginx            | 2   | s12b                                                                                                                                          | B    |
-| s50  | navigation-liens-libres          | 2   | s04b                                                                                                                                          | A    |
-| s51  | polices-hebergees                | 1   | s12b                                                                                                                                          | B    |
-| s52  | budget-envoi-adaptateur          | 4   | s26                                                                                                                                           | C    |
-| s53  | un-acces-plusieurs-terrains      | 4   | s12, s12d, s13, s16, s25                                                                                                                      | B    |
-| s54  | adresses-email-multiples         | 4   | s03, s12d, s16, s25, s26, s53                                                                                                                 | B    |
-| s55  | adresses-typees-entreprise       | 2   | s12, s13, s16                                                                                                                                 | B    |
-| s56  | import-annuel-coordonnees        | 3   | s13, s20, s53, s54, s55                                                                                                                       | B    |
-| s57  | acces-ancien-proprietaire        | 3   | s12, s12d, s19, s32, s53, s54                                                                                                                 | B    |
-| s58  | adresse-votante                  | 2   | s03b, s33, s53, s54, s56                                                                                                                      | E    |
+| Id   | Story                            | Cx  | Dépend de                                                                                                                                                                  | Bloc |
+| ---- | -------------------------------- | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| s01  | provisionner-association         | 4   | —                                                                                                                                                                          | A    |
+| s01b | logo-association                 | 3   | s01                                                                                                                                                                        | A    |
+| s02  | parametres-association           | 3   | s01, s01b                                                                                                                                                                  | A    |
+| s03  | connexion-lien-magique           | 3   | s01, s01b, s02                                                                                                                                                             | A    |
+| s03b | roles-registre-actions           | 3   | s01, s01b, s02                                                                                                                                                             | A    |
+| s03c | session-multi-domaine            | 3   | s03                                                                                                                                                                        | A    |
+| s04  | pages-cms                        | 4   | s01, s02, s03b                                                                                                                                                             | A    |
+| s04b | navigation-publique              | 2   | s04                                                                                                                                                                        | A    |
+| s05  | actualites                       | 2   | s04                                                                                                                                                                        | A    |
+| s06  | presentation-bureau              | 2   | s04                                                                                                                                                                        | A    |
+| s07  | bandeau-alerte                   | 1   | s01, s03b                                                                                                                                                                  | A    |
+| s08  | formulaire-contact               | 2   | s02, s04                                                                                                                                                                   | A    |
+| s08b | limitation-debit-formulaires     | 1   | s08                                                                                                                                                                        | A    |
+| s09  | analyses-eau                     | 2   | s04                                                                                                                                                                        | A    |
+| s10  | signalements-publics             | 3   | s02, s04, s08b                                                                                                                                                             | A    |
+| s11  | seo                              | 2   | s02, s04, s05, s09                                                                                                                                                         | A    |
+| s12  | membres-parcelles                | 4   | s01, s03, s03b                                                                                                                                                             | B    |
+| s12a | retrait-supabase                 | 2   | s01b                                                                                                                                                                       | B    |
+| s12b | mise-en-ligne                    | 3   | s01, s01b, s03, s03c, s08b, s12a, s44, s45, s46, s46b, s47                                                                                                                 | B    |
+| s12c | sauvegarde                       | 3   | s01b, s04, s05, s06, s09, s12b                                                                                                                                             | B    |
+| s12d | comptes-membres                  | 3   | s03, s03c, s12, s46, s46b                                                                                                                                                  | B    |
+| s13  | import-initial-membres           | 3   | s12, s12d, s12c                                                                                                                                                            | B    |
+| s14  | attribuer-roles                  | 2   | s03b, s12, s12d                                                                                                                                                            | B    |
+| s16  | coordonnees-membre               | 1   | s12, s12d                                                                                                                                                                  | B    |
+| s17  | import-releves-eau               | 3   | s02, s12, s13                                                                                                                                                              | B    |
+| s18  | historique-consommation          | 2   | s17, s53                                                                                                                                                                   | B    |
+| s19  | factures-liste                   | 3   | s02, s12, s12d, s53                                                                                                                                                        | B    |
+| s20  | factures-pennylane               | 3   | s02, s19                                                                                                                                                                   | B    |
+| s21  | redirection-paiement             | 2   | s02, s19, s20                                                                                                                                                              | B    |
+| s22  | signalement-membre               | 2   | s10, s12, s12d                                                                                                                                                             | B    |
+| s23  | questions-bureau                 | 2   | s02, s10, s12, s12d                                                                                                                                                        | B    |
+| s24  | notes-internes-membre            | 2   | s12                                                                                                                                                                        | B    |
+| s25  | campagnes-email                  | 3   | s02, s03, s12                                                                                                                                                              | C    |
+| s26  | envoi-echelonne                  | 4   | s02, s12b, s25                                                                                                                                                             | C    |
+| s27  | groupes-destinataires            | 3   | s19, s25, s54                                                                                                                                                              | C    |
+| s27b | nature-envois                    | 2   | s25, s27                                                                                                                                                                   | C    |
+| s28  | publipostage-pdf                 | 3   | s12, s25, s55                                                                                                                                                              | C    |
+| s29  | relances-impayes                 | 4   | s02, s19, s25, s26, s27, s27b, s28, s52, s53, s54                                                                                                                          | C    |
+| s30  | stats-campagnes                  | 2   | s25, s26                                                                                                                                                                   | C    |
+| s31  | documents-partages               | 2   | s01b, s03, s03b, s12, s12d                                                                                                                                                 | D    |
+| s32  | documents-nominatifs             | 4   | s12, s12d, s31, s53                                                                                                                                                        | D    |
+| s33  | vote-asl-community               | 3   | s02, s12, s31, s53                                                                                                                                                         | E    |
+| s34  | module-voirie                    | 2   | s01, s04, s04b                                                                                                                                                             | F    |
+| s35  | petites-annonces                 | 3   | s10, s12, s12d                                                                                                                                                             | F    |
+| s36  | modeles-documents                | 3   | s27, s28, s32                                                                                                                                                              | F    |
+| s37a | droits-par-role-sans-ecran       | 4   | s03b                                                                                                                                                                       | F    |
+| s37b | ecran-droits-par-role            | 3   | s37a                                                                                                                                                                       | F    |
+| s38  | export-donnees                   | 4   | s01b, s02, s04, s04b, s05, s06, s07, s08, s09, s10, s12, s14, s17, s19, s23, s24, s25, s26, s27, s27b, s29, s30, s31, s32, s36, s37a, s37b, s42a, s42b, s52, s53, s54, s55 | F    |
+| s39  | completude-export                | 2   | s38                                                                                                                                                                        | F    |
+| s40  | export-membre                    | 2   | s12, s12d, s22, s23, s24, s38, s39, s53, s54                                                                                                                               | F    |
+| s41  | simulation-role                  | 2   | s01, s03b, s24, s37a, s37b, s38, s39                                                                                                                                       | F    |
+| s42a | invitation-individuelle          | 4   | s02, s03, s03c, s12, s12d, s52, s53, s54                                                                                                                                   | F    |
+| s42b | lancement-invitations            | 4   | s02, s13, s25, s26, s27, s27b, s28, s42a, s52, s53, s54                                                                                                                    | F    |
+| s43  | locale-unique                    | 2   | s11                                                                                                                                                                        | A    |
+| s44  | page-accueil                     | 3   | s02, s04, s04b, s05, s07, s11                                                                                                                                              | A    |
+| s45  | retrait-pages-publiques-heritees | 3   | s43, s44                                                                                                                                                                   | A    |
+| s46  | comptes-herites-minimum          | 3   | s03, s03b, s43, s45                                                                                                                                                        | B    |
+| s46b | connexion-limitee-association    | 4   | s03, s03b, s03c, s46                                                                                                                                                       | B    |
+| s47  | roles-globaux-reduits            | 3   | s03b, s46b                                                                                                                                                                 | B    |
+| s48  | connexion-a-la-place             | 3   | s03, s03c, s12d, s14, s46b, s47                                                                                                                                            | B    |
+| s49  | correctif-proxy-nginx            | 2   | s12b                                                                                                                                                                       | B    |
+| s50  | navigation-liens-libres          | 2   | s04b                                                                                                                                                                       | A    |
+| s51  | polices-hebergees                | 1   | s12b                                                                                                                                                                       | B    |
+| s52  | budget-envoi-adaptateur          | 4   | s26                                                                                                                                                                        | C    |
+| s53  | un-acces-plusieurs-terrains      | 4   | s12, s12d, s13, s16, s25                                                                                                                                                   | B    |
+| s54  | adresses-email-multiples         | 4   | s03, s12d, s16, s25, s26, s53                                                                                                                                              | B    |
+| s55  | adresses-typees-entreprise       | 2   | s12, s13, s16                                                                                                                                                              | B    |
+| s56  | import-annuel-coordonnees        | 3   | s13, s20, s53, s54, s55                                                                                                                                                    | B    |
+| s57  | acces-ancien-proprietaire        | 3   | s12, s12d, s19, s32, s53, s54                                                                                                                                              | B    |
+| s58  | adresse-votante                  | 2   | s03b, s33, s53, s54, s56                                                                                                                                                   | E    |
 
-**69 stories, aucune à 5.** Répartition : cinq à 1, vingt-quatre à 2, vingt-six à 3, quatorze à 4 (s42 scindée en s42a et s42b le 24 novembre 2026, s58 ajoutée le 16 novembre 2026, s53 à s57 ajoutées le 15 novembre 2026, s15 fondue dans s42 le 23 octobre 2026, s48 ajoutée le 28 octobre 2026, s49 ajoutée le 4 novembre 2026, s50 et s51 ajoutées le 5 novembre 2026, s52 scindée de s26 le 11 novembre 2026).
+**70 stories, aucune à 5.** Répartition : cinq à 1, vingt-quatre à 2, vingt-sept à 3, quatorze à 4 (s37 scindée en s37a et s37b le 3 décembre 2026, s42 scindée en s42a et s42b le 24 novembre 2026, s58 ajoutée le 16 novembre 2026, s53 à s57 ajoutées le 15 novembre 2026, s15 fondue dans s42 le 23 octobre 2026, s48 ajoutée le 28 octobre 2026, s49 ajoutée le 4 novembre 2026, s50 et s51 ajoutées le 5 novembre 2026, s52 scindée de s26 le 11 novembre 2026).
 **s53 à s57**, ajoutées après les réponses de La Fourche, ont chacune leur ligne au PRD depuis la revue du découpage du 15 novembre 2026 ; s58 relève de la ligne « Vote » des modules activables. **Treize stories sont hors du tableau de périmètre du PRD**, chacune justifiée dans son en-tête :
 s39, garde-fou de non-régression de l'export, qui ne livre aucune valeur observable par un
 utilisateur de l'association ; s12a, le retrait de Supabase, qui solde la contrainte du PRD sur le
@@ -4461,7 +4525,7 @@ Les treize stories à 4 — s01 (isolation multi-tenant), s04 (back-office édit
 blocs typés et réordonnancement accessible), s12 (modèle membre↔parcelle
 daté), s26
 (planificateur, étalement des campagnes et suivi par destinataire), s29 (planification et idempotence des
-relances), s32 (cloisonnement physique des documents nominatifs), s37 (autorisation transverse),
+relances), s32 (cloisonnement physique des documents nominatifs), s37a (autorisation transverse, configurable par association),
 s38 (moteur d'export et son archive), s42a et s42b (invitation individuelle puis lancement de masse, absorbent s15), s46b (inscription fermée, connexion limitée à l'association du
 domaine, destination par rôle), s52 (budget atomique en base, adaptateur d'envoi, report des envois), s53 (lien fiche ↔ compte rendu plusieurs-à-un), s54 (plusieurs adresses connectables, confirmation, retrait ciblé) — portent chacune leur risque
 explicité dans leurs notes agentiques, à trancher en `/ks-architect` ou `/ks-design` avant
