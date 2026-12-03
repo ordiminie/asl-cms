@@ -265,6 +265,13 @@ const indexCell = (section: Locator, date: string) =>
 const consumptionCell = (section: Locator, date: string) =>
   readingRow(section, date).locator('td').nth(2)
 
+/**
+ * Une date jj/mm/aaaa de l'année donnée. Le texte d'une section colle ses
+ * cellules (« 10/07/2020 » + « 190 m³ » donne « 2020190 ») : chercher l'année
+ * seule trouverait des années fantômes.
+ */
+const dateIn = (year: number) => new RegExp(`\\d{2}/\\d{2}/${year}`)
+
 test.describe('Consommation d’eau du membre (s18)', () => {
   test.beforeAll(async () => {
     await clearReadings()
@@ -302,7 +309,7 @@ test.describe('Consommation d’eau du membre (s18)', () => {
       await expect(consumptionCell(sold, '10/01/2019')).toHaveText(
         'Premier relevé de ce compteur ici'
       )
-      await expect(sold).not.toContainText('2020')
+      await expect(sold).not.toContainText(dateIn(2020))
       await expect(sold).toContainText(
         'Les relevés postérieurs à la vente appartiennent au nouveau propriétaire'
       )
@@ -332,7 +339,7 @@ test.describe('Consommation d’eau du membre (s18)', () => {
           'Premier relevé de ce compteur ici'
         )
         await expect(indexCell(bought, '10/01/2020')).toHaveText('172 m³')
-        await expect(bought).not.toContainText('2019')
+        await expect(bought).not.toContainText(dateIn(2019))
         await expect(waterCard(buyer)).not.toContainText('135 m³')
         await expect(waterCard(buyer)).not.toContainText('156 m³')
       } finally {
