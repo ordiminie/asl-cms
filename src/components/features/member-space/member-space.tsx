@@ -21,6 +21,7 @@ import {
 import {Skeleton} from '@/components/ui/skeleton'
 import {formatContentDate} from '@/lib/cms/format-content-date'
 import {lastOwnershipDayOf} from '@/services/rules/parcel-ownership-rules'
+import type {MyClassifiedAdsSummaryDTO} from '@/services/types/domain/classified-ad-types'
 import type {MyIncidentReportDTO} from '@/services/types/domain/incident-report-types'
 import type {MyMemberDocumentDTO} from '@/services/types/domain/member-document-types'
 import type {MyEmailsDTO} from '@/services/types/domain/member-email-types'
@@ -37,6 +38,7 @@ import type {
 } from '@/services/types/domain/member-space-types'
 import type {SharedDocumentDTO} from '@/services/types/domain/shared-document-types'
 
+import {MyClassifiedAdsCard} from './my-classified-ads-card'
 import {MyContactCard} from './my-contact-card'
 import {MyEmailsCard, MyEmailsCardLoading} from './my-emails-card'
 import type {MyEmailActions} from './my-emails-validation'
@@ -68,7 +70,8 @@ const HEADING_CLASS = 'font-serif text-3xl font-semibold tracking-tight'
  * « Mes terrains » (s53), « Ma consommation d'eau » (s18, avec parcelles
  * seulement), « Mes factures » (s19), « Mes coordonnees »,
  * « Mes adresses email » (s54),
- * « Mes signalements » (s22) et « Une question pour le bureau ? » (s23), ou
+ * « Mes signalements » (s22), « Une question pour le bureau ? » (s23) et
+ * « Petites annonces » (s35a, module activable), ou
  * la page de s46 pour un compte sans fiche (C5). Un compte sans parcelle
  * garde ses coordonnees (s16, C7), ses adresses et ses signalements.
  * « Documents de l'association » (s31) est rendue dans les **trois** etats :
@@ -88,6 +91,7 @@ export function MemberSpace({
   waterConsumptionPromise,
   sharedDocumentsPromise,
   memberDocumentsPromise,
+  classifiedAdsPromise,
 }: {
   landsPromise: Promise<MyLandsDTO | undefined>
   contactPromise: Promise<MyContactDTO | undefined>
@@ -112,6 +116,12 @@ export function MemberSpace({
    * les etats « complet » et « sans parcelle », jamais sans fiche.
    */
   memberDocumentsPromise: Promise<MyMemberDocumentDTO[] | undefined>
+  /**
+   * « Petites annonces » (s35a) : `undefined` quand le module est inactif ou
+   * sans fiche (ADR 081) — alors aucune carte. Rendue dans les etats
+   * « complet » et « sans parcelle », jamais sans fiche.
+   */
+  classifiedAdsPromise: Promise<MyClassifiedAdsSummaryDTO | undefined>
 }) {
   const lands = use(landsPromise)
   const contact = use(contactPromise)
@@ -143,6 +153,7 @@ export function MemberSpace({
         <MyEmails emailsPromise={emailsPromise} actions={emailActions} />
         <MyReports reportsPromise={reportsPromise} sent={reportSent} />
         <MyQuestionCard sent={questionSent} />
+        <MyClassifiedAds promise={classifiedAdsPromise} />
       </MemberSpaceWithoutParcels>
     )
   }
@@ -165,6 +176,7 @@ export function MemberSpace({
       <MyEmails emailsPromise={emailsPromise} actions={emailActions} />
       <MyReports reportsPromise={reportsPromise} sent={reportSent} />
       <MyQuestionCard sent={questionSent} />
+      <MyClassifiedAds promise={classifiedAdsPromise} />
       <SecurityCard />
     </div>
   )
@@ -351,6 +363,34 @@ function MyMemberDocumentsList({
   if (!documents) return null
 
   return <MyMemberDocumentsCard documents={documents} landCount={landCount} />
+}
+
+/**
+ * « Petites annonces » (s35a) : lue a part ; pendant la lecture, rien n'est
+ * rendu — jamais une entree vide (ADR 081). Rien quand la lecture ne rend
+ * rien : module inactif ou compte sans fiche.
+ */
+function MyClassifiedAds({
+  promise,
+}: {
+  promise: Promise<MyClassifiedAdsSummaryDTO | undefined>
+}) {
+  return (
+    <Suspense fallback={null}>
+      <MyClassifiedAdsEntry promise={promise} />
+    </Suspense>
+  )
+}
+
+function MyClassifiedAdsEntry({
+  promise,
+}: {
+  promise: Promise<MyClassifiedAdsSummaryDTO | undefined>
+}) {
+  const summary = use(promise)
+  if (!summary) return null
+
+  return <MyClassifiedAdsCard summary={summary} />
 }
 
 const LOADING_LINES = [0, 1, 2]

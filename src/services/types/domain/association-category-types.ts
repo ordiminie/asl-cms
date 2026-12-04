@@ -3,8 +3,9 @@
  * **sans importer le modele Drizzle** (`rule-architecture`).
  *
  * Le modele est **generique** : `domain` dit a quel usage une categorie
- * appartient. `'report'` (signalements) est la seule valeur aujourd'hui ; s23
- * et s35 ajouteront la leur ici, sans migration.
+ * appartient (signalements, questions, documents partages, documents
+ * nominatifs, petites annonces). Un nouvel usage ajoute sa valeur ici, sans
+ * migration.
  */
 
 export const CategoryDomainConst = {
@@ -14,6 +15,8 @@ export const CategoryDomainConst = {
   DOCUMENT: 'document',
   /** Categories des documents nominatifs (s32, ADR 073 §9). */
   MEMBER_DOCUMENT: 'member_document',
+  /** Categories des petites annonces (s35a, ADR 081). */
+  CLASSIFIED_AD: 'classified_ad',
 } as const
 
 export const CATEGORY_DOMAINS = [
@@ -21,6 +24,7 @@ export const CATEGORY_DOMAINS = [
   CategoryDomainConst.QUESTION,
   CategoryDomainConst.DOCUMENT,
   CategoryDomainConst.MEMBER_DOCUMENT,
+  CategoryDomainConst.CLASSIFIED_AD,
 ] as const
 
 export type CategoryDomain = (typeof CATEGORY_DOMAINS)[number]

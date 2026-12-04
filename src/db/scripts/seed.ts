@@ -278,7 +278,7 @@ const seed = async () => {
   await client.query(`
     INSERT INTO "organization" (name, slug, description, logo, domain, enabled_modules, created_at, updated_at)
     VALUES
-      ('TechCorp Solutions', 'techcorp-solutions', 'Une entreprise de développement logiciel innovante', 'https://images.unsplash.com/photo-1560472354-b33ff0c44a43?w=400', 'localhost', '{voirie}', NOW(), NOW()),
+      ('TechCorp Solutions', 'techcorp-solutions', 'Une entreprise de développement logiciel innovante', 'https://images.unsplash.com/photo-1560472354-b33ff0c44a43?w=400', 'localhost', '{voirie,annonces}', NOW(), NOW()),
       ('Marketing Pro', 'marketing-pro', 'Agence de marketing digital et communication', 'https://images.unsplash.com/photo-1553484771-371a605b060b?w=400', '127.0.0.1', '{}', NOW(), NOW()),
       ('Acme Corp.', 'acme-corp', 'Startup innovante en technologie', 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=400', NULL, '{}', NOW(), NOW()),
       ('Evil Corp.', 'evil-corp', 'Entreprise de cybersécurité', 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=400', NULL, '{}', NOW(), NOW())

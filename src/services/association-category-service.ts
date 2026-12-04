@@ -7,6 +7,7 @@ import {
   softDeleteCategoryDao,
   updateCategoryTxnDao,
 } from '@/db/repositories/association-category-repository'
+import {countClassifiedAdsByCategoryDao} from '@/db/repositories/classified-ad-repository'
 import {countIncidentReportsByCategoryDao} from '@/db/repositories/incident-report-repository'
 import {countMemberDocumentsByCategoryDao} from '@/db/repositories/member-document-repository'
 import {countMemberQuestionsByCategoryDao} from '@/db/repositories/member-question-repository'
@@ -48,13 +49,15 @@ import {
  * signalement par `report.manage`, les sujets des questions par
  * `question.manage` (s23), les categories de documents partages par
  * `shared.document.manage` (s31), les categories de documents nominatifs par
- * `member.document.manage` (s32). s35 ajoutera sa ligne ici.
+ * `member.document.manage` (s32), les categories des petites annonces par
+ * `annonce.manage` (s35a).
  */
 const MANAGE_ACTION_OF_DOMAIN: Record<CategoryDomain, string> = {
   [CategoryDomainConst.REPORT]: ActionIdConst.REPORT_MANAGE,
   [CategoryDomainConst.QUESTION]: ActionIdConst.QUESTION_MANAGE,
   [CategoryDomainConst.DOCUMENT]: ActionIdConst.SHARED_DOCUMENT_MANAGE,
   [CategoryDomainConst.MEMBER_DOCUMENT]: ActionIdConst.MEMBER_DOCUMENT_MANAGE,
+  [CategoryDomainConst.CLASSIFIED_AD]: ActionIdConst.CLASSIFIED_AD_MANAGE,
 }
 
 /**
@@ -69,6 +72,7 @@ const USAGE_COUNTS_OF_DOMAIN: Record<
   [CategoryDomainConst.QUESTION]: countMemberQuestionsByCategoryDao,
   [CategoryDomainConst.DOCUMENT]: countSharedDocumentsByCategoryDao,
   [CategoryDomainConst.MEMBER_DOCUMENT]: countMemberDocumentsByCategoryDao,
+  [CategoryDomainConst.CLASSIFIED_AD]: countClassifiedAdsByCategoryDao,
 }
 
 const MANAGE_DENIED =

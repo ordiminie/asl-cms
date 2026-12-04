@@ -10,6 +10,7 @@ import * as auth from './auth-model'
 import * as billingSyncState from './billing-sync-state-model'
 import * as boardMember from './board-member-model'
 import * as campaign from './campaign-model'
+import * as classifiedAd from './classified-ad-model'
 import * as contactMessage from './contact-message-model'
 import * as contentBlock from './content-block-model'
 import * as deferredEmail from './deferred-email-model'
@@ -85,6 +86,7 @@ const db = drizzle(pool, {
     ...memberRoleEvent,
     ...memberNote,
     ...memberQuestion,
+    ...classifiedAd,
     ...memberInvoice,
     ...memberInvitationState,
     ...billingSyncState,

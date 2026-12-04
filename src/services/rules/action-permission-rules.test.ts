@@ -15,6 +15,7 @@ import {OrganizationRole} from '../types/domain/organization-types'
 import {
   buildPermissionMatrix,
   isActionAllowedForTenant,
+  isActionInEnabledModule,
   overridesFromMatrix,
 } from './action-permission-rules'
 
@@ -220,7 +221,12 @@ describe('buildPermissionMatrix — module de test reserve a la presidence (crit
 
 describe('buildPermissionMatrix — matrice de production', () => {
   it('rend les groupes dans l ordre du design, toutes les actions', () => {
-    const groups = buildPermissionMatrix(ACTION_REGISTRY, ACTION_MATRIX, [], [])
+    const groups = buildPermissionMatrix(
+      ACTION_REGISTRY,
+      ACTION_MATRIX,
+      [],
+      ['vote', 'voirie', 'annonces']
+    )
     expect(groups.map((group) => group.group)).toEqual([
       'site',
       'members',
@@ -232,6 +238,19 @@ describe('buildPermissionMatrix — matrice de production', () => {
     expect(groups.flatMap((group) => group.rows)).toHaveLength(
       ACTION_REGISTRY.length
     )
+  })
+
+  it('masque annonce.manage tant que le module annonces est inactif (s35a)', () => {
+    const rows = buildPermissionMatrix(
+      ACTION_REGISTRY,
+      ACTION_MATRIX,
+      [],
+      []
+    ).flatMap((group) => group.rows)
+    expect(rows.map((row) => row.actionId)).not.toContain(
+      ActionIdConst.CLASSIFIED_AD_MANAGE
+    )
+    expect(rows).toHaveLength(ACTION_REGISTRY.length - 1)
   })
 
   it('marque modifiee une ligne qui differe du defaut', () => {
@@ -293,5 +312,33 @@ describe('overridesFromMatrix — ecarts seuls', () => {
         allowed: false,
       },
     ])
+  })
+})
+
+describe('isActionInEnabledModule — points d entrée filtrés par module (ADR 081)', () => {
+  const matrix = {
+    'tronc.commun': {group: 'site'},
+    'module.action': {group: 'members', module: 'annonces'},
+  } as const
+
+  it('offre toujours une action sans module', () => {
+    expect(isActionInEnabledModule(matrix, 'tronc.commun', [])).toBe(true)
+  })
+
+  it('retire une action dont le module est inactif', () => {
+    expect(isActionInEnabledModule(matrix, 'module.action', [])).toBe(false)
+    expect(isActionInEnabledModule(matrix, 'module.action', ['vote'])).toBe(
+      false
+    )
+  })
+
+  it('offre une action dont le module est actif', () => {
+    expect(
+      isActionInEnabledModule(matrix, 'module.action', ['voirie', 'annonces'])
+    ).toBe(true)
+  })
+
+  it('offre une action absente de la matrice (la décision reste au registre)', () => {
+    expect(isActionInEnabledModule(matrix, 'inconnue', [])).toBe(true)
   })
 })

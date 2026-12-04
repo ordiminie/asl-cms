@@ -195,6 +195,13 @@ export const ActionIdConst = {
    * presidence. Consommee par l'ecran de la matrice (s37b).
    */
   ASSOCIATION_PERMISSIONS_MANAGE: 'association.permissions.manage',
+  /**
+   * Gerer les petites annonces (s35a, ADR 081) : moderer, supprimer et
+   * administrer les categories du domaine `classified_ad`. Rattachee au module
+   * `annonces`. Lire et soumettre ne passent par aucune action : ils suivent
+   * la possession d'une fiche accessible.
+   */
+  CLASSIFIED_AD_MANAGE: 'annonce.manage',
 } as const
 
 /** Identifiant d'une action declaree au registre de production. */
@@ -300,5 +307,9 @@ export const ACTION_REGISTRY: ActionRegistry = [
   {
     id: ActionIdConst.ASSOCIATION_PERMISSIONS_MANAGE,
     defaultRoles: ['owner'],
+  },
+  {
+    id: ActionIdConst.CLASSIFIED_AD_MANAGE,
+    defaultRoles: ['owner', 'board'],
   },
 ]

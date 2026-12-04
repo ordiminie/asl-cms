@@ -18,6 +18,7 @@ import {getOrganizationByIdService} from './organization-service'
 import {
   buildPermissionMatrix,
   isActionAllowedForTenant,
+  isActionInEnabledModule,
   overridesFromMatrix,
   PermissionMatrixCellChoice,
 } from './rules/action-permission-rules'
@@ -75,17 +76,21 @@ export const getTenantActionOverridesService = async (
  * association (s37a, decision 12) : la barre laterale du bureau n'affiche
  * que les entrees dont l'action y figure. Lue par requete sur `getAuthUser`,
  * jamais sur une copie cachee de la session. Rien sans session ou pour un
- * identifiant invalide.
+ * identifiant invalide. Une action d'un module inactif est retiree
+ * (ADR 081) : le filtre ne peut que retirer, jamais accorder.
  */
 export const listAllowedActionsService = async (
-  organizationId: string
+  organizationId: string,
+  enabledModules: readonly string[]
 ): Promise<string[]> => {
   const parsed = actionPermissionOrganizationIdSchema.safeParse(organizationId)
   if (!parsed.success) return []
 
   const authUser = await getAuthUser()
-  return ACTION_REGISTRY.map((action) => action.id).filter((actionId) =>
-    canPerformAction(authUser, parsed.data, actionId)
+  return ACTION_REGISTRY.map((action) => action.id).filter(
+    (actionId) =>
+      isActionInEnabledModule(ACTION_MATRIX, actionId, enabledModules) &&
+      canPerformAction(authUser, parsed.data, actionId)
   )
 }
 

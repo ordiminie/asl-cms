@@ -307,3 +307,31 @@ describe('ACTION_REGISTRY — mise a jour annuelle des coordonnees (s56)', () =>
     ).toBe(false)
   })
 })
+
+describe('ACTION_REGISTRY — petites annonces (s35a, ADR 081)', () => {
+  it('annonce.manage autorise la Présidente et le bureau, refuse un membre simple', () => {
+    expect(ActionIdConst.CLASSIFIED_AD_MANAGE).toBe('annonce.manage')
+    for (const role of ['owner', 'board'] as const) {
+      expect(
+        isActionAllowedForRole(
+          ACTION_REGISTRY,
+          ActionIdConst.CLASSIFIED_AD_MANAGE,
+          role
+        ),
+        role
+      ).toBe(true)
+    }
+    expect(
+      isActionAllowedForRole(
+        ACTION_REGISTRY,
+        ActionIdConst.CLASSIFIED_AD_MANAGE,
+        'member'
+      )
+    ).toBe(false)
+  })
+
+  it("n'ajoute aucune action de l'espace membre : lire et soumettre suivent la fiche", () => {
+    expect(Object.values(ActionIdConst)).not.toContain('annonce.read')
+    expect(Object.values(ActionIdConst)).not.toContain('annonce.submit')
+  })
+})

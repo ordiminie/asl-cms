@@ -598,6 +598,9 @@ export const searchOrganizationsForAdminService = async (
 // PROVISIONING (s01)
 // ========================================
 
+import {getTranslations} from 'next-intl/server'
+
+import {createStartingCategoriesIfNoneTxnDao} from '@/db/repositories/association-category-repository'
 import {
   getOrganizationByDomainDao,
   updateOrganizationModulesDao,
@@ -611,8 +614,11 @@ import {
   updateUserSafeByUidDao,
 } from '@/db/repositories/user-repository'
 import {withRlsBypass, withTenant} from '@/db/tenant-scope'
+import {PRODUCT_LOCALE} from '@/lib/helper/locale-helper'
+import {isModuleEnabled} from '@/lib/helper/tenant-helper'
 
 import {canProvisionOrganization} from './authorization/organization-authorization'
+import {CategoryDomainConst} from './types/domain/association-category-types'
 import {CONTACT_EMAIL_SETTING_KEY} from './types/domain/association-settings-types'
 import {
   Organization,
@@ -766,6 +772,36 @@ export const updateOrganizationModulesService = async (
   await updateOrganizationModulesDao(
     parsed.data.organizationId,
     parsed.data.enabledModules
+  )
+  await createModuleStartingDataIfNone(
+    parsed.data.organizationId,
+    parsed.data.enabledModules
+  )
+}
+
+/**
+ * Donnees de depart des modules actifs (ADR 081) : les categories des petites
+ * annonces, creees seulement si le domaine n'en a aucune active. Les noms
+ * viennent de `messages/fr.json` (ADR 008, ADR 010), l'ecriture passe par le
+ * tenant vise, jamais par `withRlsBypass`.
+ */
+const createModuleStartingDataIfNone = async (
+  organizationId: string,
+  enabledModules: readonly OrganizationModule[]
+): Promise<void> => {
+  if (!isModuleEnabled(enabledModules, 'annonces')) return
+
+  const t = await getTranslations({
+    locale: PRODUCT_LOCALE,
+    namespace: 'ClassifiedAdStartingCategories',
+  })
+  const names = t.raw('names') as string[]
+  await withTenant(organizationId, () =>
+    createStartingCategoriesIfNoneTxnDao(
+      organizationId,
+      CategoryDomainConst.CLASSIFIED_AD,
+      names
+    )
   )
 }
 

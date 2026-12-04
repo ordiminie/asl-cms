@@ -1,3 +1,4 @@
+import messages from '../../../messages/fr.json'
 import type {CategoryDomain} from '../../services/types/domain/association-category-types'
 
 /**
@@ -17,6 +18,11 @@ import type {CategoryDomain} from '../../services/types/domain/association-categ
  *
  * Les categories des documents nominatifs (s32, ADR 073 §9) : « Facture » et
  * « Convocation », valeurs de seed de chaque tenant de test (ADR 010).
+ *
+ * Les categories des petites annonces (s35a, ADR 081) : celles de TechCorp sont
+ * les categories de depart du module, lues dans `messages/fr.json` (la meme
+ * source que l'activation) ; Marketing Pro, module inactif, a la sienne pour
+ * prouver l'isolation.
  */
 export type TestTenantCategory = {
   organizationSlug: string
@@ -100,4 +106,18 @@ export const TEST_TENANT_CATEGORIES: readonly TestTenantCategory[] = [
       routingEmail: null,
     }))
   ),
+  ...messages.ClassifiedAdStartingCategories.names.map(
+    (name): TestTenantCategory => ({
+      organizationSlug: 'techcorp-solutions',
+      domain: 'classified_ad',
+      name,
+      routingEmail: null,
+    })
+  ),
+  {
+    organizationSlug: 'marketing-pro',
+    domain: 'classified_ad',
+    name: 'Covoiturage',
+    routingEmail: null,
+  },
 ]

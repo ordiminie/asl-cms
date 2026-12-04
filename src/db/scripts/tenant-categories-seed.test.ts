@@ -6,6 +6,7 @@ import {
   MAX_CATEGORIES_PER_DOMAIN,
 } from '@/services/types/domain/association-category-types'
 
+import messages from '../../../messages/fr.json'
 import {TEST_TENANT_CATEGORIES} from './tenant-categories-seed'
 
 const categoriesOf = (slug: string, domain = 'report') =>
@@ -143,4 +144,42 @@ describe('TEST_TENANT_CATEGORIES — catégories des documents nominatifs (s32, 
       ])
     }
   )
+})
+
+describe('TEST_TENANT_CATEGORIES — catégories des petites annonces (s35a, ADR 081)', () => {
+  const startingNames = messages.ClassifiedAdStartingCategories.names
+
+  it('donne à TechCorp les cinq catégories de départ, lues dans messages/fr.json', () => {
+    expect(
+      categoriesOf('techcorp-solutions', 'classified_ad').map((row) => row.name)
+    ).toEqual(startingNames)
+    expect(startingNames).toHaveLength(5)
+    for (const row of categoriesOf('techcorp-solutions', 'classified_ad')) {
+      expect(row.routingEmail).toBeNull()
+    }
+  })
+
+  it('donne à Marketing Pro (module inactif) sa propre catégorie, sans recouvrement', () => {
+    const b = categoriesOf('marketing-pro', 'classified_ad')
+
+    expect(b).toHaveLength(1)
+    expect(b[0].routingEmail).toBeNull()
+    expect(startingNames).not.toContain(b[0].name)
+  })
+})
+
+describe('ClassifiedAdStartingCategories — noms de départ (ADR 081)', () => {
+  const names = messages.ClassifiedAdStartingCategories.names
+
+  it('tient dans le plafond, chaque nom court, sans doublon', () => {
+    expect(names.length).toBeGreaterThan(0)
+    expect(names.length).toBeLessThanOrEqual(MAX_CATEGORIES_PER_DOMAIN)
+    const lower = names.map((name) => name.toLowerCase())
+    expect(new Set(lower).size).toBe(names.length)
+    for (const name of names) {
+      expect(name.trim()).toBe(name)
+      expect(name.length).toBeGreaterThan(0)
+      expect(name.length).toBeLessThanOrEqual(CATEGORY_NAME_MAX_LENGTH)
+    }
+  })
 })

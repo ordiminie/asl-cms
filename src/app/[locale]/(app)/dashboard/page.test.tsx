@@ -92,6 +92,9 @@ vi.mock('@/app/dal/member-document-dal', () => ({
     ])
   ),
 }))
+vi.mock('@/app/dal/classified-ad-dal', () => ({
+  getMyClassifiedAdsSummaryDal: vi.fn(() => Promise.resolve(undefined)),
+}))
 vi.mock('./actions', () => ({
   updateMyContactAction: vi.fn(),
   openMyInvoicePdfAction: vi.fn(),
@@ -103,6 +106,7 @@ vi.mock('./email-actions', () => ({
   updateMyEmailAction: vi.fn(),
 }))
 
+import {getMyClassifiedAdsSummaryDal} from '@/app/dal/classified-ad-dal'
 import {
   getMyContactDal,
   getMyEmailsDal,
@@ -687,5 +691,48 @@ describe('DashboardPage — « Ma consommation d’eau » (s18)', () => {
     const invoices = screen.getByRole('region', {name: 'Mes factures'})
     expect(isBefore(myParcels(), water)).toBe(true)
     expect(isBefore(water, invoices)).toBe(true)
+  })
+})
+
+describe('DashboardPage — « Petites annonces » (s35a, écran A, ADR 081)', () => {
+  const security = () =>
+    screen.getByRole('heading', {level: 2, name: 'Sécurité du compte'})
+  const question = () =>
+    screen.getByRole('region', {name: 'Une question pour le bureau ?'})
+
+  beforeEach(() => {
+    vi.mocked(getMyContactDal).mockResolvedValue(CONTACT)
+    vi.mocked(getMyIncidentReportsDal).mockResolvedValue([])
+  })
+
+  it('place la carte après « Une question pour le bureau ? », avant la sécurité', async () => {
+    vi.mocked(getMyLandsDal).mockResolvedValue(parcelsOf())
+    vi.mocked(getMyClassifiedAdsSummaryDal).mockResolvedValue({
+      hasRejected: false,
+    })
+
+    await renderDashboard()
+
+    const card = await screen.findByRole('region', {name: 'Petites annonces'})
+    expect(getMyClassifiedAdsSummaryDal).toHaveBeenCalledWith()
+    expect(isBefore(question(), card)).toBe(true)
+    expect(isBefore(card, security())).toBe(true)
+  })
+
+  it('module inactif : aucune carte ni lien vers les annonces', async () => {
+    vi.mocked(getMyLandsDal).mockResolvedValue(parcelsOf())
+    vi.mocked(getMyClassifiedAdsSummaryDal).mockResolvedValue(undefined)
+
+    await renderDashboard()
+
+    await screen.findByRole('region', {name: 'Une question pour le bureau ?'})
+    expect(screen.queryByRole('region', {name: 'Petites annonces'})).toBeNull()
+    expect(
+      screen
+        .getAllByRole('link')
+        .some((link) =>
+          (link.getAttribute('href') ?? '').startsWith('/dashboard/annonces')
+        )
+    ).toBe(false)
   })
 })

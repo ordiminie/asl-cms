@@ -136,12 +136,8 @@ export const buildPermissionMatrix = (
   enabledModules: readonly string[]
 ): PermissionMatrixGroup[] => {
   const visibleIds = Object.keys(matrix).filter((actionId) => {
-    const entry = matrix[actionId]
     const declared = registry.some((action) => action.id === actionId)
-    return (
-      declared &&
-      (!entry?.module || isModuleEnabled(enabledModules, entry.module))
-    )
+    return declared && isActionInEnabledModule(matrix, actionId, enabledModules)
   })
 
   return ACTION_GROUPS.map((group) => ({
@@ -173,3 +169,18 @@ export const overridesFromMatrix = (
     if (cell.allowed === defaultValue) return []
     return [{actionId: cell.actionId, role: cell.role, allowed: cell.allowed}]
   })
+
+/**
+ * Une action est-elle offerte compte tenu des modules actifs de l'association
+ * (ADR 081) ? Une action sans module l'est toujours ; une action d'un module
+ * ne l'est que si ce module est actif. Filtre les **points d'entrée**, jamais
+ * la décision d'autorisation (`canPerformAction` reste inchangée).
+ */
+export const isActionInEnabledModule = (
+  matrix: ActionMatrix,
+  actionId: string,
+  enabledModules: readonly string[]
+): boolean => {
+  const actionModule = matrix[actionId]?.module
+  return !actionModule || isModuleEnabled(enabledModules, actionModule)
+}

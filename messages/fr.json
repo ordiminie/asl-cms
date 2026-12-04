@@ -2070,6 +2070,7 @@
       "reports": "Signalements",
       "memberProfiles": "Propriétaires",
       "memberQuestions": "Questions des membres",
+      "classifiedAds": "Petites annonces",
       "sharedDocuments": "Documents",
       "memberDocuments": "Documents nominatifs",
       "recipientGroups": "Groupes",
@@ -2509,6 +2510,9 @@
       },
       "water_reading_import": {"label": "Importer les relevés d’eau"},
       "question_manage": {"label": "Répondre aux questions des membres"},
+      "annonce_manage": {
+        "label": "Modérer les petites annonces et gérer leurs catégories"
+      },
       "shared_document_manage": {"label": "Déposer les documents partagés"},
       "member_document_manage": {"label": "Déposer les documents nominatifs"},
       "document_template_manage": {"label": "Gérer les modèles de documents"},
@@ -3623,6 +3627,68 @@
       "failed": "Le changement n’a pas été enregistré. Rien n’est perdu : réessayez."
     }
   },
+  "BureauClassifiedAdCategoriesPage": {
+    "metadata": {
+      "title": "Catégories des annonces"
+    },
+    "breadcrumb": {
+      "label": "Fil d’Ariane",
+      "parent": "Back-office",
+      "categories": "Catégories des annonces"
+    },
+    "title": "Catégories des annonces",
+    "count": "{count, plural, =0 {0 catégorie} one {# catégorie} other {# catégories}} sur {max} possibles.",
+    "add": "Ajouter une catégorie",
+    "columns": {
+      "name": "Catégorie",
+      "routingEmail": "Adresse de routage",
+      "usage": "Annonces",
+      "action": "Action"
+    },
+    "none": "Aucune",
+    "usage": "{count, plural, =0 {0 annonce} one {# annonce} other {# annonces}}",
+    "edit": "Modifier",
+    "empty": "Aucune catégorie. Une annonce se range dans une catégorie : créez-en une, par exemple « Prêt de matériel ».",
+    "limitReached": "Vous avez déjà {max} catégories, le maximum. Supprimez-en une avant d’en ajouter une autre.",
+    "saved": "Catégorie « {name} » enregistrée.",
+    "deleted": "Catégorie « {name} » supprimée.",
+    "dialog": {
+      "addTitle": "Ajouter une catégorie",
+      "editTitle": "Modifier la catégorie",
+      "summary": "La catégorie n’a pas été enregistrée.",
+      "optional": "Facultatif",
+      "counter": "{count} / {max}",
+      "fields": {
+        "name": {
+          "label": "Nom de la catégorie"
+        },
+        "routingEmail": {
+          "label": "Adresse de routage",
+          "help": ""
+        }
+      },
+      "cancel": "Annuler",
+      "save": "Enregistrer la catégorie",
+      "saving": "Enregistrement…",
+      "delete": "Supprimer la catégorie"
+    },
+    "deleteDialog": {
+      "title": "Supprimer la catégorie « {name} » ?",
+      "description": "Elle ne sera plus proposée aux membres. {count, plural, =0 {Aucune annonce n’est rangée dans cette catégorie.} one {L’annonce rangée dans cette catégorie reste en ligne, sous ce nom.} other {Les # annonces rangées dans cette catégorie restent en ligne, sous ce nom.}}",
+      "cancel": "Annuler",
+      "confirm": "Supprimer la catégorie"
+    },
+    "validation": {
+      "nameRequired": "Donnez un nom à la catégorie.",
+      "nameMax": "Le nom ne doit pas dépasser 40 caractères.",
+      "emailInvalid": "Cette adresse semble incomplète. Corrigez-la, ou laissez le champ vide.",
+      "duplicate": "Une catégorie porte déjà ce nom."
+    },
+    "errors": {
+      "forbidden": "Seul le bureau de l’association peut gérer les catégories des annonces.",
+      "failed": "Le changement n’a pas été enregistré. Rien n’est perdu : réessayez."
+    }
+  },
   "BureauDocumentCategoriesPage": {
     "metadata": {
       "title": "Catégories de documents"
@@ -4422,6 +4488,111 @@
     "importContacts": "Mettre à jour les coordonnées",
     "importWaterReadings": "Importer les relevés d’eau"
   },
+  "ClassifiedAdsPage": {
+    "metadata": {"title": "Petites annonces"},
+    "back": "Revenir à mon espace",
+    "title": "Petites annonces",
+    "intro": "Les annonces des membres de l’association, relues par le bureau. Pour répondre à une annonce, utilisez les coordonnées que son auteur a choisi d’afficher.",
+    "publish": "Publier une annonce",
+    "empty": "Aucune annonce publiée pour l’instant. Vous avez quelque chose à prêter, à donner ou un service à proposer ? Publiez la première annonce.",
+    "deletedCategory": "{name} — catégorie supprimée",
+    "ad": {
+      "phone": "Téléphone",
+      "email": "Email",
+      "publishedOn": "Publiée le"
+    },
+    "mine": {
+      "title": "Mes annonces",
+      "sentTitle": "Annonce envoyée au bureau.",
+      "sentDetail": "Elle est en attente de modération : les autres membres la verront dès que le bureau l’aura acceptée. Son état s’affiche ici.",
+      "sentOn": "{category} · envoyée le",
+      "publishedOn": "{category} · publiée le",
+      "status": {
+        "pending": "En attente de modération",
+        "rejected": "Rejetée",
+        "published": "Publiée"
+      },
+      "reason": "Motif du bureau :",
+      "editedByBoard": "Publiée après modification par le bureau.",
+      "correct": "Corriger l’annonce",
+      "delete": "Supprimer",
+      "deleteLabel": "l’annonce « {title} »",
+      "deleteDialog": {
+        "title": "Supprimer « {title} » ?",
+        "description": "L’annonce disparaît tout de suite de la page des annonces. Elle ne pourra pas être récupérée : pour la remettre en ligne, il faudra la publier à nouveau et attendre la modération.",
+        "cancel": "Annuler",
+        "confirm": "Supprimer l’annonce",
+        "pending": "Suppression…"
+      },
+      "deleteFailed": "L’annonce n’a pas été supprimée. Rien n’a changé : réessayez dans un instant."
+    }
+  },
+  "ClassifiedAdFormPage": {
+    "back": "Revenir aux annonces",
+    "title": "Publier une annonce",
+    "correctTitle": "Corriger votre annonce",
+    "fields": {
+      "categoryId": {
+        "label": "Catégorie",
+        "placeholder": "Choisissez…"
+      },
+      "title": {"label": "Titre"},
+      "body": {"label": "Texte de l’annonce"},
+      "counter": "{count, number} / {max, number}",
+      "contact": {
+        "legend": "Vos coordonnées dans l’annonce",
+        "help": "Renseignez au moins l’une des deux. Elles seront lues par tous les membres connectés de l’association, et seulement par eux."
+      },
+      "contactPhone": {"label": "Téléphone"},
+      "contactEmail": {"label": "Email"}
+    },
+    "validation": {
+      "categoryRequired": "Choisissez la catégorie de l’annonce.",
+      "titleRequired": "Donnez un titre à l’annonce.",
+      "titleMax": "Le titre dépasse {max, number} caractères : raccourcissez-le.",
+      "bodyRequired": "Écrivez le texte de l’annonce.",
+      "bodyMax": "Le texte dépasse {max, number} caractères : raccourcissez-le.",
+      "phoneInvalid": "Ce numéro de téléphone n’est pas valide. Exemple : 06 12 34 56 78",
+      "emailInvalid": "Cette adresse email n’est pas complète. Exemple : nom@exemple.fr",
+      "contactRequired": "Indiquez un téléphone ou une adresse email : sans l’un des deux, personne ne pourra vous répondre."
+    },
+    "summary": {
+      "title": "{count, plural, one {Un point à corriger} =2 {Deux points à corriger} other {# points à corriger}}",
+      "kept": "Votre saisie est conservée."
+    },
+    "errors": {
+      "generic": "L’annonce n’a pas pu être envoyée. Rien n’est perdu : votre saisie est toujours là. Réessayez dans un instant."
+    },
+    "review": "Le bureau relit chaque annonce avant de la publier. Vous suivrez son état dans « Mes annonces ».",
+    "submit": {
+      "idle": "Envoyer l’annonce au bureau",
+      "pending": "Envoi en cours…"
+    },
+    "resubmit": {
+      "idle": "Renvoyer l’annonce au bureau",
+      "pending": "Envoi en cours…"
+    },
+    "cancel": "Annuler",
+    "rejected": {
+      "intro": "Le bureau a rejeté cette annonce le {date}. Son motif :",
+      "introUndated": "Le bureau a rejeté cette annonce. Son motif :",
+      "next": "Corrigez-la puis renvoyez-la : elle repassera en modération avant d’être publiée."
+    },
+    "delete": "Supprimer l’annonce",
+    "noCategories": {
+      "text": "Le bureau n’a ouvert aucune catégorie d’annonces pour l’instant : vous ne pouvez pas encore publier. Revenez un peu plus tard.",
+      "action": "Revenir aux annonces"
+    }
+  },
+  "ClassifiedAdStartingCategories": {
+    "names": [
+      "Entretien d'espaces verts",
+      "Prêt de matériel",
+      "Recherche de matériel",
+      "Services",
+      "Divers"
+    ]
+  },
   "MemberSpaceLayout": {
     "skipToContent": "Aller au contenu"
   },
@@ -4510,6 +4681,12 @@
       "ask": "Poser une question au bureau",
       "askAnother": "Poser une autre question",
       "sent": "Question envoyée. Le bureau vous répondra à votre adresse email."
+    },
+    "classifiedAds": {
+      "title": "Petites annonces",
+      "description": "Vendre, prêter, proposer un service entre voisins : les annonces des membres, relues par le bureau avant d’être publiées.",
+      "rejected": "Le bureau a rejeté une de vos annonces. Le motif est écrit dans « Mes annonces » : vous pouvez la corriger et la renvoyer.",
+      "open": "Voir les annonces"
     },
     "markerLands": "{count} terrains",
     "emails": {

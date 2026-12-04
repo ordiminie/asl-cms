@@ -32,6 +32,7 @@ import {User} from '../types/domain/user-types'
 import {userTest, userTestSuperAdmin} from './service-test-data'
 
 const ORG_ID = '11111111-1111-4111-8111-111111111111'
+const ALL_MODULES = ['vote', 'voirie', 'annonces'] as const
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -111,7 +112,7 @@ describe('listAllowedActionsService (s37a, critere 1 en interface)', () => {
       withRole('board', [ActionIdConst.NEWS_MANAGE])
     )
 
-    const allowed = await listAllowedActionsService(ORG_ID)
+    const allowed = await listAllowedActionsService(ORG_ID, ALL_MODULES)
 
     expect(allowed).not.toContain(ActionIdConst.NEWS_MANAGE)
     expect(allowed).toContain(ActionIdConst.PAGE_MANAGE)
@@ -121,25 +122,72 @@ describe('listAllowedActionsService (s37a, critere 1 en interface)', () => {
     const all = ACTION_REGISTRY.map((action) => action.id)
 
     vi.mocked(getAuthUser).mockResolvedValue(withRole('owner'))
-    await expect(listAllowedActionsService(ORG_ID)).resolves.toEqual(all)
+    await expect(
+      listAllowedActionsService(ORG_ID, ALL_MODULES)
+    ).resolves.toEqual(all)
 
     vi.mocked(getAuthUser).mockResolvedValue(userTestSuperAdmin)
-    await expect(listAllowedActionsService(ORG_ID)).resolves.toEqual(all)
+    await expect(
+      listAllowedActionsService(ORG_ID, ALL_MODULES)
+    ).resolves.toEqual(all)
   })
 
   it('rend au role member la seule consultation des documents partages', async () => {
     vi.mocked(getAuthUser).mockResolvedValue(withRole('member'))
 
-    await expect(listAllowedActionsService(ORG_ID)).resolves.toEqual([
-      ActionIdConst.SHARED_DOCUMENT_READ,
-    ])
+    await expect(
+      listAllowedActionsService(ORG_ID, ALL_MODULES)
+    ).resolves.toEqual([ActionIdConst.SHARED_DOCUMENT_READ])
   })
 
   it('ne rend rien sans session ni pour un identifiant invalide', async () => {
     vi.mocked(getAuthUser).mockResolvedValue(undefined)
-    await expect(listAllowedActionsService(ORG_ID)).resolves.toEqual([])
+    await expect(
+      listAllowedActionsService(ORG_ID, ALL_MODULES)
+    ).resolves.toEqual([])
 
     vi.mocked(getAuthUser).mockResolvedValue(withRole('owner'))
-    await expect(listAllowedActionsService('../x')).resolves.toEqual([])
+    await expect(
+      listAllowedActionsService('../x', ALL_MODULES)
+    ).resolves.toEqual([])
+  })
+})
+
+describe('listAllowedActionsService — filtrée par module (s35a, ADR 081)', () => {
+  it('retire annonce.manage quand le module annonces est inactif, même au SuperAdmin', async () => {
+    for (const user of [
+      withRole('owner'),
+      withRole('board'),
+      userTestSuperAdmin,
+    ]) {
+      vi.mocked(getAuthUser).mockResolvedValue(user)
+
+      const allowed = await listAllowedActionsService(ORG_ID, ['voirie'])
+
+      expect(allowed).not.toContain(ActionIdConst.CLASSIFIED_AD_MANAGE)
+      expect(allowed).toContain(ActionIdConst.PAGE_MANAGE)
+    }
+  })
+
+  it('offre annonce.manage quand le module annonces est actif', async () => {
+    for (const user of [
+      withRole('owner'),
+      withRole('board'),
+      userTestSuperAdmin,
+    ]) {
+      vi.mocked(getAuthUser).mockResolvedValue(user)
+
+      await expect(
+        listAllowedActionsService(ORG_ID, ['annonces'])
+      ).resolves.toContain(ActionIdConst.CLASSIFIED_AD_MANAGE)
+    }
+  })
+
+  it('ne rend jamais une action que la décision refuse, module actif ou non', async () => {
+    vi.mocked(getAuthUser).mockResolvedValue(withRole('member'))
+
+    await expect(
+      listAllowedActionsService(ORG_ID, ['annonces'])
+    ).resolves.toEqual([ActionIdConst.SHARED_DOCUMENT_READ])
   })
 })

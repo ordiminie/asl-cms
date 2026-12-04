@@ -180,6 +180,7 @@ describe('BureauSidebar — « Propriétaires » (s12)', () => {
     expect(labels).toEqual([
       'Propriétaires',
       'Questions des membres',
+      'Petites annonces',
       'Documents',
       'Documents nominatifs',
       'Modèles de documents',
@@ -342,7 +343,7 @@ describe('BureauSidebar — « Groupes » (s27, gap 3)', () => {
 })
 
 describe('BureauSidebar — « Documents » (s31)', () => {
-  it('ajoute l’entrée au groupe « L’association », après « Questions des membres », sans icône', () => {
+  it('ajoute l’entrée au groupe « L’association », après « Petites annonces », sans icône', () => {
     renderSidebarAt('/bureau/documents')
 
     const entry = screen.getByRole('link', {name: 'Documents'})
@@ -354,7 +355,7 @@ describe('BureauSidebar — « Documents » (s31)', () => {
       .getAllByRole('link')
       .map((link) => link.getAttribute('href'))
     expect(links.indexOf('/bureau/documents')).toBe(
-      links.indexOf('/bureau/questions') + 1
+      links.indexOf('/bureau/annonces/categories') + 1
     )
   })
 
@@ -473,5 +474,44 @@ describe('BureauSidebar — « Modèles de documents » (s36)', () => {
     expect(
       screen.getByRole('link', {name: 'Modèles de documents'})
     ).toHaveAttribute('aria-current', 'page')
+  })
+})
+
+describe('BureauSidebar — « Petites annonces » (s35a, ADR 081)', () => {
+  const renderWithActions = (allowedActions: string[]) => {
+    navigation.pathname = '/bureau/annonces/categories'
+    render(
+      <SidebarProvider>
+        <BureauSidebar
+          associationName="ASL Les Pins"
+          allowedActions={allowedActions}
+        />
+      </SidebarProvider>
+    )
+  }
+
+  it('présente l’entrée quand annonce.manage est offerte, après « Questions des membres », sans icône', () => {
+    renderWithActions(['question.manage', 'annonce.manage'])
+
+    const entry = screen.getByRole('link', {name: 'Petites annonces'})
+    expect(entry).toHaveAttribute('href', '/bureau/annonces/categories')
+    expect(entry).toHaveAttribute('aria-current', 'page')
+    expect(entry.querySelector('svg')).toBeNull()
+
+    const links = screen
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('href'))
+    expect(links.indexOf('/bureau/annonces/categories')).toBe(
+      links.indexOf('/bureau/questions') + 1
+    )
+  })
+
+  it('n’a aucune entrée, ni grisée ni vide, sans annonce.manage (module inactif)', () => {
+    renderWithActions(['question.manage'])
+
+    expect(
+      screen.queryByRole('link', {name: 'Petites annonces'})
+    ).not.toBeInTheDocument()
+    expect(screen.queryByText('Petites annonces')).not.toBeInTheDocument()
   })
 })
