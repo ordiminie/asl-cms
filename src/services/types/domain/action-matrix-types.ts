@@ -1,5 +1,6 @@
+import type {PermissionMatrixGroup} from '../../rules/action-permission-rules'
 import {ActionId, ActionIdConst} from './action-registry-types'
-import type {OrganizationModule} from './organization-types'
+import type {OrganizationModule, OrganizationRole} from './organization-types'
 
 /**
  * Metadonnees de la matrice des droits par role (s37a, ADR 080 §4).
@@ -97,4 +98,19 @@ export const ACTION_MATRIX: Readonly<Record<ActionId, ActionMatrixEntry>> = {
   [ActionIdConst.ASSOCIATION_SETTINGS_UPDATE]: {group: 'association'},
   [ActionIdConst.ASSOCIATION_PERMISSIONS_MANAGE]: {group: 'association'},
   [ActionIdConst.SHARED_DOCUMENT_READ]: {group: 'memberSpace'},
+}
+
+/**
+ * La matrice telle que l'ecran la lit (s37b) : les groupes calcules et le
+ * role de la personne connectee dans l'association (`undefined` pour un
+ * SuperAdmin sans adhesion) — l'ecran ne demande confirmation qu'au Bureau.
+ */
+export type PermissionMatrixView = {
+  groups: PermissionMatrixGroup[]
+  viewerRole: OrganizationRole | undefined
+}
+
+/** Ce qu'un enregistrement a change, case par case, pour l'alerte de succes. */
+export type PermissionMatrixSaveResult = {
+  changes: ActionRoleOverride[]
 }

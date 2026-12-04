@@ -155,6 +155,11 @@ const NAV_GROUPS: {labelKey: string; items: NavItem[]}[] = [
         labelKey: 'settings',
         actionId: ActionIdConst.ASSOCIATION_SETTINGS_UPDATE,
       },
+      {
+        href: '/bureau/droits',
+        labelKey: 'permissions',
+        actionId: ActionIdConst.ASSOCIATION_PERMISSIONS_MANAGE,
+      },
     ],
   },
 ]
@@ -192,7 +197,8 @@ const visibleNavGroups = (allowedActions: readonly string[] | undefined) =>
  * Messages recus (s08) et
  * « L'association » › Proprietaires (s12), Questions des membres (s23),
  * Documents (s31), Groupes (s27), Campagnes (s25), Relances (s29),
- * Invitations (s42b), Envois (s52), Identite, Reglages ; l'item actif
+ * Invitations (s42b), Envois (s52), Identite, Reglages, Droits par role
+ * (s37b) ; l'item actif
  * suit la route. Tiroir
  * sur petit ecran.
  */
