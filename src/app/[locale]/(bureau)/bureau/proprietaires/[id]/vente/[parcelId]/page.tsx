@@ -78,7 +78,7 @@ async function SaleSection({
   ])
 
   if (!allowed) {
-    return <BureauAccessDenied />
+    return <BureauAccessDenied namespace="BureauActionDenied" />
   }
 
   const context = await getSaleContextForBureauDal(

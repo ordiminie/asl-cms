@@ -75,7 +75,7 @@ async function InvoiceSection({
     canManageCurrentMemberProfilesDal(),
   ])
   if (!allowed || !managesProfiles) {
-    return <BureauAccessDenied />
+    return <BureauAccessDenied namespace="BureauActionDenied" />
   }
 
   const [profile, invoice] = await Promise.all([

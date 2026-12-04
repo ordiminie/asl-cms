@@ -82,7 +82,7 @@ async function MemberDocumentsSection({
     canManageCurrentMemberDocumentsDal(),
   ])
   if (!allowed) {
-    return <BureauAccessDenied />
+    return <BureauAccessDenied namespace="BureauActionDenied" />
   }
 
   const [list, categories] = await Promise.all([

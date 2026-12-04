@@ -50,7 +50,7 @@ async function NewSharedDocumentSection() {
     canManageCurrentSharedDocumentsDal(),
   ])
   if (!allowed) {
-    return <BureauAccessDenied />
+    return <BureauAccessDenied namespace="BureauActionDenied" />
   }
 
   const categories = await getDocumentCategoryChoicesDal(tenant.id)

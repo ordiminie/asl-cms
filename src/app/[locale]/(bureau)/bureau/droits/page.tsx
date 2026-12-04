@@ -20,8 +20,6 @@ import {
 
 import {savePermissionMatrixAction} from './actions'
 
-const DENIED_BACK_HREF = '/bureau/pages'
-
 export async function generateMetadata({
   params,
 }: {
@@ -54,12 +52,7 @@ export default async function BureauPermissionsPage({
   ])
 
   if (!allowed) {
-    return (
-      <BureauAccessDenied
-        namespace="BureauPermissionsPage.denied"
-        backHref={DENIED_BACK_HREF}
-      />
-    )
+    return <BureauAccessDenied namespace="BureauPermissionsPage.denied" />
   }
 
   const strong = (chunks: React.ReactNode) => <strong>{chunks}</strong>

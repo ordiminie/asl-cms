@@ -73,7 +73,7 @@ async function GenerateDocumentSection({
     canManageCurrentMemberProfilesDal(),
   ])
   if (!allowed || !managesProfiles) {
-    return <BureauAccessDenied />
+    return <BureauAccessDenied namespace="BureauActionDenied" />
   }
 
   const profile = await getMemberProfileForBureauDal(tenant.id, memberProfileId)

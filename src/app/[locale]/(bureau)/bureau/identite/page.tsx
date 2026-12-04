@@ -57,7 +57,7 @@ export default async function BureauIdentityPage({
   ])
 
   if (!allowed) {
-    return <BureauAccessDenied />
+    return <BureauAccessDenied namespace="BureauActionDenied" />
   }
 
   const settings = await getAssociationSettingsDal(tenant.id)

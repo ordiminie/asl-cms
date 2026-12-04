@@ -51,7 +51,7 @@ async function PagesListSection() {
   ])
 
   if (!allowed) {
-    return <BureauAccessDenied />
+    return <BureauAccessDenied namespace="BureauActionDenied" />
   }
 
   const pages = await getPagesForBureauDal(tenant.id)

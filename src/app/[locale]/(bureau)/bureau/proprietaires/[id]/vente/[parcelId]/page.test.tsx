@@ -159,10 +159,9 @@ describe('/bureau/proprietaires/[id]/vente/[parcelId]', () => {
     await renderPage()
 
     expect(
-      screen.getByRole('heading', {
-        level: 1,
-        name: "Cette page est réservée au bureau de l'association",
-      })
+      screen.getByText(
+        'Cette page relève d’un droit qui n’est pas ouvert à votre rôle. Pour qu’il vous soit ouvert, adressez-vous à la présidence de l’association.'
+      )
     ).toBeInTheDocument()
     expect(getSaleContextForBureauDal).not.toHaveBeenCalled()
   })

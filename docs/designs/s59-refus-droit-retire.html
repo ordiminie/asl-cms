@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>s59 — Refus « droit non ouvert » (maquette de référence)</title>
+<style>
+  /* Tokens copiés de docs/design-system.md §1.1 et §1.9 — clair seul (ADR 033). Rien d'autre. */
+  :root {
+    --radius: 0.5rem;
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.22 0.015 250);
+    --muted: oklch(0.972 0.005 240);
+    --muted-foreground: oklch(0.45 0.02 245);
+    --border: oklch(0.9 0.008 245);
+    --input: oklch(0.66 0.014 245);
+    --ring: oklch(0.55 0.11 235);
+    --primary: oklch(0.35 0.06 240);
+    --primary-foreground: oklch(0.985 0.003 240);
+    --link: oklch(0.45 0.13 250);
+    --accent-hue: 195;
+    --accent-solid: oklch(0.55 0.1 var(--accent-hue));
+    --sidebar: oklch(0.985 0.004 250);
+    --sidebar-foreground: oklch(0.26 0.015 250);
+    --sidebar-accent: oklch(0.93 0.012 245);
+    --sidebar-border: oklch(0.91 0.008 245);
+    --overlay: oklch(0.22 0.015 250 / 0.5);
+    --font-sans: 'Public Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--muted); color: var(--foreground); font-family: var(--font-sans); font-size: 17px; line-height: 1.6; }
+  p { margin: 0; }
+  .doc { max-width: 1232px; margin: 0 auto; padding: 32px 16px 64px; }
+  .doc > header h1 { font-family: var(--font-serif); font-size: 34px; line-height: 1.15; font-weight: 600; margin: 0 0 8px; text-wrap: pretty; }
+  .doc > header p { margin: 0 0 8px; max-width: 68ch; }
+  .state { margin-top: 48px; }
+  .state-label { font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted-foreground); margin: 0 0 4px; }
+  .state h2.state-title { font-family: var(--font-serif); font-size: 26px; line-height: 1.2; font-weight: 600; margin: 0 0 8px; text-wrap: pretty; }
+  .state .note { font-size: 15px; color: var(--muted-foreground); max-width: 68ch; margin: 0 0 16px; }
+  .frames { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+  .frame { container-type: inline-size; background: var(--background); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; position: relative; }
+  .frame.desktop { flex: 1 1 100%; max-width: 1232px; min-width: 0; }
+  .frame.mobile { flex: 0 1 390px; width: 390px; max-width: 100%; }
+  .frame-cap { font-size: 15px; color: var(--muted-foreground); padding: 4px 16px; border-bottom: 1px solid var(--border); background: var(--muted); overflow-wrap: anywhere; }
+  .data { font-family: var(--font-mono); font-size: 15px; overflow-wrap: anywhere; }
+
+  .mark { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .mono-square { width: 34px; height: 34px; border-radius: 8px; background: var(--accent-solid); color: var(--primary-foreground); font-family: var(--font-serif); font-weight: 600; font-size: 15px; display: grid; place-items: center; flex-shrink: 0; }
+  .mark-name { font-family: var(--font-serif); font-weight: 600; }
+  .btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 16px; border-radius: 8px; font-size: 16px; font-weight: 600; font-family: var(--font-sans); border: 1px solid transparent; white-space: nowrap; flex-shrink: 0; }
+  .btn-default { background: var(--primary); color: var(--primary-foreground); }
+  .btn-outline { background: var(--background); color: var(--foreground); border-color: var(--input); }
+  .btn-menu { height: 44px; padding: 0 12px; }
+  .ico { width: 20px; height: 20px; flex-shrink: 0; }
+
+  /* Back-office — barre latérale 248 px → tiroir (sheet) sous lg */
+  .bo { display: flex; min-height: 480px; position: relative; }
+  .bo-side { width: 248px; flex-shrink: 0; background: var(--sidebar); color: var(--sidebar-foreground); border-right: 1px solid var(--sidebar-border); padding: 24px 16px; font-size: 16px; }
+  .bo-side .mark { margin-bottom: 24px; padding: 0 4px; }
+  .bo-side .grp { font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted-foreground); margin: 16px 12px 4px; }
+  .bo-side .item { padding: 0 12px; height: 44px; display: flex; align-items: center; border-radius: 8px; }
+  .bo-side .empty-note { margin: 0 4px; font-size: 15px; color: var(--muted-foreground); }
+  .bo-wrap { flex: 1 1 auto; min-width: 0; }
+  .bo-top { display: none; align-items: center; justify-content: space-between; gap: 12px; height: 64px; padding: 0 16px; background: var(--sidebar); border-bottom: 1px solid var(--border); }
+
+  /* Le refus — forme de BureauAccessDenied (s01b écran B, s56 1f) */
+  .denied { margin: 0 auto; width: 100%; max-width: 760px; padding: 48px 32px; display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+  .denied h1 { font-family: var(--font-serif); font-size: 34px; line-height: 1.15; font-weight: 600; margin: 0; text-wrap: pretty; }
+  .denied p { color: var(--muted-foreground); font-size: 17px; }
+  .bare { min-height: 360px; background: var(--background); }
+
+  /* Tiroir ouvert (sheet) — uniquement en mobile */
+  .veil { position: absolute; inset: 0; background: var(--overlay); }
+  .bo.tall { min-height: 780px; }
+  .drawer { position: absolute; top: 0; bottom: 0; left: 0; overflow: hidden; width: 288px; max-width: 85%; background: var(--sidebar); border-right: 1px solid var(--sidebar-border); padding: 24px 16px; font-size: 16px; box-shadow: 0 10px 15px -3px oklch(0.22 0.015 250 / 0.1), 0 4px 6px -4px oklch(0.22 0.015 250 / 0.1); }
+  .drawer .mark { margin-bottom: 24px; padding: 0 4px; }
+  .drawer .grp { font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted-foreground); margin: 16px 12px 4px; }
+  .drawer .item { padding: 0 12px; height: 44px; display: flex; align-items: center; border-radius: 8px; }
+
+  @container (max-width: 1023px) {
+    .bo-side { display: none; }
+    .bo-top { display: flex; }
+  }
+  @container (max-width: 640px) {
+    .denied { padding: 48px 16px; }
+    .denied .btn { width: 100%; height: 56px; font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7M19 12H5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></symbol>
+</svg>
+
+<div class="doc">
+<header>
+  <p class="state-label">Maquette de référence — ne pas copier en production</p>
+  <h1>s59 — Le refus « droit non ouvert à votre rôle »</h1>
+  <p>Association fictive « Rives Vertes » (RV, teinte 195). Une seule forme existante, <span class="data">BureauAccessDenied</span> (titre, phrase, lien de retour <span class="data">outline</span>), rendue dans une page sous le layout du bureau : la barre latérale reste. Seul le texte change ; un seul texte pour les pages gardées par une action.</p>
+  <p class="state-label" style="margin-top:12px">Le texte proposé</p>
+  <p><strong>Titre</strong> — Cette page ne vous est pas accessible<br>
+  <strong>Phrase</strong> — Cette page relève d’un droit qui n’est pas ouvert à votre rôle. Pour qu’il vous soit ouvert, adressez-vous à la présidence de l’association.<br>
+  <strong>Retour</strong> — Revenir à l’accueil du site (<span class="data">/</span>)</p>
+  <p style="font-size:15px;color:var(--muted-foreground)">Chaque planche : cadre ordinateur, puis le même contenu en cadre mobile 390 px (copie automatique, mise en page par requête de conteneur ; sous 1 024 px la barre passe en tiroir). Clair seul (ADR 033).</p>
+</header>
+
+<section class="state">
+  <p class="state-label">Planche A · refus d'action, droit retiré</p>
+  <h2 class="state-title">Le Bureau privé de « Publier les actualités » ouvre l'adresse de la page</h2>
+  <p class="note">La présidente a retiré le droit depuis « Droits par rôle ». L'entrée « Actualités » n'est plus dans la barre (s37a) ; à l'adresse directe, le refus dit que le droit n'est pas ouvert au rôle et nomme la présidence. Retour vers l'accueil du site : la seule page dont l'accès ne dépend d'aucun droit.</p>
+  <div class="frames"><div class="frame desktop" data-plate="A"></div></div>
+</section>
+
+<section class="state">
+  <p class="state-label">Planche B · même refus, tiroir ouvert (mobile seulement)</p>
+  <h2 class="state-title">Sous 1 024 px, la barre latérale conservée est dans le tiroir</h2>
+  <p class="note">Le bouton « Menu » de l'en-tête ouvre le tiroir (sheet) : les rubriques permises sont là, sans « Actualités ». En ordinateur la barre est toujours visible : c'est la planche A, pas d'autre cadre.</p>
+  <div class="frames"><div class="frame mobile" data-plate="B" data-only="mobile"></div></div>
+</section>
+
+<section class="state">
+  <p class="state-label">Planche C · refus d'action, droit jamais ouvert au Bureau</p>
+  <h2 class="state-title">Le Bureau ouvre la mise à jour des coordonnées (présidence seule par défaut)</h2>
+  <p class="note">Même texte, toujours juste : il ne dit pas « retiré ». Proposition du design : cette page (s56) et l'import des relevés (s17) passent au texte unique (critère 4) — à confirmer au plan.</p>
+  <div class="frames"><div class="frame desktop" data-plate="C"></div></div>
+</section>
+
+<section class="state">
+  <p class="state-label">Planche D · cas limite, tous les droits retirés au Bureau</p>
+  <h2 class="state-title">La barre latérale ne garde que l'identité de l'association</h2>
+  <p class="note">Le layout admet toujours le Bureau (garde de rôle) ; chaque page le refuse. La barre n'a plus aucun groupe (un groupe vide n'est pas rendu). Le retour vers l'accueil du site reste valable : c'est ce cas qui écarte un retour vers une page du back-office.</p>
+  <div class="frames"><div class="frame desktop" data-plate="D"></div></div>
+</section>
+
+<section class="state">
+  <p class="state-label">Planche E · comparaison — refus de rôle du layout, inchangé</p>
+  <h2 class="state-title">Un compte qui n'est pas du Bureau de l'association : refus de s01b, sans barre</h2>
+  <p class="note">Critère 2 : texte actuel conservé tel quel, apostrophes droites comprises (<span class="data">BureauIdentityPage.denied</span>). Aucune rubrique d'administration.</p>
+  <div class="frames"><div class="frame desktop" data-plate="E"></div></div>
+</section>
+
+<section class="state">
+  <p class="state-label">Planche F · comparaison — simple membre, inchangé</p>
+  <h2 class="state-title">Un propriétaire de l'association : écran C4 de s12d, retour vers son espace</h2>
+  <p class="note">Critère 2 : <span class="data">MemberSpaceAccessDenied</span>, bouton <span class="data">default</span> avec flèche, vers <span class="data">/dashboard</span>. Inchangé.</p>
+  <div class="frames"><div class="frame desktop" data-plate="F"></div></div>
+</section>
+
+<section class="state">
+  <p class="state-label">Planche G · comparaison — écran des droits (s37b), texte dédié conservé</p>
+  <h2 class="state-title">Le Bureau sans « Modifier les droits par rôle » ouvre /bureau/droits</h2>
+  <p class="note">Critère 3 : s37b garde son texte. Son retour « Revenir aux pages » vise <span class="data">/bureau/pages</span>, qui peut lui-même être refusé si « Créer, modifier et publier les pages » est retiré (question au plan).</p>
+  <div class="frames"><div class="frame desktop" data-plate="G"></div></div>
+</section>
+</div>
+
+<script>
+  var SITE = ['Pages', 'Page d’accueil', 'Actualités', 'Analyses d’eau', 'Navigation', 'Messages reçus', 'Signalements', 'Membres du bureau', 'Bandeau d’alerte'];
+  var ASSO = ['Propriétaires', 'Questions des membres', 'Documents', 'Documents nominatifs', 'Modèles de documents', 'Groupes', 'Campagnes', 'Relances', 'Invitations', 'Envois', 'Identité', 'Réglages'];
+  var MARK = '<div class="mark"><div class="mono-square" role="img" aria-label="Monogramme de l’association Rives Vertes">RV</div><span class="mark-name">Rives Vertes</span></div>';
+
+  function navItems(without) {
+    var out = '';
+    var site = SITE.filter(function (x) { return without.indexOf(x) < 0; });
+    var asso = ASSO.filter(function (x) { return without.indexOf(x) < 0; });
+    if (site.length) out += '<div class="grp">Le site</div>' + site.map(function (x) { return '<div class="item">' + (x === 'Bandeau d’alerte' ? '<svg class="ico" style="margin-right:8px"><use href="#i-alert"/></svg>' : '') + x + '</div>'; }).join('');
+    if (asso.length) out += '<div class="grp">L’association</div>' + asso.map(function (x) { return '<div class="item">' + x + '</div>'; }).join('');
+    return out;
+  }
+
+  var TEXT = '<h1>Cette page ne vous est pas accessible</h1>' +
+    '<p>Cette page relève d’un droit qui n’est pas ouvert à votre rôle. Pour qu’il vous soit ouvert, adressez-vous à la présidence de l’association.</p>' +
+    '<span class="btn btn-outline">Revenir à l’accueil du site</span>';
+
+  function shell(cap, nav, inner) {
+    return '<div class="frame-cap">' + cap + '</div><div class="bo">' +
+      '<nav class="bo-side" aria-label="Menu du bureau">' + MARK + nav + '</nav>' +
+      '<div class="bo-wrap"><div class="bo-top">' + MARK + '<span class="btn btn-outline btn-menu"><svg class="ico"><use href="#i-menu"/></svg>Menu</span></div>' +
+      '<main><div class="denied">' + inner + '</div></main></div></div>';
+  }
+  function bare(cap, inner) {
+    return '<div class="frame-cap">' + cap + '</div><main class="bare"><div class="denied">' + inner + '</div></main>';
+  }
+
+  var plates = {
+    A: function () { return shell('Ordinateur · /bureau/actualites · membre du Bureau sans « Publier les actualités »', navItems(['Actualités']), TEXT); },
+    B: function () {
+      return shell('Mobile 390 px · /bureau/actualites · tiroir ouvert', navItems(['Actualités']), TEXT).replace('<div class="bo">', '<div class="bo tall">').replace(/<\/div>$/, '') +
+        '<div class="veil"></div><nav class="drawer" aria-label="Menu du bureau">' + MARK + navItems(['Actualités']) + '</nav></div>';
+    },
+    C: function () { return shell('Ordinateur · /bureau/proprietaires/mise-a-jour · membre du Bureau, droits par défaut', navItems([]), TEXT); },
+    D: function () { return shell('Ordinateur · /bureau/pages · membre du Bureau privé de tous ses droits', '', TEXT); },
+    E: function () {
+      return bare('Ordinateur · /bureau/pages · compte d’une autre association (inchangé)',
+        '<h1>Cette page est réservée au bureau de l\'association</h1><p>Si vous pensez devoir y accéder, adressez-vous à un membre du bureau.</p><span class="btn btn-outline">Revenir à l\'accueil</span>');
+    },
+    F: function () {
+      return bare('Ordinateur · /bureau/proprietaires · propriétaire de l’association (inchangé)',
+        '<h1>Cette page ne vous est pas accessible</h1><p>Elle est réservée au bureau de l’association.</p><span class="btn btn-default"><svg class="ico"><use href="#i-left"/></svg>Revenir à mon espace</span>');
+    },
+    G: function () {
+      return shell('Ordinateur · /bureau/droits · membre du Bureau sans le droit (inchangé)', navItems([]),
+        '<h1>Cette page ne vous est pas accessible</h1><p>Le réglage des droits par rôle ne vous est pas ouvert. Pour qu’un droit vous soit ouvert, adressez-vous à la présidence de l’association.</p><span class="btn btn-outline">Revenir aux pages</span>');
+    }
+  };
+
+  document.querySelectorAll('.frame[data-plate]').forEach(function (f) { f.innerHTML = plates[f.getAttribute('data-plate')](); });
+
+  /* Chaque cadre ordinateur est recopié en cadre mobile 390 px : même contenu, mêmes états. */
+  document.querySelectorAll('.frame.desktop').forEach(function (desktop) {
+    var mobile = desktop.cloneNode(true);
+    mobile.className = 'frame mobile';
+    var cap = mobile.querySelector('.frame-cap');
+    if (cap) cap.textContent = cap.textContent.replace(/^[^·]+/, 'Mobile 390 px ');
+    desktop.parentNode.appendChild(mobile);
+  });
+</script>
+</body>
+</html>

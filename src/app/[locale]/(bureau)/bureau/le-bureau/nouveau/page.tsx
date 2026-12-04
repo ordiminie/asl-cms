@@ -40,7 +40,7 @@ export default async function BureauNewBoardMemberPage({
 async function NewBoardMemberSection() {
   const allowed = await canManageCurrentBoardMembersDal()
   if (!allowed) {
-    return <BureauAccessDenied />
+    return <BureauAccessDenied namespace="BureauActionDenied" />
   }
 
   return <BoardMemberForm saveAction={createBoardMemberAction} />

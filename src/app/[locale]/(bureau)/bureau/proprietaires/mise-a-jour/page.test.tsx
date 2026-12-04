@@ -62,14 +62,13 @@ describe('/bureau/proprietaires/mise-a-jour (s56)', () => {
     await renderPage()
 
     expect(
-      screen.getByRole('heading', {
-        level: 1,
-        name: 'Cette page ne vous est pas accessible',
-      })
+      screen.getByText(
+        'Cette page relève d’un droit qui n’est pas ouvert à votre rôle. Pour qu’il vous soit ouvert, adressez-vous à la présidence de l’association.'
+      )
     ).toBeInTheDocument()
     expect(
-      screen.getByRole('link', {name: 'Revenir aux propriétaires'})
-    ).toHaveAttribute('href', '/bureau/proprietaires')
+      screen.getByRole('link', {name: 'Revenir à l’accueil du site'})
+    ).toHaveAttribute('href', '/')
     expect(
       screen.queryByRole('button', {name: 'Mettre à jour les fiches'})
     ).toBeNull()

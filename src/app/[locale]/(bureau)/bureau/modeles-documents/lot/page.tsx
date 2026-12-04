@@ -71,7 +71,7 @@ async function DocumentLotSection({preselected}: {preselected?: string}) {
     canManageCurrentMemberDocumentsDal(),
   ])
   if (!canManageTemplates || !canDeposit) {
-    return <BureauAccessDenied />
+    return <BureauAccessDenied namespace="BureauActionDenied" />
   }
 
   const [templates, groups, categories] = await Promise.all([

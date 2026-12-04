@@ -2400,6 +2400,11 @@
       "superAdminOnly": "Réglé par l’équipe technique de la plateforme, après avis du conseil RGPD : vous ne pouvez pas le modifier."
     }
   },
+  "BureauActionDenied": {
+    "title": "Cette page ne vous est pas accessible",
+    "description": "Cette page relève d’un droit qui n’est pas ouvert à votre rôle. Pour qu’il vous soit ouvert, adressez-vous à la présidence de l’association.",
+    "back": "Revenir à l’accueil du site"
+  },
   "BureauPermissionsPage": {
     "metadata": {
       "title": "Droits par rôle"
@@ -2468,7 +2473,7 @@
     "denied": {
       "title": "Cette page ne vous est pas accessible",
       "description": "Le réglage des droits par rôle ne vous est pas ouvert. Pour qu’un droit vous soit ouvert, adressez-vous à la présidence de l’association.",
-      "back": "Revenir aux pages"
+      "back": "Revenir à l’accueil du site"
     },
     "groups": {
       "site": {"title": "Le site"},
@@ -6142,11 +6147,6 @@
     "cancel": "Annuler",
     "missingInput": "Choisissez un fichier pour continuer.",
     "retry": "Réessayer",
-    "denied": {
-      "title": "Cette page ne vous est pas accessible",
-      "description": "La mise à jour des coordonnées depuis le fichier de l’année est réservée à la présidence de l’association. Pour corriger une fiche, ouvrez-la depuis la liste des propriétaires.",
-      "back": "Revenir aux propriétaires"
-    },
     "errors": {
       "forbidden": "La mise à jour des coordonnées depuis le fichier est réservée à la présidence de l’association.",
       "invalidData": "Choisissez un fichier pour continuer.",
@@ -6284,11 +6284,6 @@
     "cancel": "Annuler",
     "missingInput": "Choisissez un fichier pour continuer.",
     "retry": "Réessayer",
-    "denied": {
-      "title": "Cette page ne vous est pas accessible",
-      "description": "L’import des relevés d’eau est réservé aux rôles choisis par l’association. Pour consulter une fiche, ouvrez-la depuis la liste des propriétaires.",
-      "back": "Revenir aux propriétaires"
-    },
     "errors": {
       "forbidden": "L’import des relevés d’eau est réservé aux rôles choisis par l’association.",
       "invalidData": "Choisissez un fichier pour continuer.",

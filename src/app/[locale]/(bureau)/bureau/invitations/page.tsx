@@ -65,7 +65,7 @@ async function MemberInvitationsSection({page}: {page: number}) {
   ])
 
   if (!allowed) {
-    return <BureauAccessDenied />
+    return <BureauAccessDenied namespace="BureauActionDenied" />
   }
 
   const overview = await getMemberInvitationsOverviewDal(tenant.id, page).catch(

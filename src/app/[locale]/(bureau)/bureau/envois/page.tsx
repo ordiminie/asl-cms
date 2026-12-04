@@ -58,7 +58,7 @@ async function EmailSendingSection({page}: {page: number}) {
   ])
 
   if (!allowed) {
-    return <BureauAccessDenied />
+    return <BureauAccessDenied namespace="BureauActionDenied" />
   }
 
   const overview = await getEmailSendingOverviewDal(tenant.id).catch(

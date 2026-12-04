@@ -96,7 +96,7 @@ async function CampaignSection({
   ])
 
   if (!allowed) {
-    return <BureauAccessDenied />
+    return <BureauAccessDenied namespace="BureauActionDenied" />
   }
 
   const [result, recipients, letters, settings] = await Promise.all([

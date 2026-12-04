@@ -94,10 +94,9 @@ describe('/bureau/navigation — acces par role', () => {
     await renderPage()
 
     expect(
-      screen.getByRole('heading', {
-        level: 1,
-        name: "Cette page est réservée au bureau de l'association",
-      })
+      screen.getByText(
+        'Cette page relève d’un droit qui n’est pas ouvert à votre rôle. Pour qu’il vous soit ouvert, adressez-vous à la présidence de l’association.'
+      )
     ).toBeInTheDocument()
     expect(screen.queryByText("Qualité de l'eau")).toBeNull()
     expect(getSiteNavigationForBureauDal).not.toHaveBeenCalled()

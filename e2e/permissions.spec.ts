@@ -38,8 +38,10 @@ const PERMISSIONS_ROUTE = '/bureau/droits'
 const NEWS_ROUTE = '/bureau/actualites'
 const PAGE_TITLE = 'Droits par rôle'
 const DENIED_TITLE = 'Cette page ne vous est pas accessible'
-/** Refus par défaut d'une page du bureau sans le droit (s37a). */
-const BUREAU_DENIED_TITLE = "Cette page est réservée au bureau de l'association"
+/** Refus d'une page du bureau dont le droit n'est pas ouvert au rôle (s59). */
+const ACTION_DENIED_DESCRIPTION =
+  'Cette page relève d’un droit qui n’est pas ouvert à votre rôle. Pour qu’il vous soit ouvert, adressez-vous à la présidence de l’association.'
+const ACTION_DENIED_BACK = 'Revenir à l’accueil du site'
 const SAVE_BUTTON = 'Enregistrer les droits'
 const SAVED = 'Droits enregistrés.'
 const SHARED_DOCUMENTS_CARD = 'Documents de l’association'
@@ -181,9 +183,12 @@ test.describe('Droits par rôle — écran /bureau/droits (s37b)', () => {
       await setCellAndSave(owner, 'Bureau — Publier les actualités', false)
 
       await boardA.reload({waitUntil: 'load'})
+      await expect(boardA.getByText(ACTION_DENIED_DESCRIPTION)).toBeVisible({
+        timeout: 15_000,
+      })
       await expect(
-        boardA.getByRole('heading', {level: 1, name: BUREAU_DENIED_TITLE})
-      ).toBeVisible({timeout: 15_000})
+        boardA.getByRole('link', {name: ACTION_DENIED_BACK})
+      ).toHaveAttribute('href', '/')
       await expect(sidebarLink(boardA, 'Pages')).toBeVisible()
       await expect(sidebarLink(boardA, 'Actualités')).toHaveCount(0)
 

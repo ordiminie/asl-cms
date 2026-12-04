@@ -60,7 +60,7 @@ async function RecipientGroupsSection({deleted}: {deleted: boolean}) {
   ])
 
   if (!allowed) {
-    return <BureauAccessDenied />
+    return <BureauAccessDenied namespace="BureauActionDenied" />
   }
 
   const groups = await getRecipientGroupsForBureauDal(tenant.id)

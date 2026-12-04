@@ -58,7 +58,7 @@ async function CampaignsSection({page}: {page: number}) {
   ])
 
   if (!allowed) {
-    return <BureauAccessDenied />
+    return <BureauAccessDenied namespace="BureauActionDenied" />
   }
 
   const list = await getCampaignsPageDal(tenant.id, page).catch(() => undefined)

@@ -57,7 +57,7 @@ async function ReportsListSection({page}: {page: number}) {
   ])
 
   if (!allowed) {
-    return <BureauAccessDenied />
+    return <BureauAccessDenied namespace="BureauActionDenied" />
   }
 
   const list = await getIncidentReportsForBureauDal(tenant.id, page)

@@ -77,7 +77,7 @@ async function DocumentTemplatesSection({deleted}: {deleted: boolean}) {
   ])
 
   if (!allowed) {
-    return <BureauAccessDenied />
+    return <BureauAccessDenied namespace="BureauActionDenied" />
   }
 
   const templates = await readTemplates(tenant.id)

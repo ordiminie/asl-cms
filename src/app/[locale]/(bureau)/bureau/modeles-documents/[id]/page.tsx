@@ -72,7 +72,7 @@ async function DocumentTemplateSection({
   ])
 
   if (!allowed) {
-    return <BureauAccessDenied />
+    return <BureauAccessDenied namespace="BureauActionDenied" />
   }
 
   const template = await getDocumentTemplateForBureauDal(tenant.id, id)
