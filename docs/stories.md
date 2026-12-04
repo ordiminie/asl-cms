@@ -30,6 +30,7 @@ destination après connexion. s48, ajoutée le 28 octobre 2026, peut se jouer d�
 **s52**, scindée de s26 le 11 novembre 2026, se joue **juste après s26 et avant s29 et s42**, qui en dépendent.
 **s42a et s42b**, scindées de s42 le 24 novembre 2026, se jouent dans cet ordre ; ailleurs dans ce document, « s42 » désigne les deux.
 **s37a et s37b**, scindées de s37 le 3 décembre 2026, se jouent dans cet ordre ; ailleurs dans ce document, « s37 » désigne les deux.
+**s35a et s35b**, scindées de s35 le 4 décembre 2026, se jouent dans cet ordre ; ailleurs dans ce document, « s35 » désigne les deux.
 **s53 à s57**, ajoutées le 15 novembre 2026 après les réponses de La Fourche, se jouent ainsi : s53
 **après s25** et **avant s18, s19 et s33**, qui lisent « mes terrains » — s25 se joue donc avant s18 et s19 ;
 s54 **après s26** (elle étend le calcul de la cible) et **avant s27, s29 et s42** ; s55 **avant s28** ; s56 après s20, s53, s54 et s55 ; s57 après s19, s32, s53 et s54.
@@ -2757,9 +2758,27 @@ test de restauration de s12c (voir ses notes).
 
 ---
 
-## Story s35-petites-annonces — Publier une annonce entre membres
+## Story s35a-annonces-socle-membre — Publier une annonce entre membres, en attente de modération
 
-**En tant que** membre propriétaire **je veux** publier une annonce visible des autres membres
+⚠️ **Scindée de s35 le 4 décembre 2026, après sa recherche, son design et son plan**
+(`docs/research/s35a-annonces-socle-membre.md`) : le plan comptait quatorze tâches et touchait une
+table sous RLS, le registre d'actions, la barre latérale du bureau, le hub de l'espace membre, le
+service d'activation des modules, sept écrans et un workflow de modération sans précédent dans le code
+— une complexité 4 de fait. Coupe : **s35a** livre le socle et le parcours du membre — modèle, domaine
+de catégories, action `annonce.manage`, filtrage des points d'entrée par module (ADR 081), catégories
+de départ créées à l'activation, écran des catégories du bureau, page des annonces, soumission,
+« Mes annonces », correction et suppression par l'auteur ; **s35b** livre la modération par le bureau.
+Livrable sûr : le module n'est activé que par le SuperAdmin, et on ne l'active pas chez La Fourche
+avant s35b (une annonce soumise resterait en attente). Dans les stories antérieures et ailleurs dans
+ce document, « s35 » désigne les deux. **Arbitrages du 4 décembre 2026 (utilisatrice)** : l'auteur est
+informé dans « Mes annonces » (statut, motif de rejet), sans email ; une annonce rejetée se corrige et
+se renvoie ; les cinq catégories de départ sont créées à l'activation du module quand le domaine n'en a
+aucune, libellés dans `messages/fr.json` ; coordonnées en deux champs (téléphone, email), au moins un
+des deux ; l'historique de modération ne garde pas le nom du décideur ; les annonces d'une fiche close
+(s57) restent publiées jusqu'à suppression par le bureau — détail dans
+`docs/research/s35a-annonces-socle-membre.md`, section « Arbitrages ».
+
+**En tant que** membre propriétaire **je veux** soumettre une annonce destinée aux autres membres
 **afin de** vendre, prêter ou proposer un service entre voisins.
 
 ### Complexity
@@ -2768,11 +2787,9 @@ test de restauration de s12c (voir ses notes).
 
 ### Acceptance criteria
 
-- [ ] Un membre soumet une annonce (catégorie, titre, texte, coordonnées de contact) ; elle est enregistrée en attente de modération et n'est visible de personne d'autre.
-- [ ] Le bureau accepte telle quelle, modifie puis accepte, ou rejette avec un motif ; l'auteur est informé de la décision.
-- [ ] Une annonce acceptée apparaît sur la page des annonces, triée par catégorie puis par date, visible des seuls membres connectés.
+- [ ] Un membre soumet une annonce (catégorie, titre, texte, coordonnées de contact) ; elle est enregistrée en attente de modération et n'est visible de personne d'autre : absente de la page des annonces pour les autres membres, présente « en attente » dans les annonces de son auteur.
 - [ ] Les catégories sont administrables par le bureau, dans la limite de 10 ; les cinq catégories de départ sont fournies en seed.
-- [ ] Une annonce reste en ligne jusqu'à suppression manuelle par son auteur ou par le bureau — aucune expiration automatique.
+- [ ] Une annonce n'a aucune expiration automatique : seule une suppression manuelle la retire, et son auteur peut supprimer la sienne, quel que soit son statut.
 - [ ] Le module se désactive par tenant : désactivé, ni la page ni le formulaire de soumission n'existent, et **aucun point d'entrée n'y renvoie** dans l'espace membre — pas un lien grisé, pas une entrée vide.
 
 ### Dependencies
@@ -2797,8 +2814,56 @@ explicitement.
 Activable par tenant parce que la modération obligatoire crée une charge récurrente pour un bureau
 bénévole (`PRD`) — c'est une décision produit, pas une commodité technique.
 
+La page des annonces publiées (tri par catégorie puis par date, membres connectés seuls) est livrée
+ici, mais rien ne publie avant s35b : la publication se teste en s35a par une ligne publiée écrite
+sous le tenant. De même, la correction d'une annonce rejetée par son auteur (retour en attente) est
+livrée ici ; le rejet qui la rend atteignable arrive avec s35b.
+
 Cimetière : pas de messagerie privée entre membres. Le contact passe par les coordonnées que
 l'auteur choisit d'afficher dans son annonce, rien d'autre.
+
+---
+
+## Story s35b-annonces-moderation — Modérer les annonces des membres
+
+⚠️ **Scindée de s35 le 4 décembre 2026** (voir s35a). Elle réutilise le modèle `classified_ad`, ses
+transitions, l'action `annonce.manage`, le filtrage par module, le formulaire d'annonce et la page des
+annonces posés par s35a, sans rien en réimplémenter. Recherche et design :
+`docs/research/s35a-annonces-socle-membre.md`, `docs/designs/s35a-annonces-socle-membre.md` (écrans E
+et F). L'historique de l'examen s'affiche **sans le nom du décideur** (arbitrage du 4 décembre 2026) :
+la maquette F1, qui écrit « par … », est corrigée en conséquence.
+
+**En tant que** membre du bureau **je veux** accepter, modifier ou rejeter les annonces soumises
+**afin de** ne publier entre voisins que des annonces conformes.
+
+### Complexity
+
+2
+
+### Acceptance criteria
+
+- [ ] Le bureau accepte telle quelle, modifie puis accepte, ou rejette avec un motif ; l'auteur est informé de la décision.
+- [ ] L'acceptation publie l'annonce : elle apparaît sur la page des annonces, triée par catégorie puis par date, visible des seuls membres connectés.
+- [ ] Le bureau supprime une annonce publiée ou en attente ; avec la suppression par son auteur (s35a), c'est la seule façon dont une annonce quitte la page — aucune expiration automatique.
+
+### Dependencies
+
+s35a
+
+### Agentic notes
+
+Réf. `V5 §5.8`, `CDCT §5.8`, `PRD` (complexité annoncée 3 pour s35 entière, ici 2 : le socle, le
+filtrage par module et le parcours du membre sont portés par s35a).
+
+L'auteur est informé dans « Mes annonces » (statut, motif de rejet, « publiée après modification par
+le bureau »), sans email ni au bureau ni à l'auteur (arbitrages du 4 décembre 2026). Une décision sur
+une annonce déjà traitée ou supprimée est refusée, jamais appliquée deux fois.
+
+Les annonces d'une fiche close (s57) restent publiées jusqu'à suppression par le bureau : leur auteur
+n'a plus d'espace membre.
+
+Le module reste désactivé chez La Fourche tant que cette story n'est pas livrée ; son activation est
+décidée à part.
 
 ---
 
@@ -4509,7 +4574,8 @@ sans modification.
 | s32  | documents-nominatifs             | 4   | s12, s12d, s31, s53                                                                                                                                                        | D    |
 | s33  | vote-asl-community               | 3   | s02, s12, s31, s53                                                                                                                                                         | E    |
 | s34  | module-voirie                    | 2   | s01, s04, s04b                                                                                                                                                             | F    |
-| s35  | petites-annonces                 | 3   | s10, s12, s12d                                                                                                                                                             | F    |
+| s35a | annonces-socle-membre            | 3   | s10, s12, s12d                                                                                                                                                             | F    |
+| s35b | annonces-moderation              | 2   | s35a                                                                                                                                                                       | F    |
 | s36  | modeles-documents                | 3   | s27, s28, s32                                                                                                                                                              | F    |
 | s37a | droits-par-role-sans-ecran       | 4   | s03b                                                                                                                                                                       | F    |
 | s37b | ecran-droits-par-role            | 3   | s37a                                                                                                                                                                       | F    |
@@ -4538,7 +4604,7 @@ sans modification.
 | s58  | adresse-votante                  | 2   | s03b, s33, s53, s54, s56                                                                                                                                                   | E    |
 | s59  | refus-droit-retire               | 2   | s37a, s37b                                                                                                                                                                 | F    |
 
-**71 stories, aucune à 5.** Répartition : cinq à 1, vingt-cinq à 2, vingt-sept à 3, quatorze à 4 (s59 ajoutée le 4 décembre 2026, s37 scindée en s37a et s37b le 3 décembre 2026, s42 scindée en s42a et s42b le 24 novembre 2026, s58 ajoutée le 16 novembre 2026, s53 à s57 ajoutées le 15 novembre 2026, s15 fondue dans s42 le 23 octobre 2026, s48 ajoutée le 28 octobre 2026, s49 ajoutée le 4 novembre 2026, s50 et s51 ajoutées le 5 novembre 2026, s52 scindée de s26 le 11 novembre 2026).
+**72 stories, aucune à 5.** Répartition : cinq à 1, vingt-six à 2, vingt-sept à 3, quatorze à 4 (s35 scindée en s35a et s35b le 4 décembre 2026, s59 ajoutée le 4 décembre 2026, s37 scindée en s37a et s37b le 3 décembre 2026, s42 scindée en s42a et s42b le 24 novembre 2026, s58 ajoutée le 16 novembre 2026, s53 à s57 ajoutées le 15 novembre 2026, s15 fondue dans s42 le 23 octobre 2026, s48 ajoutée le 28 octobre 2026, s49 ajoutée le 4 novembre 2026, s50 et s51 ajoutées le 5 novembre 2026, s52 scindée de s26 le 11 novembre 2026).
 **s53 à s57**, ajoutées après les réponses de La Fourche, ont chacune leur ligne au PRD depuis la revue du découpage du 15 novembre 2026 ; s58 relève de la ligne « Vote » des modules activables. **Treize stories sont hors du tableau de périmètre du PRD**, chacune justifiée dans son en-tête :
 s39, garde-fou de non-régression de l'export, qui ne livre aucune valeur observable par un
 utilisateur de l'association ; s12a, le retrait de Supabase, qui solde la contrainte du PRD sur le
