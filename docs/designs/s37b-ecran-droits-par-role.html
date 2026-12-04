@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>s37b — Droits par rôle (maquette de référence)</title>
+<style>
+  /* Tokens copiés de docs/design-system.md §1.1 et §1.9 — clair seul (ADR 033). Rien d'autre. */
+  :root {
+    --radius: 0.5rem;
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.22 0.015 250);
+    --card: oklch(1 0 0);
+    --muted: oklch(0.972 0.005 240);
+    --muted-foreground: oklch(0.45 0.02 245);
+    --border: oklch(0.9 0.008 245);
+    --input: oklch(0.66 0.014 245);
+    --ring: oklch(0.55 0.11 235);
+    --primary: oklch(0.35 0.06 240);
+    --primary-foreground: oklch(0.985 0.003 240);
+    --secondary: oklch(0.965 0.006 240);
+    --secondary-foreground: oklch(0.3 0.02 245);
+    --destructive: oklch(0.48 0.17 27);
+    --destructive-text: oklch(0.48 0.17 27);
+    --link: oklch(0.45 0.13 250);
+    --accent-hue: 195;
+    --accent-solid: oklch(0.55 0.1 var(--accent-hue));
+    --sidebar: oklch(0.985 0.004 250);
+    --sidebar-accent: oklch(0.93 0.012 245);
+    --sidebar-border: oklch(0.91 0.008 245);
+    --table-stripe: oklch(0.99 0.002 250);
+    --overlay: oklch(0.22 0.015 250 / 0.5);
+    --font-sans: 'Public Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--muted); color: var(--foreground); font-family: var(--font-sans); font-size: 17px; line-height: 1.6; }
+  a { color: var(--link); text-decoration: underline; text-underline-offset: 4px; }
+  p { margin: 0; }
+  .doc { max-width: 1232px; margin: 0 auto; padding: 32px 16px 64px; }
+  .doc > header h1 { font-family: var(--font-serif); font-size: 34px; line-height: 1.15; font-weight: 600; margin: 0 0 8px; }
+  .doc > header p { margin: 0 0 8px; max-width: 68ch; }
+  .state { margin-top: 48px; }
+  .state-label { font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted-foreground); margin: 0 0 4px; }
+  .state h2.state-title { font-family: var(--font-serif); font-size: 26px; line-height: 1.2; font-weight: 600; margin: 0 0 8px; }
+  .state .note { font-size: 15px; color: var(--muted-foreground); max-width: 68ch; margin: 0 0 16px; }
+  .frames { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+  .frame { container-type: inline-size; background: var(--background); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; position: relative; }
+  .frame.desktop { flex: 1 1 100%; max-width: 1232px; min-width: 0; }
+  .frame.mobile { flex: 0 1 390px; width: 390px; max-width: 100%; }
+  .frame-cap { font-size: 15px; color: var(--muted-foreground); padding: 4px 16px; border-bottom: 1px solid var(--border); background: var(--muted); }
+
+  .mark { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .mono-square { width: 34px; height: 34px; border-radius: 8px; background: var(--accent-solid); color: var(--primary-foreground); font-family: var(--font-serif); font-weight: 600; font-size: 15px; display: grid; place-items: center; flex-shrink: 0; }
+  .mark-name { font-family: var(--font-serif); font-weight: 600; }
+  .btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 16px; border-radius: 8px; font-size: 16px; font-weight: 600; font-family: var(--font-sans); border: 1px solid transparent; white-space: nowrap; flex-shrink: 0; }
+  .btn-default { background: var(--primary); color: var(--primary-foreground); min-width: 256px; }
+  .btn-outline { background: var(--background); color: var(--foreground); border-color: var(--input); }
+  .btn-sm { height: 40px; padding: 0 12px; }
+  .btn[aria-disabled="true"] { background: var(--muted); color: var(--muted-foreground); border-color: var(--border); }
+  .ico { width: 20px; height: 20px; flex-shrink: 0; }
+  .ico16 { width: 16px; height: 16px; flex-shrink: 0; }
+  .data { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .meta { font-size: 15px; color: var(--muted-foreground); line-height: 1.5; }
+
+  /* Back-office — sidebar 248 px → tiroir sous lg */
+  .bo { display: flex; }
+  .bo-side { width: 248px; flex-shrink: 0; background: var(--sidebar); border-right: 1px solid var(--sidebar-border); padding: 16px; font-size: 16px; }
+  .bo-side .mark { margin-bottom: 24px; }
+  .bo-side .grp { font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted-foreground); margin: 16px 12px 4px; }
+  .bo-side .item { padding: 4px 12px; border-radius: 8px; }
+  .bo-side .item.active { background: var(--sidebar-accent); font-weight: 600; }
+  .bo-side .more { padding: 4px 12px; color: var(--muted-foreground); font-size: 15px; }
+  .bo-wrap { flex: 1 1 auto; min-width: 0; }
+  .bo-top { display: none; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  .bo-main { padding: 32px; }
+  .bo-col { max-width: 960px; display: flex; flex-direction: column; gap: 24px; }
+  .page-h1 { font-family: var(--font-serif); font-size: 34px; line-height: 1.15; font-weight: 600; margin: 0; }
+  .intro { display: flex; flex-direction: column; gap: 12px; max-width: 68ch; }
+  .legend { margin: 0; padding: 0 0 0 24px; display: flex; flex-direction: column; gap: 4px; font-size: 16px; }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+
+  /* Carte de groupe (card du socle) */
+  .gcard { border: 1px solid var(--border); border-radius: 8px; background: var(--card); overflow: hidden; }
+  .gcard > h3 { font-size: 20px; line-height: 1.3; font-weight: 600; margin: 0; padding: 16px 24px; }
+  .gcard > .gnote { padding: 0 24px 16px; margin-top: -8px; }
+
+  /* Tableau (table du socle) */
+  table { width: 100%; border-collapse: collapse; }
+  th { background: var(--muted); font-size: 15px; font-weight: 600; text-align: left; padding: 8px 16px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  th.c, td.c { text-align: center; width: 112px; }
+  th.st, td.st { width: 216px; }
+  td { padding: 8px 16px; min-height: 56px; height: 56px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:nth-child(even) td { background: var(--table-stripe); }
+  tr:last-child td { border-bottom: 0; }
+  .act-label { font-weight: 500; }
+  .act-sub { font-size: 15px; color: var(--muted-foreground); line-height: 1.5; margin-top: 4px; }
+
+  /* checkbox du socle */
+  .cbw { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; min-height: 44px; }
+  .cb { width: 20px; height: 20px; border: 1px solid var(--input); border-radius: 4px; background: var(--background); display: grid; place-items: center; flex-shrink: 0; }
+  .cb.on { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
+  .cb.locked { background: var(--muted); border-color: var(--input); color: var(--muted-foreground); }
+  .cb.focus { outline: 2px solid var(--ring); outline-offset: 2px; }
+  .cb svg { width: 16px; height: 16px; }
+  .always { font-size: 15px; color: var(--muted-foreground); }
+  .na { font-size: 15px; color: var(--muted-foreground); }
+  .badge { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 999px; border: 1px solid var(--border); font-size: 15px; background: var(--secondary); color: var(--secondary-foreground); white-space: nowrap; }
+  .st-wrap { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+  .reset-link { font-size: 15px; }
+
+  /* Cartes empilées (§3.5) — cachées en bureau */
+  .stack { display: none; }
+  .acard { border-top: 1px solid var(--border); padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+  .acard:nth-child(even) { background: var(--table-stripe); }
+  .pair { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+  .pair .k { font-size: 16px; font-weight: 500; }
+  .pair .v { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--muted-foreground); text-align: right; }
+
+  .footer { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+  .alert { display: flex; gap: 12px; border-radius: 8px; padding: 16px; border: 1px solid var(--border); background: var(--background); }
+  .alert .ico { color: var(--primary); margin-top: 4px; }
+  .alert.err { border: 2px solid var(--destructive); }
+  .alert.err .ico { color: var(--destructive-text); }
+  .alert strong { font-weight: 700; display: block; }
+  .alert .body { display: flex; flex-direction: column; gap: 4px; }
+  .sk { background: var(--muted); border-radius: 4px; height: 16px; }
+  .sk-row { display: flex; gap: 24px; align-items: center; padding: 16px 24px; border-top: 1px solid var(--border); }
+
+  /* alert-dialog */
+  .bo { position: relative; }
+  .veil { position: absolute; inset: 0; background: var(--overlay); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .dlg { background: var(--background); border-radius: 12px; box-shadow: 0 10px 15px -3px oklch(0.22 0.015 250 / 0.1), 0 4px 6px -4px oklch(0.22 0.015 250 / 0.1); max-width: 480px; width: 100%; padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+  .dlg h2 { font-size: 20px; line-height: 1.3; font-weight: 600; margin: 0; }
+  .dlg .acts { display: flex; justify-content: flex-end; gap: 12px; flex-wrap: wrap; }
+  .dlg .btn-default { min-width: 0; }
+
+  .denied { display: flex; flex-direction: column; gap: 16px; max-width: 68ch; }
+
+  @container (max-width: 640px) {
+    .bo-side { display: none; }
+    .bo-top { display: flex; }
+    .bo-main { padding: 24px 16px; }
+    .page-h1 { font-size: 34px; }
+    table { display: none; }
+    .stack { display: block; }
+    .gcard > h3 { padding: 16px; }
+    .gcard > .gnote { padding: 0 16px 16px; }
+    .btn, .btn-sm { width: 100%; height: 56px; font-size: 17px; min-width: 0; }
+    .toolbar .btn { width: 100%; }
+    .footer { flex-direction: column-reverse; align-items: stretch; }
+    .dlg .acts { flex-direction: column-reverse; }
+    .sk-row { padding: 16px; }
+  }
+  @container (min-width: 641px) and (max-width: 1023px) {
+    .bo-side { display: none; }
+    .bo-top { display: flex; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-circle-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7M19 12H5"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+</svg>
+
+<div class="doc">
+<header>
+  <p class="state-label">Maquette de référence — ne pas copier en production</p>
+  <h1>s37b — Droits par rôle</h1>
+  <p>Association fictive « Rives Vertes » (RV, teinte 195). Route proposée : <span class="data">/bureau/droits</span>, entrée « Droits par rôle » du groupe « L'association », après « Réglages ».
+  Vingt-cinq actions : les vingt-quatre du registre et « Modifier les droits par rôle », ajoutée par s37a. Aucun module activable n'a encore d'action : aucun groupe de module n'apparaît.</p>
+  <p class="meta">Chaque planche : cadre ordinateur, puis le même contenu en cadre mobile 390 px (copie automatique, mise en page par requête de conteneur ; sous 640 px le tableau devient des cartes empilées, §3.5). Clair seul (ADR 033).</p>
+  <p class="meta">Pas d'état vide : la ligne « Modifier les droits par rôle » ne relève d'aucun module et existe toujours, la matrice a donc au moins une ligne. Un module désactivé fait disparaître son groupe entier, sans titre ni ligne restante.</p>
+</header>
+
+<section class="state">
+  <p class="state-label">Planche A · état nominal</p>
+  <h2 class="state-title">La présidente ouvre la page — droits par défaut, matrice complète</h2>
+  <p class="note">Les 25 lignes, groupées par rubrique du back-office. Rien ne diffère du défaut : pas de badge, pas de « Tout rétablir ». Le bouton d'enregistrement est inactif tant que rien n'a changé.</p>
+  <div class="frames"><div class="frame desktop" data-plate="A"></div></div>
+</section>
+
+<section class="state">
+  <p class="state-label">Planche B · modifications en cours</p>
+  <h2 class="state-title">Trois cases changées, pas encore enregistrées (extrait)</h2>
+  <p class="note">La présidente ouvre « Modifier les droits par rôle » au Bureau, retire « Écrire les notes internes » au Bureau et la consultation des documents partagés aux membres. Chaque ligne qui s'écarte du défaut porte le badge « Modifié », le défaut écrit et « Rétablir le défaut ». La phrase près du bouton compte ce qui reste à enregistrer.</p>
+  <div class="frames"><div class="frame desktop" data-plate="B"></div></div>
+</section>
+
+<section class="state">
+  <p class="state-label">Planche C · enregistrement en cours</p>
+  <h2 class="state-title">Bouton « Enregistrement… », largeur conservée, cases figées (extrait)</h2>
+  <p class="note">Les cases sont inactives pendant l'appel ; aucun skeleton sur un formulaire (§2.1).</p>
+  <div class="frames"><div class="frame desktop" data-plate="C"></div></div>
+</section>
+
+<section class="state">
+  <p class="state-label">Planche D · succès</p>
+  <h2 class="state-title">Droits enregistrés — effet immédiat pour les comptes concernés (extrait)</h2>
+  <p class="note">alert neutre CircleCheck, role="status", ancrée en tête de la page. Les lignes modifiées gardent « Modifié » : elles diffèrent toujours du défaut. « Tout rétablir par défaut » apparaît dès qu'une ligne diffère.</p>
+  <div class="frames"><div class="frame desktop" data-plate="D"></div></div>
+</section>
+
+<section class="state">
+  <p class="state-label">Planche E · erreur d'enregistrement</p>
+  <h2 class="state-title">L'enregistrement a échoué — rien n'est perdu (extrait)</h2>
+  <p class="note">alert destructive 2 px, role="alert", ancrée au-dessus du bouton et reçoit le focus. Les cases gardent les choix ; les droits en vigueur sont ceux d'avant.</p>
+  <div class="frames"><div class="frame desktop" data-plate="E"></div></div>
+</section>
+
+<section class="state">
+  <p class="state-label">Planche F · chargement</p>
+  <h2 class="state-title">Ouverture de la page — skeleton du tableau seulement</h2>
+  <p class="note">Le titre et la légende sont rendus ; chaque carte de groupe montre trois lignes skeleton, aria-busy="true". Le bouton n'est pas affiché tant que les droits ne sont pas lus.</p>
+  <div class="frames"><div class="frame desktop" data-plate="F"></div></div>
+</section>
+
+<section class="state">
+  <p class="state-label">Planche G · confirmation</p>
+  <h2 class="state-title">Un membre du Bureau retire le droit de modifier les droits à son propre rôle</h2>
+  <p class="note">Seul cas d'alert-dialog : pour celui qui enregistre, c'est sans retour (il ne pourra plus rouvrir la page). À l'enregistrement, pas au clic sur la case. La présidente ne voit jamais ce dialogue : sa case est verrouillée.</p>
+  <div class="frames"><div class="frame desktop" data-plate="G"></div></div>
+</section>
+
+<section class="state">
+  <p class="state-label">Planche H · accès refusé</p>
+  <h2 class="state-title">Un membre du Bureau sans le droit ouvre l'adresse de la page</h2>
+  <p class="note">L'entrée « Droits par rôle » n'est pas dans sa barre latérale (Q7) ; s'il ouvre l'adresse, refus d'une page du back-office, barre latérale conservée (forme de s56, §9). Aucune donnée de la matrice. Le serveur refuse aussi l'enregistrement.</p>
+  <div class="frames"><div class="frame desktop" data-plate="H"></div></div>
+</section>
+</div>
+
+<script>
+  var R = {M: 'Membres', B: 'Bureau', P: 'présidence'};
+  var GROUPS = [
+    {title: 'Le site', rows: [
+      ['page', 'Créer, modifier et publier les pages', 'BP'],
+      ['home', "Composer la page d'accueil", 'BP'],
+      ['news', 'Publier les actualités', 'BP'],
+      ['water', "Publier les analyses d'eau", 'BP'],
+      ['nav', 'Organiser le menu du site', 'BP'],
+      ['msg', 'Lire les messages reçus', 'BP'],
+      ['report', 'Traiter les signalements', 'BP'],
+      ['board', 'Présenter les membres du bureau', 'BP'],
+      ['alert', "Publier le bandeau d'alerte", 'BP']
+    ]},
+    {title: 'Propriétaires', rows: [
+      ['profile', 'Gérer les fiches des propriétaires', 'BP'],
+      ['role', 'Attribuer les rôles', 'BP'],
+      ['note', 'Écrire les notes internes sur une fiche', 'BP'],
+      ['invoice', "Gérer les factures d'un propriétaire", 'BP', 'Nécessite aussi « Gérer les fiches des propriétaires ».'],
+      ['import', 'Mettre à jour les coordonnées depuis le fichier Pennylane', 'P', 'Nécessite aussi « Gérer les fiches des propriétaires ».'],
+      ['reading', "Importer les relevés d'eau", 'BP'],
+      ['question', 'Répondre aux questions des membres', 'BP']
+    ]},
+    {title: 'Documents', rows: [
+      ['shared', 'Déposer les documents partagés', 'BP'],
+      ['memberdoc', 'Déposer les documents nominatifs', 'BP'],
+      ['template', 'Gérer les modèles de documents', 'BP', 'Nécessite aussi « Déposer les documents nominatifs » et « Gérer les fiches des propriétaires ».']
+    ]},
+    {title: 'Campagnes', rows: [
+      ['campaign', 'Préparer et envoyer les campagnes', 'BP'],
+      ['group', 'Gérer les groupes de destinataires', 'BP']
+    ]},
+    {title: "L'association", rows: [
+      ['identity', "Modifier l'identité de l'association", 'BP'],
+      ['settings', 'Modifier les réglages', 'BP'],
+      ['matrix', 'Modifier les droits par rôle', 'P', 'La présidence garde toujours ce droit : sans lui, plus personne dans l’association ne pourrait corriger les droits.']
+    ]},
+    {title: 'Espace membre', member: true, note: 'Ce que les membres font depuis leur espace. Seul groupe où la colonne Membre se règle.', rows: [
+      ['read', 'Consulter les documents partagés', 'MBP']
+    ]}
+  ];
+
+  function defaultText(d) {
+    if (d === 'P') return 'Par défaut : présidence seule';
+    if (d === 'BP') return 'Par défaut : Bureau et présidence';
+    return 'Par défaut : membres, Bureau et présidence';
+  }
+  function cb(state, label) {
+    var cls = state === 'on' ? 'cb on' : state === 'locked' ? 'cb locked' : 'cb';
+    var inner = state === 'off' ? '' : '<svg><use href="#i-check"/></svg>';
+    return '<span class="' + cls + '" role="checkbox" aria-checked="' + (state === 'off' ? 'false' : 'true') + '"' + (state === 'locked' ? ' aria-disabled="true"' : '') + ' aria-label="' + label + '">' + inner + '</span>';
+  }
+  function cell(row, role, value, frozen) {
+    var label = role + ' — ' + row[1];
+    if (role === 'Président(e)') return '<span class="cbw">' + cb('locked', label + ' (toujours autorisée)') + '<span class="always">Toujours</span></span>';
+    if (role === 'Membre' && !row.member) return '<span class="na" aria-label="Sans objet : le back-office n’est pas ouvert aux membres">—</span>';
+    return '<span class="cbw">' + cb(value ? (frozen ? 'locked' : 'on') : 'off', label) + '</span>';
+  }
+  function status(row, modified) {
+    if (!modified) return '';
+    return '<div class="st-wrap"><span class="badge">Modifié</span><span class="meta">' + defaultText(row[2]) + '</span><a href="#" class="reset-link">Rétablir le défaut</a></div>';
+  }
+
+  function matrix(cfg) {
+    var html = '';
+    GROUPS.forEach(function (g) {
+      if (cfg.only && cfg.only.indexOf(g.title) < 0) return;
+      html += '<section class="gcard"><h3>' + g.title + '</h3>' + (g.note ? '<p class="gnote meta">' + g.note + '</p>' : '');
+      if (cfg.loading) {
+        for (var i = 0; i < 3; i++) html += '<div class="sk-row" aria-hidden="true"><div class="sk" style="flex:1 1 auto"></div><div class="sk" style="width:48px"></div><div class="sk" style="width:48px"></div><div class="sk" style="width:48px"></div></div>';
+        html += '</section>';
+        return;
+      }
+      var t = '<table><thead><tr><th scope="col">Action</th><th scope="col" class="c">Membre</th><th scope="col" class="c">Bureau</th><th scope="col" class="c">Président(e)</th><th scope="col" class="st">Par rapport au défaut</th></tr></thead><tbody>';
+      var s = '<div class="stack">';
+      g.rows.forEach(function (r) {
+        r.member = !!g.member;
+        var ch = (cfg.changes || {})[r[0]] || {};
+        var m = 'M' in ch ? ch.M : r[2].indexOf('M') >= 0;
+        var b = 'B' in ch ? ch.B : r[2].indexOf('B') >= 0;
+        var modified = (m !== (r[2].indexOf('M') >= 0) && r.member) || b !== (r[2].indexOf('B') >= 0);
+        var sub = r[3] ? '<div class="act-sub">' + r[3] + '</div>' : '';
+        t += '<tr><th scope="row" style="background:none;border-top:0;font-size:17px;font-weight:400;padding:8px 16px;"><div class="act-label">' + r[1] + '</div>' + sub + '</th>' +
+             '<td class="c">' + cell(r, 'Membre', m, cfg.frozen) + '</td>' +
+             '<td class="c">' + cell(r, 'Bureau', b, cfg.frozen) + '</td>' +
+             '<td class="c">' + cell(r, 'Président(e)', true) + '</td>' +
+             '<td class="st">' + status(r, modified) + '</td></tr>';
+        var badge = modified ? ' <span class="badge">Modifié</span>' : '';
+        s += '<div class="acard"><div><div class="act-label">' + r[1] + badge + '</div>' + sub + (modified ? '<div class="act-sub">' + defaultText(r[2]) + '</div>' : '') + '</div>' +
+             '<div class="pair"><span class="k">Membre</span><span class="v">' + (r.member ? cell(r, 'Membre', m, cfg.frozen) : 'Sans objet') + '</span></div>' +
+             '<div class="pair"><span class="k">Bureau</span><span class="v">' + cell(r, 'Bureau', b, cfg.frozen) + '</span></div>' +
+             '<div class="pair"><span class="k">Président(e)</span><span class="v">' + cell(r, 'Président(e)', true) + '</span></div>' +
+             (modified ? '<a class="btn btn-outline btn-sm" href="#"><svg class="ico"><use href="#i-undo"/></svg>Rétablir le défaut</a>' : '') +
+             '</div>';
+      });
+      html += t + '</tbody></table>' + s + '</div></section>';
+    });
+    return html;
+  }
+
+  function shell(inner, cap, showEntry) {
+    return '<div class="frame-cap">' + cap + '</div><div class="bo">' +
+      '<nav class="bo-side" aria-label="Menu du bureau"><div class="mark"><div class="mono-square" role="img" aria-label="Monogramme de l’association Rives Vertes">RV</div><span class="mark-name">Rives Vertes</span></div>' +
+      '<div class="grp">Le site</div><div class="item">Pages</div><div class="more">…</div>' +
+      '<div class="grp">L’association</div><div class="item">Propriétaires</div><div class="more">…</div><div class="item">Identité</div><div class="item">Réglages</div>' +
+      (showEntry === false ? '' : '<div class="item active">Droits par rôle</div>') + '</nav>' +
+      '<div class="bo-wrap"><div class="bo-top"><div class="mark"><div class="mono-square">RV</div><span class="mark-name">Rives Vertes</span></div><span class="btn btn-outline btn-sm" style="width:auto;height:44px"><svg class="ico"><use href="#i-menu"/></svg>Menu</span></div>' +
+      '<main class="bo-main"><div class="bo-col">' + inner + '</div></main></div></div>';
+  }
+
+  var INTRO = '<h1 class="page-h1">Droits par rôle</h1>' +
+    '<div class="intro"><p>Cochez ce que chaque rôle peut faire. Un droit retiré s’applique dès l’enregistrement à toutes les personnes qui ont ce rôle, sur le site et dans le back-office.</p>' +
+    '<ul class="legend"><li><strong>Président(e)</strong> : a toujours tous les droits ; sa colonne ne se modifie pas.</li>' +
+    '<li><strong>Membre</strong> : « — » sur les actions du back-office, qui n’est pas ouvert aux membres. Seul l’espace membre se règle.</li>' +
+    '<li>L’équipe technique de la plateforme garde un accès complet, pour vous dépanner.</li></ul></div>';
+
+  function footer(cfg) {
+    var btn;
+    if (cfg.saving) btn = '<span class="btn btn-default" aria-disabled="true">Enregistrement…</span>';
+    else if (cfg.pending) btn = '<span class="btn btn-default">Enregistrer les droits</span>';
+    else btn = '<span class="btn btn-default" aria-disabled="true">Enregistrer les droits</span>';
+    var line = cfg.pending ? '<p class="meta" aria-live="polite">' + cfg.pending + '</p>' : '<p class="meta" aria-live="polite">Aucun changement à enregistrer.</p>';
+    return '<div class="footer">' + btn + line + '</div>';
+  }
+  function toolbar(cfg) {
+    if (!cfg.differs) return '';
+    return '<div class="toolbar"><p class="meta">' + cfg.differs + '</p><span class="btn btn-outline"><svg class="ico"><use href="#i-undo"/></svg>Tout rétablir par défaut</span></div>';
+  }
+
+  var CHANGES = {matrix: {B: true}, note: {B: false}, read: {M: false}};
+  var EXTRACT = ['Propriétaires', "L'association", 'Espace membre'];
+  var plates = {
+    A: function () { return shell(INTRO + matrix({}) + footer({}), 'Ordinateur · /bureau/droits · présidente'); },
+    B: function () { return shell(INTRO + toolbar({differs: '3 lignes diffèrent du défaut.'}) + matrix({changes: CHANGES, only: EXTRACT}) + footer({pending: '3 changements à enregistrer.'}), 'Ordinateur · /bureau/droits · présidente'); },
+    C: function () { return shell(INTRO + matrix({changes: CHANGES, only: EXTRACT, frozen: true}) + footer({saving: true, pending: 'Enregistrement de 3 changements…'}), 'Ordinateur · /bureau/droits · présidente'); },
+    D: function () {
+      return shell('<div class="alert" role="status"><svg class="ico"><use href="#i-circle-check"/></svg><div class="body"><strong>Droits enregistrés.</strong><p>Ils s’appliquent dès maintenant : le Bureau peut modifier les droits par rôle et ne peut plus écrire de notes internes ; les membres ne voient plus les documents partagés dans leur espace.</p></div></div>' +
+        INTRO + toolbar({differs: '3 lignes diffèrent du défaut.'}) + matrix({changes: CHANGES, only: EXTRACT}) + footer({}), 'Ordinateur · /bureau/droits · présidente');
+    },
+    E: function () {
+      return shell(INTRO + matrix({changes: CHANGES, only: ['Espace membre']}) +
+        '<div class="alert err" role="alert" tabindex="-1"><svg class="ico"><use href="#i-alert"/></svg><div class="body"><strong>Les droits n’ont pas pu être enregistrés.</strong><p>Les droits d’avant restent en vigueur. Vos choix sont toujours cochés sur cette page : rien n’est perdu. Réessayez dans un instant.</p></div></div>' +
+        footer({pending: '3 changements à enregistrer.'}), 'Ordinateur · /bureau/droits · présidente');
+    },
+    F: function () { return shell(INTRO + '<div aria-busy="true" style="display:flex;flex-direction:column;gap:24px">' + matrix({loading: true, only: ['Le site', 'Propriétaires']}) + '</div>', 'Ordinateur · /bureau/droits · chargement'); },
+    G: function () {
+      return shell(INTRO + matrix({changes: {matrix: {B: false}}, only: ["L'association"]}) + footer({pending: '1 changement à enregistrer.'}), 'Ordinateur · /bureau/droits · membre du Bureau (droit ouvert au Bureau)').replace(/<\/div>$/, '') +
+        '<div class="veil"><div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t"><h2 id="dlg-t">Retirer ce droit à votre propre rôle ?</h2>' +
+        '<p>Vous faites partie du Bureau. Après l’enregistrement, vous ne pourrez plus ouvrir cette page ; seule la présidence pourra vous rendre ce droit.</p>' +
+        '<div class="acts"><span class="btn btn-outline">Garder ce droit</span><span class="btn btn-default">Retirer et enregistrer</span></div></div></div></div>';
+    },
+    H: function () {
+      return shell('<div class="denied"><h1 class="page-h1">Cette page ne vous est pas accessible</h1><p>Le réglage des droits par rôle est réservé à la présidence de l’association. Pour qu’un droit vous soit ouvert, adressez-vous à elle.</p><span class="btn btn-outline" style="align-self:flex-start"><svg class="ico"><use href="#i-left"/></svg>Revenir aux pages</span></div>', 'Ordinateur · /bureau/droits · membre du Bureau sans le droit', false);
+    }
+  };
+  document.querySelectorAll('.frame.desktop').forEach(function (f) { f.innerHTML = plates[f.getAttribute('data-plate')](); });
+
+  /* Chaque cadre ordinateur est recopié en cadre mobile 390 px : même contenu, mêmes états. */
+  document.querySelectorAll('.frame.desktop').forEach(function (desktop) {
+    var mobile = desktop.cloneNode(true);
+    mobile.className = 'frame mobile';
+    var cap = mobile.querySelector('.frame-cap');
+    if (cap) cap.textContent = cap.textContent.replace(/^[^·]+/, 'Mobile 390 px ');
+    mobile.querySelectorAll('[id]').forEach(function (el) { el.id = el.id + '-m'; });
+    mobile.querySelectorAll('[aria-labelledby]').forEach(function (el) { el.setAttribute('aria-labelledby', el.getAttribute('aria-labelledby') + '-m'); });
+    desktop.parentNode.appendChild(mobile);
+  });
+</script>
+</body>
+</html>

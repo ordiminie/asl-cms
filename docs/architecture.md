@@ -415,6 +415,11 @@ Entités ajoutées par ASL-CMS, par domaine :
   permise (`getCurrentBureauRightsDal`, par requête). Un écran qui lit sous une autre action que la
   sienne passe par une lecture dédiée (pages pour l'accueil et la navigation), une garde conjointe
   (sous-pages de la fiche, avec `member.profile.manage`) ou une garde de carte (notes internes).
+  **Écran de réglage (s37b)** : `/bureau/droits`, gardé par l'action `association.permissions.manage`
+  (présidence seule par défaut, ouvrable au Bureau), lit la matrice calculée par
+  `buildPermissionMatrix` et n'écrit que les écarts (`replaceActionOverridesTxnDao`, sous
+  `withTenant`) ; le service refuse toute ligne `owner` et toute ligne `member` hors de l'espace
+  membre. Rien n'est caché : l'effet arrive à la requête suivante, par la session.
 
 ### Classement RLS des 61 tables du schéma
 

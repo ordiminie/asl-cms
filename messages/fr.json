@@ -2077,7 +2077,8 @@
       "unpaidReminders": "Relances",
       "memberInvitations": "Invitations",
       "sends": "Envois",
-      "documentTemplates": "Modèles de documents"
+      "documentTemplates": "Modèles de documents",
+      "permissions": "Droits par rôle"
     },
     "cards": {
       "logo": {
@@ -2400,6 +2401,75 @@
     }
   },
   "BureauPermissionsPage": {
+    "metadata": {
+      "title": "Droits par rôle"
+    },
+    "breadcrumb": {
+      "association": "L’association",
+      "permissions": "Droits par rôle"
+    },
+    "title": "Droits par rôle",
+    "intro": "Cochez ce que chaque rôle peut faire. Un droit retiré s’applique dès l’enregistrement à toutes les personnes qui ont ce rôle, sur le site et dans le back-office.",
+    "legend": {
+      "owner": "<strong>Président(e)</strong> : a toujours tous les droits ; sa colonne ne se modifie pas.",
+      "member": "<strong>Membre</strong> : « — » sur les actions du back-office, qui n’est pas ouvert aux membres. Seul l’espace membre se règle.",
+      "platform": "L’équipe technique de la plateforme garde un accès complet, pour vous dépanner."
+    },
+    "toolbar": {
+      "modifiedRows": "{count, plural, one {# ligne diffère du défaut.} other {# lignes diffèrent du défaut.}}",
+      "resetAll": "Tout rétablir par défaut"
+    },
+    "columns": {
+      "action": "Action",
+      "member": "Membre",
+      "board": "Bureau",
+      "owner": "Président(e)",
+      "default": "Par rapport au défaut"
+    },
+    "cell": {
+      "label": "{role} — {action}",
+      "always": "Toujours",
+      "notApplicable": "—",
+      "notApplicableShort": "Sans objet",
+      "notApplicableLabel": "Sans objet : le back-office n’est pas ouvert aux membres"
+    },
+    "modified": "Modifié",
+    "defaults": {
+      "owner": "Par défaut : présidence seule",
+      "boardOwner": "Par défaut : Bureau et présidence",
+      "memberOwner": "Par défaut : membres et présidence",
+      "memberBoardOwner": "Par défaut : membres, Bureau et présidence"
+    },
+    "resetRow": "Rétablir le défaut",
+    "requires": "Nécessite aussi {actions}.",
+    "requiresJoin": " et ",
+    "pending": "{count, plural, =0 {Aucun changement à enregistrer.} one {# changement à enregistrer.} other {# changements à enregistrer.}}",
+    "submit": "Enregistrer les droits",
+    "saving": "Enregistrement…",
+    "success": {
+      "title": "Droits enregistrés.",
+      "boardGranted": "Le Bureau peut désormais : {actions}.",
+      "boardWithdrawn": "Le Bureau ne peut plus : {actions}.",
+      "memberGranted": "Les membres peuvent désormais : {actions}.",
+      "memberWithdrawn": "Les membres ne peuvent plus : {actions}."
+    },
+    "errors": {
+      "failed": "Les droits n’ont pas pu être enregistrés. Les droits d’avant restent en vigueur. Vos choix sont toujours cochés sur cette page : rien n’est perdu. Réessayez dans un instant.",
+      "forbidden": "Les droits n’ont pas été enregistrés : le réglage des droits par rôle ne vous est pas ouvert. Les droits d’avant restent en vigueur.",
+      "invalid": "Les droits n’ont pas été enregistrés : un choix reçu ne se règle pas. Les droits d’avant restent en vigueur. Rechargez la page et réessayez.",
+      "invalidData": "Aucun choix n’a été reçu. Rechargez la page et réessayez."
+    },
+    "confirm": {
+      "title": "Retirer ce droit à votre propre rôle ?",
+      "description": "Après l’enregistrement, le Bureau ne pourra plus modifier les droits par rôle. Seule la présidence pourra vous le rendre.",
+      "cancel": "Garder ce droit",
+      "confirm": "Retirer et enregistrer"
+    },
+    "denied": {
+      "title": "Cette page ne vous est pas accessible",
+      "description": "Le réglage des droits par rôle ne vous est pas ouvert. Pour qu’un droit vous soit ouvert, adressez-vous à la présidence de l’association.",
+      "back": "Revenir aux pages"
+    },
     "groups": {
       "site": {"title": "Le site"},
       "members": {"title": "Propriétaires"},

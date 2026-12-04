@@ -12,6 +12,7 @@ type BureauAccessDeniedProps = {
     | 'BureauIdentityPage.denied'
     | 'BureauMemberAnnualImport.denied'
     | 'BureauWaterReadingImport.denied'
+    | 'BureauPermissionsPage.denied'
   /** Le lien de retour : l'accueil par defaut. */
   backHref?: string
 }

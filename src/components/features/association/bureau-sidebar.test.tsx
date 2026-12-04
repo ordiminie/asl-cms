@@ -190,6 +190,7 @@ describe('BureauSidebar — « Propriétaires » (s12)', () => {
       'Envois',
       'Identité',
       'Réglages',
+      'Droits par rôle',
     ])
   })
 })

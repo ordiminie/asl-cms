@@ -4,3 +4,7 @@ export const getTenantActionOverridesService =
   actionPermissionServiceInterceptor.getTenantActionOverridesService
 export const listAllowedActionsService =
   actionPermissionServiceInterceptor.listAllowedActionsService
+export const getPermissionMatrixService =
+  actionPermissionServiceInterceptor.getPermissionMatrixService
+export const savePermissionMatrixService =
+  actionPermissionServiceInterceptor.savePermissionMatrixService
