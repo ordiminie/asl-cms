@@ -17,7 +17,6 @@ import {withTenant} from '@/db/tenant-scope'
 
 import {getAuthUser} from './authentication/auth-service'
 import {canPerformAction} from './authorization/action-registry-authorization'
-import {canManageAssociation} from './authorization/association-authorization'
 import {getContentFileStorage} from './content-file-service'
 import {AuthorizationError} from './errors/authorization-error'
 import {NotFoundError} from './errors/not-found-error'
@@ -475,5 +474,5 @@ export const canManageNewsService = async (
   if (!parsed.success) return false
 
   const authUser = await getAuthUser()
-  return canManageAssociation(authUser, parsed.data)
+  return canPerformAction(authUser, parsed.data, ActionIdConst.NEWS_MANAGE)
 }

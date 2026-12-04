@@ -16,6 +16,9 @@ vi.mock('@/app/dal/home-page-dal', () => ({
 }))
 vi.mock('@/app/dal/page-dal', () => ({
   getPagesForBureauDal: vi.fn(),
+  getPageChoicesForBureauDal: vi.fn(async (organizationId: string) =>
+    (await import('@/app/dal/page-dal')).getPagesForBureauDal(organizationId)
+  ),
 }))
 vi.mock('./actions', () => ({saveHomePageAction: vi.fn()}))
 

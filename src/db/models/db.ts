@@ -3,6 +3,7 @@ import {Pool} from 'pg'
 
 import {env} from '@/env'
 
+import * as actionPermissionOverride from './action-permission-override-model'
 import * as appSettings from './app-settings-model'
 import * as associationCategory from './association-category-model'
 import * as auth from './auth-model'
@@ -62,6 +63,7 @@ const db = drizzle(pool, {
     ...user,
     ...organization,
     ...organizationSetting,
+    ...actionPermissionOverride,
     ...subscription,
     ...notification,
     ...post,

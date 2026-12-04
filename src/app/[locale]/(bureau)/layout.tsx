@@ -1,7 +1,10 @@
 import type {Metadata} from 'next'
 import React, {Suspense} from 'react'
 
-import {canManageCurrentAssociationIdentityDal} from '@/app/dal/association-identity-dal'
+import {
+  canAccessCurrentBureauDal,
+  getCurrentBureauRightsDal,
+} from '@/app/dal/association-identity-dal'
 import {isPlainMemberOfCurrentAssociationDal} from '@/app/dal/member-space-dal'
 import {requireCurrentTenantDal} from '@/app/dal/tenant-dal'
 import {AssociationMark} from '@/components/features/association/association-mark'
@@ -30,14 +33,16 @@ export default function BureauLayout({children}: {children: React.ReactNode}) {
 
 /**
  * Barre laterale seulement pour le bureau de l'association du domaine appele
- * (ou le SuperAdmin) ; tout autre utilisateur voit un ecran de refus, sans
- * aucune rubrique d'administration : un proprietaire de l'association l'ecran
- * C4, qui le renvoie a son espace (s12d), tout autre compte le refus de s01b.
+ * (ou le SuperAdmin), par le **role** et non par une action (s37a) : retirer
+ * un droit au Bureau masque son entree, pas le back-office. Tout autre
+ * utilisateur voit un ecran de refus, sans aucune rubrique d'administration :
+ * un proprietaire de l'association l'ecran C4, qui le renvoie a son espace
+ * (s12d), tout autre compte le refus de s01b.
  */
 async function BureauShell({children}: {children: React.ReactNode}) {
   const [tenant, allowed, plainMember] = await Promise.all([
     requireCurrentTenantDal(),
-    canManageCurrentAssociationIdentityDal(),
+    canAccessCurrentBureauDal(),
     isPlainMemberOfCurrentAssociationDal(),
   ])
 
@@ -50,10 +55,16 @@ async function BureauShell({children}: {children: React.ReactNode}) {
   }
 
   const logoVersion = getIdentityVersionFromKey(tenant.logoKey)
+  // Les entrees de la barre laterale suivent les droits du compte (s37a).
+  const allowedActions = await getCurrentBureauRightsDal()
 
   return (
     <SidebarProvider>
-      <BureauSidebar associationName={tenant.name} logoVersion={logoVersion} />
+      <BureauSidebar
+        associationName={tenant.name}
+        logoVersion={logoVersion}
+        allowedActions={allowedActions}
+      />
       <SidebarInset>
         <header className="bg-sidebar flex h-16 items-center justify-between gap-3 border-b px-4 md:hidden">
           <AssociationMark

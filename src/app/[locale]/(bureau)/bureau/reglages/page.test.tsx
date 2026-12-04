@@ -20,6 +20,11 @@ vi.mock('@/app/dal/association-identity-dal', () => ({
 vi.mock('@/app/dal/association-settings-dal', () => ({
   canEditSuperAdminOnlySettingsDal: vi.fn(),
   getAssociationSettingsDal: vi.fn(),
+  canManageCurrentAssociationSettingsDal: vi.fn(async () =>
+    (
+      await import('@/app/dal/association-identity-dal')
+    ).canManageCurrentAssociationIdentityDal()
+  ),
 }))
 vi.mock('@/app/dal/member-invoice-dal', () => ({
   getBillingSyncOverviewForBureauDal: vi.fn(),

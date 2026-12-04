@@ -13,6 +13,7 @@ import {
   getMemberDocumentCategoryChoicesDal,
 } from '@/app/dal/member-document-dal'
 import {
+  canManageCurrentMemberProfilesDal,
   getMemberParcelsForBureauDal,
   getMemberProfileForBureauDal,
 } from '@/app/dal/member-profile-dal'
@@ -64,11 +65,14 @@ async function GenerateDocumentSection({
 }: {
   memberProfileId: string
 }) {
-  const [tenant, allowed] = await Promise.all([
+  // Garde conjointe (s37a) : l'ecran lit la fiche, il exige donc aussi
+  // `member.profile.manage`.
+  const [tenant, allowed, managesProfiles] = await Promise.all([
     requireCurrentTenantDal(),
     canManageCurrentDocumentTemplatesDal(),
+    canManageCurrentMemberProfilesDal(),
   ])
-  if (!allowed) {
+  if (!allowed || !managesProfiles) {
     return <BureauAccessDenied />
   }
 

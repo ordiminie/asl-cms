@@ -1,0 +1,6 @@
+import actionPermissionServiceInterceptor from './interceptors/action-permission-service-logger-interceptor'
+
+export const getTenantActionOverridesService =
+  actionPermissionServiceInterceptor.getTenantActionOverridesService
+export const listAllowedActionsService =
+  actionPermissionServiceInterceptor.listAllowedActionsService

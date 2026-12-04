@@ -7,7 +7,10 @@ import {getAssociationSettingsDal} from '@/app/dal/association-settings-dal'
 import {canManageCurrentDocumentTemplatesDal} from '@/app/dal/document-template-dal'
 import {getMemberDocumentsOfProfileForBureauDal} from '@/app/dal/member-document-dal'
 import {getMemberInvoicesForBureauDal} from '@/app/dal/member-invoice-dal'
-import {getMemberNotesForBureauDal} from '@/app/dal/member-note-dal'
+import {
+  canManageCurrentMemberNotesDal,
+  getMemberNotesForBureauDal,
+} from '@/app/dal/member-note-dal'
 import {
   canManageCurrentMemberProfilesDal,
   getMemberParcelsForBureauDal,
@@ -135,12 +138,11 @@ async function MemberProfileSection({
   }
 
   // Le fil des notes (s24) n'est pas attendu : la carte le deroule derriere
-  // son propre `<Suspense>`, le reste de la fiche s'affiche sans lui.
-  const notesPromise = getMemberNotesForBureauDal(
-    tenant.id,
-    memberProfileId,
-    notesPage
-  )
+  // son propre `<Suspense>`, le reste de la fiche s'affiche sans lui. Sans
+  // `member.note.manage` (s37a), il n'est ni lu ni rendu.
+  const notesPromise = (await canManageCurrentMemberNotesDal())
+    ? getMemberNotesForBureauDal(tenant.id, memberProfileId, notesPage)
+    : undefined
   // Le refus des campagnes (s25), lu a part de la fiche et sans l'attendre.
   const unsubscribePromise = getMemberUnsubscribeForBureauDal(
     tenant.id,

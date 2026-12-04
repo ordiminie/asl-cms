@@ -2,7 +2,7 @@ import {Metadata} from 'next'
 import {getTranslations, setRequestLocale} from 'next-intl/server'
 import {Suspense} from 'react'
 
-import {getPagesForBureauDal} from '@/app/dal/page-dal'
+import {getPageChoicesForBureauDal} from '@/app/dal/page-dal'
 import {
   canManageCurrentSiteNavigationDal,
   getSiteNavigationForBureauDal,
@@ -66,7 +66,7 @@ async function SiteNavigationSection() {
 
   const [navigation, pages] = await Promise.all([
     getSiteNavigationForBureauDal(tenant.id),
-    getPagesForBureauDal(tenant.id),
+    getPageChoicesForBureauDal(tenant.id, 'navigation'),
   ])
 
   return (

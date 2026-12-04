@@ -10,6 +10,7 @@ import {
   getMemberInvoicesForBureauDal,
 } from '@/app/dal/member-invoice-dal'
 import {
+  canManageCurrentMemberProfilesDal,
   getMemberParcelsForBureauDal,
   getMemberProfileForBureauDal,
 } from '@/app/dal/member-profile-dal'
@@ -66,11 +67,14 @@ async function InvoiceSection({
   memberProfileId: string
   invoiceId: string
 }) {
-  const [tenant, allowed] = await Promise.all([
+  // Garde conjointe (s37a) : l'ecran lit la fiche, il exige donc aussi
+  // `member.profile.manage`.
+  const [tenant, allowed, managesProfiles] = await Promise.all([
     requireCurrentTenantDal(),
     canManageCurrentMemberInvoicesDal(),
+    canManageCurrentMemberProfilesDal(),
   ])
-  if (!allowed) {
+  if (!allowed || !managesProfiles) {
     return <BureauAccessDenied />
   }
 

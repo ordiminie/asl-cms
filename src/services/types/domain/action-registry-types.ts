@@ -189,7 +189,16 @@ export const ActionIdConst = {
    * le bureau, pas seulement la presidence.
    */
   WATER_READING_IMPORT: 'water.reading.import',
+  /**
+   * Regler les droits par role de l'association (s37a, ADR 080) : reservee a
+   * la presidence par defaut, ouvrable au Bureau, jamais retirable a la
+   * presidence. Consommee par l'ecran de la matrice (s37b).
+   */
+  ASSOCIATION_PERMISSIONS_MANAGE: 'association.permissions.manage',
 } as const
+
+/** Identifiant d'une action declaree au registre de production. */
+export type ActionId = (typeof ActionIdConst)[keyof typeof ActionIdConst]
 
 export const ACTION_REGISTRY: ActionRegistry = [
   {
@@ -287,5 +296,9 @@ export const ACTION_REGISTRY: ActionRegistry = [
   {
     id: ActionIdConst.WATER_READING_IMPORT,
     defaultRoles: ['owner', 'board'],
+  },
+  {
+    id: ActionIdConst.ASSOCIATION_PERMISSIONS_MANAGE,
+    defaultRoles: ['owner'],
   },
 ]

@@ -15,7 +15,12 @@ vi.mock('@/app/dal/site-navigation-dal', () => ({
   siteNavigationTag: (organizationId: string) =>
     `site-navigation:${organizationId}`,
 }))
-vi.mock('@/app/dal/page-dal', () => ({getPagesForBureauDal: vi.fn()}))
+vi.mock('@/app/dal/page-dal', () => ({
+  getPagesForBureauDal: vi.fn(),
+  getPageChoicesForBureauDal: vi.fn(async (organizationId: string) =>
+    (await import('@/app/dal/page-dal')).getPagesForBureauDal(organizationId)
+  ),
+}))
 vi.mock('./actions', () => ({
   addMenuItemAction: vi.fn(),
   addMenuLinkAction: vi.fn(),

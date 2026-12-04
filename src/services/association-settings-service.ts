@@ -215,3 +215,23 @@ const reminderVariablesErrors = (
       )
       .map(({key}) => [key, {code: 'unknownVariable'} as const])
   )
+
+/**
+ * Le compte connecte peut-il modifier les reglages de cette association
+ * (s37a, decision 10) ? Garde de l'ecran « Reglages », sur la meme action
+ * que l'ecriture : `association.settings.update`.
+ */
+export const canManageAssociationSettingsService = async (
+  organizationId: string
+): Promise<boolean> => {
+  const parsed =
+    associationSettingsOrganizationIdSchema.safeParse(organizationId)
+  if (!parsed.success) return false
+
+  const authUser = await getAuthUser()
+  return canPerformAction(
+    authUser,
+    parsed.data,
+    ActionIdConst.ASSOCIATION_SETTINGS_UPDATE
+  )
+}

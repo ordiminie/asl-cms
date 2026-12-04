@@ -13,6 +13,7 @@ import {
   UserSettingsModel,
 } from '@/db/models/user-model'
 
+import type {TenantActionOverrides} from './action-matrix-types'
 import {Notification} from './notification-types'
 import {MemberData} from './organization-types'
 
@@ -23,6 +24,12 @@ export type User = UserModel & {
   organizations?: MemberData[]
   settings?: UserSettings
   notifications?: Notification[]
+  /**
+   * Surcharge des droits par role de l'association du domaine, chargee avec
+   * la session (s37a, ADR 080). Absente sans association de domaine. Jamais
+   * exposee par `getAuthUserDTO`.
+   */
+  actionOverrides?: TenantActionOverrides
 }
 
 // Types pour les paramètres utilisateur

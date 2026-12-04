@@ -1,4 +1,13 @@
 import {
+  ACTION_MATRIX,
+  ActionRoleOverride,
+  TenantActionOverrides,
+} from '../types/domain/action-matrix-types'
+import {
+  ACTION_REGISTRY,
+  ActionIdConst,
+} from '../types/domain/action-registry-types'
+import {
   MemberAccountRole,
   MemberAccountRoleConst,
 } from '../types/domain/member-account-types'
@@ -9,6 +18,7 @@ import {
   MemberRoleChangeDecision,
   MemberRoleChangeInput,
 } from '../types/domain/member-role-types'
+import {isActionAllowedForTenant} from './action-permission-rules'
 
 /**
  * Regle pure du changement de role d'association (s14, ADR 039). Isomorphe :
@@ -37,8 +47,48 @@ const actsAsPresident = (
   isSuperAdmin: boolean
 ): boolean => !isSuperAdmin && role === MemberAccountRoleConst.OWNER
 
-const isCapable = (role: MemberAccountRole): boolean =>
-  role !== MemberAccountRoleConst.MEMBER
+const DEFAULT_CAPABLE_ROLES: readonly MemberAccountRole[] = [
+  MemberAccountRoleConst.OWNER,
+  MemberAccountRoleConst.BOARD,
+]
+
+const isCapable = (
+  role: MemberAccountRole,
+  capableRoles: readonly MemberAccountRole[] = DEFAULT_CAPABLE_ROLES
+): boolean => capableRoles.includes(role)
+
+/**
+ * Roles capables d'attribuer les roles dans un tenant (s37a, ADR 039 D3,
+ * ADR 080) : ceux a qui la surcharge laisse `member.role.assign` — la
+ * presidence toujours, le Bureau sauf retrait.
+ */
+export const capableRolesFor = (
+  overrides: readonly ActionRoleOverride[]
+): MemberAccountRole[] =>
+  DEFAULT_CAPABLE_ROLES.filter((role) =>
+    isActionAllowedForTenant(
+      ACTION_REGISTRY,
+      ACTION_MATRIX,
+      overrides,
+      ActionIdConst.MEMBER_ROLE_ASSIGN,
+      role
+    )
+  )
+
+/**
+ * Roles capables lus sur la surcharge du compte qui agit, chargee pour
+ * l'association du domaine. Une surcharge d'une autre association n'est pas
+ * celle du tenant vise : le defaut s'applique.
+ */
+export const capableRolesOfAccount = (
+  actionOverrides: TenantActionOverrides | undefined,
+  organizationId: string
+): MemberAccountRole[] =>
+  capableRolesFor(
+    actionOverrides?.organizationId === organizationId
+      ? actionOverrides.overrides
+      : []
+  )
 
 /** Decide l'ecriture d'un role, ou le refus motive. */
 export const decideRoleChange = ({
@@ -49,6 +99,7 @@ export const decideRoleChange = ({
   isSelf,
   targetIsSuperAdmin,
   capableCount,
+  capableRoles,
 }: MemberRoleChangeInput): MemberRoleChangeDecision => {
   if (!isAssignableRole(nextRole)) {
     return {kind: 'refuse', reason: 'invalid_role'}
@@ -72,7 +123,11 @@ export const decideRoleChange = ({
       : {kind: 'transfer_presidency'}
   }
   if (nextRole === MemberAccountRoleConst.BOARD) return {kind: 'assign'}
-  if (isCapable(targetRole) && !targetIsSuperAdmin && capableCount <= 1) {
+  if (
+    isCapable(targetRole, capableRoles) &&
+    !targetIsSuperAdmin &&
+    capableCount <= 1
+  ) {
     return {kind: 'refuse', reason: 'last_capable'}
   }
   return {kind: 'demote'}
@@ -137,11 +192,15 @@ export const decideMemberRemoval = ({
   targetRole,
   capableCount,
   targetIsSuperAdmin,
+  capableRoles,
 }: {
   targetRole: MemberAccountRole
   capableCount: number
   targetIsSuperAdmin: boolean
+  capableRoles?: readonly MemberAccountRole[]
 }): {kind: 'remove'} | {kind: 'refuse'; reason: 'last_capable'} =>
-  isCapable(targetRole) && !targetIsSuperAdmin && capableCount <= 1
+  isCapable(targetRole, capableRoles) &&
+  !targetIsSuperAdmin &&
+  capableCount <= 1
     ? {kind: 'refuse', reason: 'last_capable'}
     : {kind: 'remove'}

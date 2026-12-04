@@ -225,5 +225,30 @@ export const canManageAssociationIdentityService = async (
   }
 
   const authUser = await getAuthUser()
+  return canPerformAction(
+    authUser,
+    parsed.data,
+    ActionIdConst.ASSOCIATION_IDENTITY_UPDATE
+  )
+}
+
+/**
+ * Le compte connecte entre-t-il au back-office de cette association
+ * (s37a, decision 9) ? Par le **role** — presidence, Bureau, SuperAdmin —
+ * et non par une action : retirer l'identite au Bureau ne lui ferme pas le
+ * back-office, et le role `member` n'y entre jamais.
+ */
+export const canAccessBureauService = async (
+  organizationId: string
+): Promise<boolean> => {
+  const parsed =
+    replaceAssociationIdentityFileServiceSchema.shape.organizationId.safeParse(
+      organizationId
+    )
+  if (!parsed.success) {
+    return false
+  }
+
+  const authUser = await getAuthUser()
   return canManageAssociation(authUser, parsed.data)
 }

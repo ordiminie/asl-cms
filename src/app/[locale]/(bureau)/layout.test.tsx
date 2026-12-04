@@ -17,6 +17,12 @@ vi.mock('@/app/dal/tenant-dal', () => ({
 }))
 vi.mock('@/app/dal/association-identity-dal', () => ({
   canManageCurrentAssociationIdentityDal: vi.fn(),
+  canAccessCurrentBureauDal: vi.fn(async () =>
+    (
+      await import('@/app/dal/association-identity-dal')
+    ).canManageCurrentAssociationIdentityDal()
+  ),
+  getCurrentBureauRightsDal: vi.fn(async () => undefined),
 }))
 vi.mock('@/app/dal/member-space-dal', () => ({
   isPlainMemberOfCurrentAssociationDal: vi.fn(),

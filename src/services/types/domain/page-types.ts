@@ -100,3 +100,6 @@ export const validatePageShareForPublication = (page: {
   page.shareImageKey && (page.shareImageAlt ?? '').trim() === ''
     ? [{code: PageSharePublicationErrorConst.SHARE_IMAGE_ALT_MISSING}]
     : []
+
+/** Ecran qui lit la liste des pages pour un choix (s37a, decision 10). */
+export type PageChoicePurpose = 'home' | 'navigation'
