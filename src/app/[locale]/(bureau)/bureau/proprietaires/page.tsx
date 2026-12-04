@@ -99,7 +99,7 @@ async function MemberProfilesSection({
   ])
 
   if (!allowed) {
-    return <BureauAccessDenied />
+    return <BureauAccessDenied namespace="BureauActionDenied" />
   }
 
   const filter = managesGroups ? groupId : undefined

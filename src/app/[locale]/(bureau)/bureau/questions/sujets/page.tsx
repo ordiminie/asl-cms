@@ -60,7 +60,7 @@ async function CategoriesSection() {
   ])
 
   if (!allowed) {
-    return <BureauAccessDenied />
+    return <BureauAccessDenied namespace="BureauActionDenied" />
   }
 
   const [list, settings] = await Promise.all([

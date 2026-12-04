@@ -73,7 +73,7 @@ async function ComposerSection() {
   ])
 
   if (!allowed) {
-    return <BureauAccessDenied />
+    return <BureauAccessDenied namespace="BureauActionDenied" />
   }
 
   const [context, templates] = await Promise.all([

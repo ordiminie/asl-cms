@@ -44,7 +44,7 @@ export default async function BureauNewWaterAnalysisPage({
 async function NewWaterAnalysisSection() {
   const allowed = await canManageCurrentWaterAnalysisDal()
   if (!allowed) {
-    return <BureauAccessDenied />
+    return <BureauAccessDenied namespace="BureauActionDenied" />
   }
 
   // Lue apres la session, donc au rendu de la requete : la date proposee est

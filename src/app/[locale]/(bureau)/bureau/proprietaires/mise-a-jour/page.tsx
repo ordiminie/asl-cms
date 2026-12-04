@@ -6,7 +6,6 @@ import {canImportCurrentMemberContactsDal} from '@/app/dal/member-annual-import-
 import {requireCurrentTenantDal} from '@/app/dal/tenant-dal'
 import {BureauAccessDenied} from '@/components/features/association/bureau-access-denied'
 import {AnnualImportScreen} from '@/components/features/member-profile/annual-import/annual-import-screen'
-import {MEMBER_PROFILES_PATH} from '@/components/features/member-profile/member-profile-paths'
 
 import {importAnnualMemberContactsAction} from './actions'
 import AnnualImportLoading from './loading'
@@ -55,12 +54,7 @@ async function AnnualImportSection() {
   ])
 
   if (!allowed) {
-    return (
-      <BureauAccessDenied
-        namespace="BureauMemberAnnualImport.denied"
-        backHref={MEMBER_PROFILES_PATH}
-      />
-    )
+    return <BureauAccessDenied namespace="BureauActionDenied" />
   }
 
   return (

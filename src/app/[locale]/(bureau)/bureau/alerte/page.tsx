@@ -52,7 +52,7 @@ async function SiteAlertSection() {
   ])
 
   if (!allowed) {
-    return <BureauAccessDenied />
+    return <BureauAccessDenied namespace="BureauActionDenied" />
   }
 
   const alert = await getSiteAlertForBureauDal(tenant.id)

@@ -5,7 +5,6 @@ import {Suspense} from 'react'
 import {requireCurrentTenantDal} from '@/app/dal/tenant-dal'
 import {canImportCurrentWaterReadingsDal} from '@/app/dal/water-reading-import-dal'
 import {BureauAccessDenied} from '@/components/features/association/bureau-access-denied'
-import {MEMBER_PROFILES_PATH} from '@/components/features/member-profile/member-profile-paths'
 import {WaterReadingImportScreen} from '@/components/features/water-readings/import/water-reading-import-screen'
 
 import {importWaterReadingsAction} from './actions'
@@ -54,12 +53,7 @@ async function WaterReadingImportSection() {
   ])
 
   if (!allowed) {
-    return (
-      <BureauAccessDenied
-        namespace="BureauWaterReadingImport.denied"
-        backHref={MEMBER_PROFILES_PATH}
-      />
-    )
+    return <BureauAccessDenied namespace="BureauActionDenied" />
   }
 
   return (

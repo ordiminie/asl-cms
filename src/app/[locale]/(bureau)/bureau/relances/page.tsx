@@ -57,7 +57,7 @@ async function UnpaidRemindersSection({page}: {page: number}) {
   ])
 
   if (!allowed) {
-    return <BureauAccessDenied />
+    return <BureauAccessDenied namespace="BureauActionDenied" />
   }
 
   const overview = await getUnpaidRemindersOverviewDal(tenant.id, page).catch(

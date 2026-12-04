@@ -54,7 +54,7 @@ async function EditorSection({pageId}: {pageId: string}) {
   ])
 
   if (!allowed) {
-    return <BureauAccessDenied />
+    return <BureauAccessDenied namespace="BureauActionDenied" />
   }
 
   const [page, settings] = await Promise.all([

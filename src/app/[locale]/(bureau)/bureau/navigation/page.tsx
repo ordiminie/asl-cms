@@ -61,7 +61,7 @@ async function SiteNavigationSection() {
   ])
 
   if (!allowed) {
-    return <BureauAccessDenied />
+    return <BureauAccessDenied namespace="BureauActionDenied" />
   }
 
   const [navigation, pages] = await Promise.all([

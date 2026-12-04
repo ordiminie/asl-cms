@@ -54,7 +54,7 @@ async function EditorSection({newsId}: {newsId: string}) {
   ])
 
   if (!allowed) {
-    return <BureauAccessDenied />
+    return <BureauAccessDenied namespace="BureauActionDenied" />
   }
 
   const item = await getNewsItemForBureauDal(tenant.id, newsId)

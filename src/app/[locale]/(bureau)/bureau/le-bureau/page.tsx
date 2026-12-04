@@ -54,7 +54,7 @@ async function BoardMembersSection() {
   ])
 
   if (!allowed) {
-    return <BureauAccessDenied />
+    return <BureauAccessDenied namespace="BureauActionDenied" />
   }
 
   const [members, settings] = await Promise.all([

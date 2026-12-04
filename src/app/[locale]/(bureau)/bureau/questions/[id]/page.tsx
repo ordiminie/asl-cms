@@ -48,7 +48,7 @@ async function QuestionSection({questionId}: {questionId: string}) {
   ])
 
   if (!allowed) {
-    return <BureauAccessDenied />
+    return <BureauAccessDenied namespace="BureauActionDenied" />
   }
 
   const question = await getMemberQuestionForBureauDal(tenant.id, questionId)

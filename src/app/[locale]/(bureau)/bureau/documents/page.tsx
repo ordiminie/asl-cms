@@ -79,7 +79,7 @@ async function SharedDocumentListSection({
   ])
 
   if (!allowed) {
-    return <BureauAccessDenied />
+    return <BureauAccessDenied namespace="BureauActionDenied" />
   }
 
   const documents = await getSharedDocumentsForBureauDal(tenant.id)

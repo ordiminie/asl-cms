@@ -43,7 +43,7 @@ export default async function NewDocumentTemplatePage({
 async function NewDocumentTemplateSection() {
   const allowed = await canManageCurrentDocumentTemplatesDal()
   if (!allowed) {
-    return <BureauAccessDenied />
+    return <BureauAccessDenied namespace="BureauActionDenied" />
   }
 
   return <DocumentTemplateForm saveAction={createDocumentTemplateAction} />

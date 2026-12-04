@@ -58,7 +58,7 @@ async function MessageSection({messageId}: {messageId: string}) {
   ])
 
   if (!allowed) {
-    return <BureauAccessDenied />
+    return <BureauAccessDenied namespace="BureauActionDenied" />
   }
 
   const message = await getContactMessageForBureauDal(tenant.id, messageId)

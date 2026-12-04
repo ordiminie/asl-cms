@@ -58,7 +58,7 @@ async function NewMemberProfileSection({
 }) {
   const allowed = await canManageCurrentMemberProfilesDal()
   if (!allowed) {
-    return <BureauAccessDenied />
+    return <BureauAccessDenied namespace="BureauActionDenied" />
   }
 
   return (

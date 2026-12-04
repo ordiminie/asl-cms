@@ -5,22 +5,24 @@ import {Button} from '@/components/ui/button'
 
 type BureauAccessDeniedProps = {
   /**
-   * Le texte du refus : celui de l'espace bureau par defaut ; celui d'une
-   * page reservee, rendue avec la barre laterale (s56, 1f).
+   * Le texte du refus : celui du refus de role du layout par defaut ; celui
+   * d'un droit non ouvert au role pour une page gardee par une action (s59) ;
+   * celui, dedie, de l'ecran des droits (s37b).
    */
   namespace?:
     | 'BureauIdentityPage.denied'
-    | 'BureauMemberAnnualImport.denied'
-    | 'BureauWaterReadingImport.denied'
+    | 'BureauActionDenied'
     | 'BureauPermissionsPage.denied'
   /** Le lien de retour : l'accueil par defaut. */
   backHref?: string
 }
 
 /**
- * Ecran B du design s01b : l'espace bureau refuse a qui n'est pas au bureau de
- * l'association du domaine appele. Sans barre laterale d'administration. Une
- * page reservee a un role (s56, 1f) passe son texte et son lien de retour.
+ * Refus d'acces a l'espace bureau. Par defaut, ecran B du design s01b : le
+ * layout refuse a qui n'est pas au bureau de l'association du domaine appele,
+ * sans barre laterale d'administration. Rendu par une page gardee par une
+ * action du registre, il garde la barre laterale du layout et passe son texte
+ * (s59 ; s37b pour l'ecran des droits).
  */
 export function BureauAccessDenied({
   namespace = 'BureauIdentityPage.denied',

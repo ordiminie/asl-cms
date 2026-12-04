@@ -104,10 +104,9 @@ describe('/bureau/messages/[id] — accès par rôle', () => {
     render(await resolveSection())
 
     expect(
-      screen.getByRole('heading', {
-        level: 1,
-        name: "Cette page est réservée au bureau de l'association",
-      })
+      screen.getByText(
+        'Cette page relève d’un droit qui n’est pas ouvert à votre rôle. Pour qu’il vous soit ouvert, adressez-vous à la présidence de l’association.'
+      )
     ).toBeInTheDocument()
     expect(getContactMessageForBureauDal).not.toHaveBeenCalled()
     expect(markContactMessageReadAction).not.toHaveBeenCalled()

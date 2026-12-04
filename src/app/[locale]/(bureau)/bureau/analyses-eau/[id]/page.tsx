@@ -63,7 +63,7 @@ async function EditWaterAnalysisSection({analysisId}: {analysisId: string}) {
   ])
 
   if (!allowed) {
-    return <BureauAccessDenied />
+    return <BureauAccessDenied namespace="BureauActionDenied" />
   }
 
   const analysis = await getWaterAnalysisForBureauDal(tenant.id, analysisId)

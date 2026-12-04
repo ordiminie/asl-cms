@@ -50,7 +50,7 @@ async function BatchSection() {
     canManageCurrentMemberDocumentsDal(),
   ])
   if (!allowed) {
-    return <BureauAccessDenied />
+    return <BureauAccessDenied namespace="BureauActionDenied" />
   }
 
   const [categories, reach] = await Promise.all([

@@ -60,7 +60,7 @@ async function MessagesListSection({page}: {page: number}) {
   ])
 
   if (!allowed) {
-    return <BureauAccessDenied />
+    return <BureauAccessDenied namespace="BureauActionDenied" />
   }
 
   const list = await getContactMessagesForBureauDal(tenant.id, page)

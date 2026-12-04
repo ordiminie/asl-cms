@@ -123,8 +123,8 @@ describe('/bureau/droits (s37b)', () => {
       )
     ).toBeInTheDocument()
     expect(
-      screen.getByRole('link', {name: 'Revenir aux pages'})
-    ).toHaveAttribute('href', '/bureau/pages')
+      screen.getByRole('link', {name: 'Revenir à l’accueil du site'})
+    ).toHaveAttribute('href', '/')
     expect(getPermissionMatrixDal).not.toHaveBeenCalled()
     expect(screen.queryByRole('table')).toBeNull()
   })

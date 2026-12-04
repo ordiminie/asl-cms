@@ -32,14 +32,9 @@ describe('BureauAccessDenied — ecran B', () => {
   })
 })
 
-describe('BureauAccessDenied — refus d’une page du back-office (s56, 1f)', () => {
-  it('rend le texte et le lien de retour passés, sans quitter la barre latérale', () => {
-    render(
-      <BureauAccessDenied
-        namespace="BureauMemberAnnualImport.denied"
-        backHref="/bureau/proprietaires"
-      />
-    )
+describe('BureauAccessDenied — droit non ouvert au rôle (s59)', () => {
+  it('dit que le droit n’est pas ouvert au rôle, renvoie à la présidence et à l’accueil du site', () => {
+    render(<BureauAccessDenied namespace="BureauActionDenied" />)
 
     expect(
       screen.getByRole('heading', {
@@ -49,11 +44,15 @@ describe('BureauAccessDenied — refus d’une page du back-office (s56, 1f)', (
     ).toBeInTheDocument()
     expect(
       screen.getByText(
-        'La mise à jour des coordonnées depuis le fichier de l’année est réservée à la présidence de l’association. Pour corriger une fiche, ouvrez-la depuis la liste des propriétaires.'
+        'Cette page relève d’un droit qui n’est pas ouvert à votre rôle. Pour qu’il vous soit ouvert, adressez-vous à la présidence de l’association.'
       )
     ).toBeInTheDocument()
     expect(
-      screen.getByRole('link', {name: 'Revenir aux propriétaires'})
-    ).toHaveAttribute('href', '/bureau/proprietaires')
+      screen.getByRole('link', {name: 'Revenir à l’accueil du site'})
+    ).toHaveAttribute('href', '/')
+    expect(screen.queryByText(/réservée au bureau/)).not.toBeInTheDocument()
+    expect(
+      screen.queryByText(/adressez-vous à un membre du bureau/)
+    ).not.toBeInTheDocument()
   })
 })

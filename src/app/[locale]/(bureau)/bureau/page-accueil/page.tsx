@@ -53,7 +53,7 @@ async function HomePageSection() {
   ])
 
   if (!allowed) {
-    return <BureauAccessDenied />
+    return <BureauAccessDenied namespace="BureauActionDenied" />
   }
 
   const [{page: current}, pages] = await Promise.all([

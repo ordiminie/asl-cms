@@ -59,7 +59,7 @@ async function EditBoardMemberSection({memberId}: {memberId: string}) {
   ])
 
   if (!allowed) {
-    return <BureauAccessDenied />
+    return <BureauAccessDenied namespace="BureauActionDenied" />
   }
 
   const members = await getBoardMembersForBureauDal(tenant.id)

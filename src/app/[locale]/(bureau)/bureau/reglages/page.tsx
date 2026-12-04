@@ -62,7 +62,7 @@ export default async function BureauSettingsPage({
   ])
 
   if (!allowed) {
-    return <BureauAccessDenied />
+    return <BureauAccessDenied namespace="BureauActionDenied" />
   }
 
   const [settings, canEditSuperAdminOnly, syncOverview] = await Promise.all([
