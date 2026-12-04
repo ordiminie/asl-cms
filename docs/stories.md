@@ -4421,6 +4421,47 @@ Déclarer la nouvelle donnée à l'inventaire de s12c et à l'export de s38 ; si
 
 ---
 
+## Story s59-refus-droit-retire — Dire au Bureau qu'un droit lui est retiré, et à qui le demander
+
+**En tant que** membre du bureau à qui un droit a été retiré **je veux** lire, en arrivant sur la page
+concernée, que ce droit n'est pas ouvert à mon rôle et que la présidence peut me le rendre **afin de**
+savoir à qui m'adresser, au lieu de lire que la page est réservée au bureau dont je fais partie.
+
+### Complexity
+
+2
+
+### Acceptance criteria
+
+- [ ] Sur toute page du back-office gardée par une action du registre (s03b, s37a), un membre du Bureau à qui cette action est retirée voit un refus qui dit que le droit n'est pas ouvert à son rôle et qu'il peut s'adresser à la présidence de l'association. Il ne lit plus « réservée au bureau » ni « adressez-vous à un membre du bureau ».
+- [ ] Le refus de rôle rendu par le layout du back-office reste inchangé : une personne qui n'est pas du Bureau garde le refus actuel (`BureauAccessDenied` par défaut, ou `MemberSpaceAccessDenied` pour un simple membre), testé.
+- [ ] Le refus garde la barre latérale du back-office et propose un retour vers une page accessible au rôle ; l'écran des droits par rôle (s37b) garde son texte dédié.
+- [ ] Les textes vivent dans `messages/fr.json` ; aucun texte propre à une page n'est dupliqué : un seul texte de refus « droit retiré » sert à toutes les pages gardées par une action.
+- [ ] Vérifié de bout en bout (e2e) : la présidente retire au Bureau un droit depuis `/bureau/droits`, et le compte Bureau, à l'adresse directe de la page concernée, lit le nouveau refus.
+
+### Dependencies
+
+s37a, s37b
+
+### Agentic notes
+
+Relevé à la revue de s37b (4 décembre 2026, mineur 1 de `docs/reviews/s37b-ecran-droits-par-role.md`) et
+déjà noté comme « design system gap » au design de s37b. À livrer **avant la mise en production** : c'est
+s37b qui rend le cas atteignable depuis l'écran ; avant, il fallait écrire une surcharge en base.
+
+Aujourd'hui, une cinquantaine de pages sous `src/app/[locale]/(bureau)/` rendent `<BureauAccessDenied />`
+sans namespace quand l'action est refusée (ex. `bureau/actualites/page.tsx`), donc le texte de
+`BureauIdentityPage.denied`, écrit pour le refus de **rôle** du layout. Séparer les deux cas : le refus de
+rôle garde ce texte ; le refus d'**action** prend le texte « droit retiré ». Le libellé exact se tranche au
+design, dans le design system existant (aucun composant nouveau) ; le texte de s37b
+(`BureauPermissionsPage.denied`) en est le modèle.
+
+Pas de règle métier ni de donnée nouvelle : seul le texte affiché change. Ne pas toucher à la décision
+d'autorisation (`canPerformAction`, gardes des pages) ; les tests d'autorisation existants restent verts
+sans modification.
+
+---
+
 # Récapitulatif — ordre et dépendances
 
 | Id   | Story                            | Cx  | Dépend de                                                                                                                                                                  | Bloc |
@@ -4495,8 +4536,9 @@ Déclarer la nouvelle donnée à l'inventaire de s12c et à l'export de s38 ; si
 | s56  | import-annuel-coordonnees        | 3   | s13, s20, s53, s54, s55                                                                                                                                                    | B    |
 | s57  | acces-ancien-proprietaire        | 3   | s12, s12d, s19, s32, s53, s54                                                                                                                                              | B    |
 | s58  | adresse-votante                  | 2   | s03b, s33, s53, s54, s56                                                                                                                                                   | E    |
+| s59  | refus-droit-retire               | 2   | s37a, s37b                                                                                                                                                                 | F    |
 
-**70 stories, aucune à 5.** Répartition : cinq à 1, vingt-quatre à 2, vingt-sept à 3, quatorze à 4 (s37 scindée en s37a et s37b le 3 décembre 2026, s42 scindée en s42a et s42b le 24 novembre 2026, s58 ajoutée le 16 novembre 2026, s53 à s57 ajoutées le 15 novembre 2026, s15 fondue dans s42 le 23 octobre 2026, s48 ajoutée le 28 octobre 2026, s49 ajoutée le 4 novembre 2026, s50 et s51 ajoutées le 5 novembre 2026, s52 scindée de s26 le 11 novembre 2026).
+**71 stories, aucune à 5.** Répartition : cinq à 1, vingt-cinq à 2, vingt-sept à 3, quatorze à 4 (s59 ajoutée le 4 décembre 2026, s37 scindée en s37a et s37b le 3 décembre 2026, s42 scindée en s42a et s42b le 24 novembre 2026, s58 ajoutée le 16 novembre 2026, s53 à s57 ajoutées le 15 novembre 2026, s15 fondue dans s42 le 23 octobre 2026, s48 ajoutée le 28 octobre 2026, s49 ajoutée le 4 novembre 2026, s50 et s51 ajoutées le 5 novembre 2026, s52 scindée de s26 le 11 novembre 2026).
 **s53 à s57**, ajoutées après les réponses de La Fourche, ont chacune leur ligne au PRD depuis la revue du découpage du 15 novembre 2026 ; s58 relève de la ligne « Vote » des modules activables. **Treize stories sont hors du tableau de périmètre du PRD**, chacune justifiée dans son en-tête :
 s39, garde-fou de non-régression de l'export, qui ne livre aucune valeur observable par un
 utilisateur de l'association ; s12a, le retrait de Supabase, qui solde la contrainte du PRD sur le
