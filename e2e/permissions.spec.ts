@@ -38,6 +38,8 @@ const PERMISSIONS_ROUTE = '/bureau/droits'
 const NEWS_ROUTE = '/bureau/actualites'
 const PAGE_TITLE = 'Droits par rôle'
 const DENIED_TITLE = 'Cette page ne vous est pas accessible'
+/** Refus par défaut d'une page du bureau sans le droit (s37a). */
+const BUREAU_DENIED_TITLE = "Cette page est réservée au bureau de l'association"
 const SAVE_BUTTON = 'Enregistrer les droits'
 const SAVED = 'Droits enregistrés.'
 const SHARED_DOCUMENTS_CARD = 'Documents de l’association'
@@ -99,8 +101,11 @@ const setCellAndSave = async (page: Page, name: string, checked: boolean) => {
   })
 }
 
+const SIDEBAR = '[data-sidebar="sidebar"]'
+
+/** Une entrée de la barre latérale, jamais le fil d'Ariane ni le contenu. */
 const sidebarLink = (page: Page, name: string) =>
-  page.getByRole('link', {name, exact: true})
+  page.locator(SIDEBAR).getByRole('link', {name, exact: true})
 
 test.describe('Droits par rôle — écran /bureau/droits (s37b)', () => {
   test.beforeAll(async () => {
@@ -146,6 +151,7 @@ test.describe('Droits par rôle — écran /bureau/droits (s37b)', () => {
         board.getByRole('heading', {level: 1, name: DENIED_TITLE})
       ).toBeVisible({timeout: 15_000})
       await expect(board.getByRole('table')).toHaveCount(0)
+      await expect(sidebarLink(board, 'Pages')).toBeVisible()
       await expect(sidebarLink(board, PAGE_TITLE)).toHaveCount(0)
 
       await openPermissions(owner, TENANT_A)
@@ -176,10 +182,10 @@ test.describe('Droits par rôle — écran /bureau/droits (s37b)', () => {
 
       await boardA.reload({waitUntil: 'load'})
       await expect(
-        boardA.getByRole('heading', {level: 1, name: DENIED_TITLE})
+        boardA.getByRole('heading', {level: 1, name: BUREAU_DENIED_TITLE})
       ).toBeVisible({timeout: 15_000})
-      await expect(sidebarLink(boardA, 'Actualités')).toHaveCount(0)
       await expect(sidebarLink(boardA, 'Pages')).toBeVisible()
+      await expect(sidebarLink(boardA, 'Actualités')).toHaveCount(0)
 
       await boardB.goto(`${TENANT_B}${NEWS_ROUTE}`, {waitUntil: 'load'})
       await expect(
@@ -235,7 +241,10 @@ test.describe('Droits par rôle — écran /bureau/droits (s37b)', () => {
         member.getByRole('heading', {level: 1, name: PAGE_TITLE})
       ).toHaveCount(0)
       await expect(member.getByRole('table')).toHaveCount(0)
-      await expect(sidebarLink(member, PAGE_TITLE)).toHaveCount(0)
+      await expect(member.locator(SIDEBAR)).toHaveCount(0)
+      await expect(
+        member.locator(`a[href$="${PERMISSIONS_ROUTE}"]`)
+      ).toHaveCount(0)
     } finally {
       await member.context().close()
     }
