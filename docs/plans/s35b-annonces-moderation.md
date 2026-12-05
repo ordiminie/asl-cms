@@ -183,3 +183,21 @@ Tests existants modifiés sciemment : `bureau-sidebar.test.tsx` (cible de l'entr
 - Aucune régression : parcours membre de s35a, écran des catégories, barre latérale, matrice des droits.
 - Revue passée (`Ship allowed: yes`), CI verte ; déploiement avec le prochain passage en production ;
   activation du module chez La Fourche décidée à part, une fois cette story livrée.
+
+## Correctif après la CI (5 décembre 2026)
+
+L'e2e `s35b critères 1 à 3` (PR #101) échoue à `e2e/classified-ads.spec.ts:531` : le résumé « Un point
+à corriger. » n'apparaît pas après un premier clic sur « Rejeter l'annonce » avec un motif vide. Cause :
+le `textarea`, focalisé à l'ouverture du `dialog`, perd le focus au `mousedown` du bouton ; la validation
+au _blur_ (design system §2.1) affiche le message sous le champ, le bouton descend, le `mouseup` tombe
+hors du bouton et le clic est perdu — rien n'est soumis.
+
+**Arbitrage de l'utilisatrice : corriger le composant.**
+
+6. [x] **Le bouton de soumission ne fait pas perdre le focus au champ.** Dans
+       `reject-classified-ad-dialog.tsx`, empêcher le `mousedown` du bouton « Rejeter l'annonce » de
+       retirer le focus au `textarea` (`onMouseDown={(event) => event.preventDefault()}`) : pas de
+       validation au _blur_ ni de décalage avant le clic, le premier clic soumet et affiche le résumé.
+       Le clavier et la validation au _blur_ en quittant le champ autrement sont inchangés. **Vérif** :
+       test de composant qui épingle que le `mousedown` du bouton est empêché (`fireEvent.mouseDown`
+       renvoie `false`) et que le premier envoi d'un motif vide affiche le résumé ; e2e inchangée.

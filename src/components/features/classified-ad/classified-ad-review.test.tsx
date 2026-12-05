@@ -3,7 +3,13 @@ import {beforeEach, describe, expect, it, vi} from 'vitest'
 const router = vi.hoisted(() => ({push: vi.fn()}))
 vi.mock('next/navigation', () => ({useRouter: () => router}))
 
-import {render, screen, userEvent, within} from '@/__tests__/customRender'
+import {
+  fireEvent,
+  render,
+  screen,
+  userEvent,
+  within,
+} from '@/__tests__/customRender'
 import type {BoardClassifiedAdDTO} from '@/services/types/domain/classified-ad-types'
 
 import {ClassifiedAdReview} from './classified-ad-review'
@@ -147,6 +153,18 @@ describe('ClassifiedAdReview — rejet (F2)', () => {
     ).toBeGreaterThan(0)
     expect(rejectAction).not.toHaveBeenCalled()
     expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('le mousedown de « Rejeter l’annonce » ne retire pas le focus au motif (le premier clic soumet)', async () => {
+    renderReview()
+    const dialog = await openDialog()
+    const submit = within(dialog).getByRole('button', {
+      name: 'Rejeter l’annonce',
+    })
+    const cancel = within(dialog).getByRole('button', {name: 'Annuler'})
+
+    expect(fireEvent.mouseDown(submit)).toBe(false)
+    expect(fireEvent.mouseDown(cancel)).toBe(true)
   })
 
   it('envoie le motif saisi, avec son compteur sur 500', async () => {

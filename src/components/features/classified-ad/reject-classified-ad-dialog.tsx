@@ -191,6 +191,7 @@ function RejectionForm({
           <Button
             type="submit"
             disabled={isSubmitting}
+            onMouseDown={(event) => event.preventDefault()}
             className={`${BUTTON_CLASS} sm:order-2`}
           >
             {isSubmitting ? t('pending') : t('confirm')}
