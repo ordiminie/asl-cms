@@ -6,6 +6,7 @@ vi.mock('@/app/dal/tenant-dal', () => ({
   requireEnabledModuleDal: vi.fn(),
 }))
 vi.mock('@/services/facades/classified-ad-service-facade', () => ({
+  getClassifiedAdForReviewService: vi.fn(),
   listMyClassifiedAdCategoriesService: vi.fn(),
   listMyClassifiedAdsService: vi.fn(),
   listPublishedClassifiedAdsService: vi.fn(),
@@ -15,13 +16,17 @@ import {
   requireCurrentTenantDal,
   requireEnabledModuleDal,
 } from '@/app/dal/tenant-dal'
+import {AuthorizationError} from '@/services/errors/authorization-error'
+import {NotFoundError} from '@/services/errors/not-found-error'
 import {
+  getClassifiedAdForReviewService,
   listMyClassifiedAdsService,
   listPublishedClassifiedAdsService,
 } from '@/services/facades/classified-ad-service-facade'
 import type {MyClassifiedAdDTO} from '@/services/types/domain/classified-ad-types'
 
 import {
+  getClassifiedAdForReviewDal,
   getClassifiedAdsPageDal,
   getMyClassifiedAdsSummaryDal,
   getMyRejectedClassifiedAdDal,
@@ -136,5 +141,39 @@ describe('getMyRejectedClassifiedAdDal — la page de correction', () => {
     vi.mocked(listMyClassifiedAdsService).mockResolvedValue([])
 
     await expect(getMyRejectedClassifiedAdDal(AD_ID)).resolves.toBeUndefined()
+  })
+})
+
+describe('getClassifiedAdForReviewDal (s35b, examen du bureau)', () => {
+  it('rend l annonce lue par le service', async () => {
+    vi.mocked(getClassifiedAdForReviewService).mockResolvedValue({
+      id: AD_ID,
+    } as never)
+
+    await expect(
+      getClassifiedAdForReviewDal(TENANT_ID, AD_ID)
+    ).resolves.toEqual({id: AD_ID})
+    expect(getClassifiedAdForReviewService).toHaveBeenCalledWith(
+      TENANT_ID,
+      AD_ID
+    )
+  })
+
+  it('une annonce introuvable ou un identifiant malformé devient undefined', async () => {
+    vi.mocked(getClassifiedAdForReviewService).mockRejectedValue(
+      new NotFoundError('Annonce introuvable')
+    )
+    await expect(
+      getClassifiedAdForReviewDal(TENANT_ID, 'absente')
+    ).resolves.toBeUndefined()
+  })
+
+  it('un refus remonte', async () => {
+    vi.mocked(getClassifiedAdForReviewService).mockRejectedValue(
+      new AuthorizationError('Refus')
+    )
+    await expect(
+      getClassifiedAdForReviewDal(TENANT_ID, 'refus')
+    ).rejects.toThrow(AuthorizationError)
   })
 })

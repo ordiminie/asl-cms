@@ -50,11 +50,11 @@ export type ClassifiedAdFormAction = (
 ) => Promise<ClassifiedAdFormState>
 
 /**
- * `submit` : un membre publie ; `resubmit` : il corrige une annonce rejetée.
- * Le formulaire reste le même, seuls les libellés du bouton changent ; s35b
- * le réutilise pour « modifier puis accepter ».
+ * `submit` : un membre publie ; `resubmit` : il corrige une annonce rejetée ;
+ * `board` : le bureau modifie puis accepte (s35b, écran F3). Le formulaire
+ * reste le même — mêmes champs, mêmes règles — seuls les libellés changent.
  */
-export type ClassifiedAdFormMode = 'submit' | 'resubmit'
+export type ClassifiedAdFormMode = 'submit' | 'resubmit' | 'board'
 
 const EMPTY_VALUES: ClassifiedAdFormValues = {
   categoryId: '',
@@ -99,13 +99,18 @@ export function ClassifiedAdForm({
   action,
   mode = 'submit',
   initialValues = EMPTY_VALUES,
+  cancelHref = CLASSIFIED_ADS_PAGE_PATH,
 }: {
   categories: PublicCategoryDTO[]
   action: ClassifiedAdFormAction
   mode?: ClassifiedAdFormMode
   initialValues?: ClassifiedAdFormValues
+  /** Où mène « Annuler » : la page des annonces, ou l'examen du bureau. */
+  cancelHref?: string
 }) {
   const t = useTranslations('ClassifiedAdFormPage')
+  const isBoard = mode === 'board'
+  const contactKey = isBoard ? 'board.contact' : 'fields.contact'
   const form = useForm<ClassifiedAdFormValues>({
     resolver: zodResolver(
       createClassifiedAdFormSchema(
@@ -279,7 +284,7 @@ export function ClassifiedAdForm({
             )}
           >
             <legend className="px-1 text-base font-semibold">
-              {t('fields.contact.legend')}
+              {t(`${contactKey}.legend`)}
             </legend>
             {contactError ? (
               <p
@@ -293,7 +298,7 @@ export function ClassifiedAdForm({
                 id={`${fieldAnchorOf(CONTACT_GROUP_FIELD)}-help`}
                 className="text-muted-foreground text-base"
               >
-                {t('fields.contact.help')}
+                {t(`${contactKey}.help`)}
               </p>
             )}
             <FormField
@@ -338,7 +343,11 @@ export function ClassifiedAdForm({
             />
           </fieldset>
 
-          <p className="border-t pt-6 text-base">{t('review')}</p>
+          {isBoard ? (
+            <div className="border-t" />
+          ) : (
+            <p className="border-t pt-6 text-base">{t('review')}</p>
+          )}
 
           <div className="flex flex-col gap-3 sm:flex-row">
             <Button
@@ -353,7 +362,7 @@ export function ClassifiedAdForm({
               variant="outline"
               className="h-14 w-full text-base sm:h-12 sm:w-auto"
             >
-              <Link href={CLASSIFIED_ADS_PAGE_PATH}>{t('cancel')}</Link>
+              <Link href={cancelHref}>{t('cancel')}</Link>
             </Button>
           </div>
         </form>

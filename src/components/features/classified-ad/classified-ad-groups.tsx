@@ -61,7 +61,16 @@ function ClassifiedAdGroup({group}: {group: ClassifiedAdCategoryGroupDTO}) {
   )
 }
 
-function PublishedClassifiedAd({ad}: {ad: PublicClassifiedAdDTO}) {
+/**
+ * Une annonce telle que les membres la lisent (écran B) ; réutilisée telle
+ * quelle par l'aperçu de l'examen du bureau (s35b, choix 9), où l'annonce
+ * n'a pas encore de date de publication.
+ */
+export function PublishedClassifiedAd({
+  ad,
+}: {
+  ad: Omit<PublicClassifiedAdDTO, 'publishedAt'> & {publishedAt: Date | null}
+}) {
   const t = useTranslations('ClassifiedAdsPage.ad')
 
   return (
@@ -89,9 +98,11 @@ function PublishedClassifiedAd({ad}: {ad: PublicClassifiedAdDTO}) {
             </a>
           </ContactPair>
         )}
-        <ContactPair label={t('publishedOn')}>
-          <ClassifiedAdDate date={ad.publishedAt} />
-        </ContactPair>
+        {ad.publishedAt && (
+          <ContactPair label={t('publishedOn')}>
+            <ClassifiedAdDate date={ad.publishedAt} />
+          </ContactPair>
+        )}
       </dl>
     </li>
   )

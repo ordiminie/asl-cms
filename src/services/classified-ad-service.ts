@@ -3,10 +3,15 @@ import 'server-only'
 import {listActiveCategoriesDao} from '@/db/repositories/association-category-repository'
 import {
   ClassifiedAdRow,
+  ClassifiedAdWithMemberRow,
   createClassifiedAdDao,
+  decideClassifiedAdDao,
+  DecideClassifiedAdDaoInput,
   deleteClassifiedAdDao,
   getClassifiedAdByIdDao,
+  getPublishedClassifiedAdsPageDao,
   listClassifiedAdsOfProfilesDao,
+  listPendingClassifiedAdsDao,
   listPublishedClassifiedAdsDao,
   resubmitClassifiedAdDao,
 } from '@/db/repositories/classified-ad-repository'
@@ -32,15 +37,26 @@ import {
   PublicCategoryDTO,
 } from './types/domain/association-category-types'
 import {
+  BoardClassifiedAdDTO,
+  BoardClassifiedAdsPageDTO,
+  CLASSIFIED_ADS_BUREAU_PAGE_SIZE,
   ClassifiedAdCategoryGroupDTO,
+  ClassifiedAdDecisionResult,
   ClassifiedAdStatus,
+  countClassifiedAdPages,
+  EditAndAcceptClassifiedAdInput,
   MyClassifiedAdDTO,
+  RejectClassifiedAdInput,
   ResubmitMyClassifiedAdInput,
   SubmitMyClassifiedAdInput,
 } from './types/domain/classified-ad-types'
 import {
+  boardClassifiedAdServiceSchema,
+  boardClassifiedAdsPageServiceSchema,
   classifiedAdOrganizationIdSchema,
   deleteMyClassifiedAdServiceSchema,
+  editAndAcceptClassifiedAdServiceSchema,
+  rejectClassifiedAdServiceSchema,
   resubmitMyClassifiedAdServiceSchema,
   submitMyClassifiedAdServiceSchema,
 } from './validation/classified-ad-validation'
@@ -61,6 +77,8 @@ const PROFILE_REQUIRED =
 const AD_NOT_FOUND = 'Annonce introuvable'
 const CATEGORY_NOT_OFFERED =
   "La catégorie choisie n'est pas proposée par l'association"
+const MANAGE_DENIED =
+  "Seul le bureau de l'association peut modérer les petites annonces"
 
 const requireSessionUser = async () => {
   const authUser = await getAuthUser()
@@ -308,4 +326,232 @@ export const canManageClassifiedAdsService = async (
     parsed.data,
     ActionIdConst.CLASSIFIED_AD_MANAGE
   )
+}
+
+/**
+ * Garde commune des opérations du bureau (s35b) : `annonce.manage`, surcharge
+ * de l'association comprise (s37a). Refus avant toute lecture.
+ */
+const requireClassifiedAdsManager = async (
+  organizationId: string
+): Promise<void> => {
+  const authUser = await getAuthUser()
+  if (
+    !authUser ||
+    !canPerformAction(
+      authUser,
+      organizationId,
+      ActionIdConst.CLASSIFIED_AD_MANAGE
+    )
+  ) {
+    throw new AuthorizationError(MANAGE_DENIED)
+  }
+}
+
+const parseBoardAdReference = (organizationId: string, adId: string) => {
+  const parsed = boardClassifiedAdServiceSchema.safeParse({
+    organizationId,
+    adId,
+  })
+  if (!parsed.success) throw new ValidationParsedZodError(parsed.error)
+  return parsed.data
+}
+
+const toBoardClassifiedAdDto = (
+  row: ClassifiedAdWithMemberRow
+): BoardClassifiedAdDTO => ({
+  id: row.id,
+  memberId: row.memberId,
+  memberName: row.memberName,
+  categoryId: row.categoryId,
+  categoryName: row.categoryName,
+  categoryDeleted: row.categoryDeletedAt !== null,
+  title: row.title,
+  body: row.body,
+  contactPhone: row.contactPhone,
+  contactEmail: row.contactEmail,
+  status: row.status,
+  rejectionReason: row.rejectionReason,
+  rejectedAt: row.rejectedAt,
+  resubmittedAt: row.resubmittedAt,
+  editedByBoard: row.editedByBoard,
+  submittedAt: row.submittedAt,
+  publishedAt: row.publishedAt,
+})
+
+/** Rien d'écrit : l'annonce n'était plus en attente, ou n'existe plus. */
+const toDecisionResult = (written: unknown): ClassifiedAdDecisionResult =>
+  written ? {status: 'decided'} : {status: 'already_decided'}
+
+/** Écrit une décision sous le tenant. */
+const decide = async (
+  organizationId: string,
+  decision: DecideClassifiedAdDaoInput
+): Promise<ClassifiedAdDecisionResult> =>
+  withTenant(organizationId, async () =>
+    toDecisionResult(await decideClassifiedAdDao(decision))
+  )
+
+/**
+ * La file « À modérer » (s35b, écran E) : les annonces en attente, la plus
+ * ancienne d'abord, avec le nom de la fiche de leur auteur.
+ */
+export const listPendingClassifiedAdsService = async (
+  organizationId: string
+): Promise<BoardClassifiedAdDTO[]> => {
+  const orgId = parseOrganizationId(organizationId)
+  await requireClassifiedAdsManager(orgId)
+
+  return withTenant(orgId, async () => {
+    const rows = await listPendingClassifiedAdsDao(orgId)
+    return rows.map((row) => toBoardClassifiedAdDto(row))
+  })
+}
+
+/**
+ * « Publiées » du bureau (s35b, écran E) : 25 par page, la plus récente
+ * d'abord ; une page au-delà de la fin est ramenée à la dernière.
+ */
+export const getPublishedClassifiedAdsPageService = async (
+  organizationId: string,
+  page: number
+): Promise<BoardClassifiedAdsPageDTO> => {
+  const parsed = boardClassifiedAdsPageServiceSchema.safeParse({
+    organizationId,
+    page,
+  })
+  if (!parsed.success) throw new ValidationParsedZodError(parsed.error)
+
+  const {organizationId: orgId} = parsed.data
+  await requireClassifiedAdsManager(orgId)
+
+  const pageSize = CLASSIFIED_ADS_BUREAU_PAGE_SIZE
+  return withTenant(orgId, async () => {
+    const requested = await getPublishedClassifiedAdsPageDao(
+      orgId,
+      parsed.data.page,
+      pageSize
+    )
+    const totalPages = countClassifiedAdPages(requested.total, pageSize)
+    const current = Math.min(parsed.data.page, totalPages)
+    const result =
+      current === parsed.data.page
+        ? requested
+        : await getPublishedClassifiedAdsPageDao(orgId, current, pageSize)
+
+    return {
+      items: result.rows.map((row) => toBoardClassifiedAdDto(row)),
+      page: current,
+      pageSize,
+      total: result.total,
+      totalPages: countClassifiedAdPages(result.total, pageSize),
+    }
+  })
+}
+
+/**
+ * Une annonce à examiner (s35b, écran F1), lue sous le tenant. Introuvable
+ * (supprimée, d'une autre association) : `NotFoundError`.
+ */
+export const getClassifiedAdForReviewService = async (
+  organizationId: string,
+  adId: string
+): Promise<BoardClassifiedAdDTO> => {
+  const reference = parseBoardAdReference(organizationId, adId)
+  await requireClassifiedAdsManager(reference.organizationId)
+
+  return withTenant(reference.organizationId, async () => {
+    const row = await getClassifiedAdByIdDao(reference.adId)
+    if (!row || row.organizationId !== reference.organizationId) {
+      throw new NotFoundError(AD_NOT_FOUND)
+    }
+    return toBoardClassifiedAdDto(row)
+  })
+}
+
+/**
+ * Les catégories actives du domaine, pour « modifier puis accepter »
+ * (choix 7) : lues sous `annonce.manage`, même pour un compte sans fiche.
+ */
+export const listClassifiedAdCategoriesForBoardService = async (
+  organizationId: string
+): Promise<PublicCategoryDTO[]> => {
+  const orgId = parseOrganizationId(organizationId)
+  await requireClassifiedAdsManager(orgId)
+
+  return withTenant(orgId, async () => {
+    const rows = await listActiveCategoriesDao(
+      orgId,
+      CategoryDomainConst.CLASSIFIED_AD
+    )
+    return rows.map((row) => ({id: row.id, name: row.name}))
+  })
+}
+
+/** Accepter telle quelle (critère 1) : l'annonce est publiée (critère 2). */
+export const acceptClassifiedAdService = async (
+  organizationId: string,
+  adId: string
+): Promise<ClassifiedAdDecisionResult> => {
+  const reference = parseBoardAdReference(organizationId, adId)
+  await requireClassifiedAdsManager(reference.organizationId)
+
+  return decide(reference.organizationId, {id: reference.adId, kind: 'accept'})
+}
+
+/**
+ * Modifier puis accepter (critère 1) : mêmes règles de saisie que le membre,
+ * catégorie active ; l'annonce est publiée marquée « modifiée par le bureau ».
+ */
+export const editAndAcceptClassifiedAdService = async (
+  input: EditAndAcceptClassifiedAdInput
+): Promise<ClassifiedAdDecisionResult> => {
+  const parsed = editAndAcceptClassifiedAdServiceSchema.safeParse(input)
+  if (!parsed.success) throw new ValidationParsedZodError(parsed.error)
+
+  const {organizationId, adId, categoryId, title, body} = parsed.data
+  await requireClassifiedAdsManager(organizationId)
+
+  return withTenant(organizationId, async () => {
+    await requireOfferedCategory(organizationId, categoryId)
+    const written = await decideClassifiedAdDao({
+      id: adId,
+      kind: 'accept_edited',
+      categoryId,
+      title,
+      body,
+      contactPhone: parsed.data.contactPhone,
+      contactEmail: parsed.data.contactEmail,
+    })
+    return toDecisionResult(written)
+  })
+}
+
+/** Rejeter avec un motif (critère 1) : l'auteur le lit dans son espace. */
+export const rejectClassifiedAdService = async (
+  input: RejectClassifiedAdInput
+): Promise<ClassifiedAdDecisionResult> => {
+  const parsed = rejectClassifiedAdServiceSchema.safeParse(input)
+  if (!parsed.success) throw new ValidationParsedZodError(parsed.error)
+
+  const {organizationId, adId, reason} = parsed.data
+  await requireClassifiedAdsManager(organizationId)
+
+  return decide(organizationId, {id: adId, kind: 'reject', reason})
+}
+
+/**
+ * Le bureau supprime une annonce, publiée ou en attente (critère 3) :
+ * suppression physique ; déjà supprimée, `already_decided`.
+ */
+export const deleteClassifiedAdService = async (
+  organizationId: string,
+  adId: string
+): Promise<ClassifiedAdDecisionResult> => {
+  const reference = parseBoardAdReference(organizationId, adId)
+  await requireClassifiedAdsManager(reference.organizationId)
+
+  return withTenant(reference.organizationId, async () => {
+    return toDecisionResult(await deleteClassifiedAdDao(reference.adId))
+  })
 }

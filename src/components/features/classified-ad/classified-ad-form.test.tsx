@@ -182,3 +182,63 @@ describe('ClassifiedAdForm — écran D du design s35a', () => {
     ).toBeInTheDocument()
   })
 })
+
+describe('ClassifiedAdForm — mode bureau (s35b, écran F3)', () => {
+  const renderBoardForm = () =>
+    render(
+      <ClassifiedAdForm
+        categories={CATEGORIES}
+        action={action}
+        mode="board"
+        cancelHref="/bureau/annonces/a1"
+        initialValues={{
+          categoryId: CATEGORY_ID,
+          title: 'Débroussailleuse à prêter le week-end',
+          body: 'Débroussailleuse thermique.',
+          contactPhone: '06 00 00 00 02',
+          contactEmail: '',
+        }}
+      />
+    )
+
+  it('pré-remplit les cinq champs, avec les libellés du bureau', () => {
+    renderBoardForm()
+
+    expect(titleField()).toHaveValue('Débroussailleuse à prêter le week-end')
+    expect(phoneField()).toHaveValue('06 00 00 00 02')
+    expect(
+      screen.getByRole('group', {
+        name: 'Coordonnées de l’auteur dans l’annonce',
+      })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', {name: 'Accepter avec ces modifications'})
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', {name: 'Annuler'})).toHaveAttribute(
+      'href',
+      '/bureau/annonces/a1'
+    )
+    expect(
+      screen.queryByText(/Le bureau relit chaque annonce/)
+    ).not.toBeInTheDocument()
+  })
+
+  it('applique les mêmes règles : aucune coordonnée refusée, sans envoi', async () => {
+    const user = userEvent.setup()
+    renderBoardForm()
+
+    await user.clear(phoneField())
+    await user.click(
+      screen.getByRole('button', {name: 'Accepter avec ces modifications'})
+    )
+
+    expect(
+      (
+        await screen.findAllByText(
+          'Indiquez un téléphone ou une adresse email : sans l’un des deux, personne ne pourra vous répondre.'
+        )
+      ).length
+    ).toBeGreaterThan(0)
+    expect(action).not.toHaveBeenCalled()
+  })
+})

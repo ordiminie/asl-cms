@@ -355,7 +355,7 @@ describe('BureauSidebar — « Documents » (s31)', () => {
       .getAllByRole('link')
       .map((link) => link.getAttribute('href'))
     expect(links.indexOf('/bureau/documents')).toBe(
-      links.indexOf('/bureau/annonces/categories') + 1
+      links.indexOf('/bureau/annonces') + 1
     )
   })
 
@@ -477,9 +477,12 @@ describe('BureauSidebar — « Modèles de documents » (s36)', () => {
   })
 })
 
-describe('BureauSidebar — « Petites annonces » (s35a, ADR 081)', () => {
-  const renderWithActions = (allowedActions: string[]) => {
-    navigation.pathname = '/bureau/annonces/categories'
+describe('BureauSidebar — « Petites annonces » (s35a, ADR 081 ; cible s35b)', () => {
+  const renderWithActions = (
+    allowedActions: string[],
+    pathname = '/bureau/annonces'
+  ) => {
+    navigation.pathname = pathname
     render(
       <SidebarProvider>
         <BureauSidebar
@@ -494,16 +497,28 @@ describe('BureauSidebar — « Petites annonces » (s35a, ADR 081)', () => {
     renderWithActions(['question.manage', 'annonce.manage'])
 
     const entry = screen.getByRole('link', {name: 'Petites annonces'})
-    expect(entry).toHaveAttribute('href', '/bureau/annonces/categories')
+    expect(entry).toHaveAttribute('href', '/bureau/annonces')
     expect(entry).toHaveAttribute('aria-current', 'page')
     expect(entry.querySelector('svg')).toBeNull()
 
     const links = screen
       .getAllByRole('link')
       .map((link) => link.getAttribute('href'))
-    expect(links.indexOf('/bureau/annonces/categories')).toBe(
+    expect(links.indexOf('/bureau/annonces')).toBe(
       links.indexOf('/bureau/questions') + 1
     )
+  })
+
+  it.each([
+    '/bureau/annonces/categories',
+    '/bureau/annonces/a1',
+    '/bureau/annonces/a1/modifier',
+  ])('reste active sur %s', (pathname) => {
+    renderWithActions(['annonce.manage'], pathname)
+
+    expect(
+      screen.getByRole('link', {name: 'Petites annonces'})
+    ).toHaveAttribute('aria-current', 'page')
   })
 
   it('n’a aucune entrée, ni grisée ni vide, sans annonce.manage (module inactif)', () => {

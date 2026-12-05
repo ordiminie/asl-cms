@@ -2,6 +2,7 @@ import {z} from 'zod'
 
 import {
   CLASSIFIED_AD_BODY_MAX_LENGTH,
+  CLASSIFIED_AD_REJECTION_REASON_MAX_LENGTH,
   CLASSIFIED_AD_TITLE_MAX_LENGTH,
 } from '../types/domain/classified-ad-types'
 import {
@@ -65,4 +66,34 @@ export const resubmitMyClassifiedAdServiceSchema = z
 export const deleteMyClassifiedAdServiceSchema = z.object({
   organizationId: classifiedAdOrganizationIdSchema,
   adId: classifiedAdIdSchema,
+})
+
+/** Une annonce désignée par le bureau (s35b) : examen, décision, suppression. */
+export const boardClassifiedAdServiceSchema = z.object({
+  organizationId: classifiedAdOrganizationIdSchema,
+  adId: classifiedAdIdSchema,
+})
+
+export const boardClassifiedAdsPageServiceSchema = z.object({
+  organizationId: classifiedAdOrganizationIdSchema,
+  page: z.number().int().min(1),
+})
+
+/**
+ * « Modifier puis accepter » (s35b) : les mêmes champs et les mêmes règles
+ * que la saisie du membre.
+ */
+export const editAndAcceptClassifiedAdServiceSchema = z
+  .object({...classifiedAdFieldsShape, adId: classifiedAdIdSchema})
+  .refine(hasAtLeastOneContact, atLeastOneContact)
+
+/** Rejeter (s35b) : le motif est obligatoire, 500 caractères au plus. */
+export const rejectClassifiedAdServiceSchema = z.object({
+  organizationId: classifiedAdOrganizationIdSchema,
+  adId: classifiedAdIdSchema,
+  reason: z
+    .string()
+    .trim()
+    .min(1)
+    .max(CLASSIFIED_AD_REJECTION_REASON_MAX_LENGTH),
 })

@@ -440,6 +440,11 @@ Entités ajoutées par ASL-CMS, par domaine :
   fiche de l'auteur résolue par la session (ADR 049), au moins une coordonnée (téléphone ou email),
   aucune expiration, suppression physique. Lire et soumettre suivent la possession d'une fiche
   accessible, sans action du registre ; la page des annonces ne montre jamais l'identité de l'auteur.
+- **Modération des petites annonces (s35b)** — file, examen et décisions du bureau sous
+  `annonce.manage` (garde `AuthorizationError` dans le service, refus s59 à l'écran). Toute décision
+  s'écrit `UPDATE … WHERE status = 'pending'` : une annonce déjà traitée ou supprimée rend
+  `already_decided`, rien n'est écrit. Accepter ne remet pas à zéro le dernier rejet (historique lu
+  dans la ligne) ; aucun décideur stocké, aucun email, aucune expiration.
 
 ### Classement RLS des 62 tables du schéma
 

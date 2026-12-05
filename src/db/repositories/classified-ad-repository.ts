@@ -1,4 +1,4 @@
-import {and, count, desc, eq, getTableColumns, inArray} from 'drizzle-orm'
+import {and, asc, count, desc, eq, getTableColumns, inArray} from 'drizzle-orm'
 
 import {associationCategory} from '@/db/models/association-category-model'
 import {classifiedAd, ClassifiedAdModel} from '@/db/models/classified-ad-model'
@@ -42,6 +42,23 @@ const categoryColumns = {
   categoryDeletedAt: associationCategory.deletedAt,
 }
 
+/**
+ * Une décision du bureau sur une annonce en attente (s35b, D17). Aucune
+ * identité du décideur : la ligne n'en porte pas (D6).
+ */
+export type DecideClassifiedAdDaoInput =
+  | {id: string; kind: 'accept'}
+  | ({id: string; kind: 'accept_edited'} & Pick<
+      ClassifiedAdModel,
+      'categoryId' | 'title' | 'body' | 'contactPhone' | 'contactEmail'
+    >)
+  | {id: string; kind: 'reject'; reason: string}
+
+export type ClassifiedAdPageRows = {
+  rows: ClassifiedAdWithMemberRow[]
+  total: number
+}
+
 const selectAdWithCategory = () =>
   getDb()
     .select({...getTableColumns(classifiedAd), ...categoryColumns})
@@ -82,10 +99,8 @@ export const listClassifiedAdsOfProfilesDao = async (
     .orderBy(desc(classifiedAd.submittedAt), desc(classifiedAd.id))
 }
 
-export const getClassifiedAdByIdDao = async (
-  id: string
-): Promise<ClassifiedAdWithMemberRow | undefined> => {
-  const [row] = await getDb()
+const selectAdWithCategoryAndMember = () =>
+  getDb()
     .select({
       ...getTableColumns(classifiedAd),
       ...categoryColumns,
@@ -97,7 +112,13 @@ export const getClassifiedAdByIdDao = async (
       eq(classifiedAd.categoryId, associationCategory.id)
     )
     .innerJoin(memberProfile, eq(classifiedAd.memberId, memberProfile.id))
-    .where(eq(classifiedAd.id, id))
+
+export const getClassifiedAdByIdDao = async (
+  id: string
+): Promise<ClassifiedAdWithMemberRow | undefined> => {
+  const [row] = await selectAdWithCategoryAndMember().where(
+    eq(classifiedAd.id, id)
+  )
   return row
 }
 
@@ -151,4 +172,88 @@ export const deleteClassifiedAdDao = async (id: string): Promise<boolean> => {
     .where(eq(classifiedAd.id, id))
     .returning({id: classifiedAd.id})
   return rows.length > 0
+}
+
+/**
+ * La file « À modérer » du bureau (s35b) : les annonces en attente du tenant,
+ * la plus ancienne d'abord, avec le nom de la fiche de leur auteur.
+ */
+export const listPendingClassifiedAdsDao = async (
+  organizationId: string
+): Promise<ClassifiedAdWithMemberRow[]> =>
+  selectAdWithCategoryAndMember()
+    .where(
+      and(
+        eq(classifiedAd.organizationId, organizationId),
+        eq(classifiedAd.status, 'pending')
+      )
+    )
+    .orderBy(asc(classifiedAd.submittedAt), asc(classifiedAd.id))
+
+/**
+ * Une page des annonces publiées, vue par le bureau (s35b) : la plus récente
+ * d'abord, avec le nom de la fiche, et leur total.
+ */
+export const getPublishedClassifiedAdsPageDao = async (
+  organizationId: string,
+  page: number,
+  pageSize: number
+): Promise<ClassifiedAdPageRows> => {
+  const where = and(
+    eq(classifiedAd.organizationId, organizationId),
+    eq(classifiedAd.status, 'published')
+  )
+  const [rows, [{total}]] = await Promise.all([
+    selectAdWithCategoryAndMember()
+      .where(where)
+      .orderBy(desc(classifiedAd.publishedAt), desc(classifiedAd.id))
+      .limit(pageSize)
+      .offset((page - 1) * pageSize),
+    getDb().select({total: count()}).from(classifiedAd).where(where),
+  ])
+  return {rows, total}
+}
+
+const decisionValuesOf = (input: DecideClassifiedAdDaoInput, now: Date) => {
+  switch (input.kind) {
+    case 'accept':
+      return {status: 'published' as const, publishedAt: now}
+    case 'accept_edited':
+      return {
+        status: 'published' as const,
+        publishedAt: now,
+        editedByBoard: true,
+        categoryId: input.categoryId,
+        title: input.title,
+        body: input.body,
+        contactPhone: input.contactPhone,
+        contactEmail: input.contactEmail,
+      }
+    case 'reject':
+      return {
+        status: 'rejected' as const,
+        rejectionReason: input.reason,
+        rejectedAt: now,
+      }
+  }
+}
+
+/**
+ * Décision du bureau (s35b, D17) : seule une annonce **en attente** est
+ * décidée, la condition est portée par l'écriture. Rien ne sort si elle a été
+ * décidée ou supprimée entre-temps. Accepter ne remet pas à zéro le dernier
+ * rejet : l'historique reste lisible.
+ */
+export const decideClassifiedAdDao = async (
+  input: DecideClassifiedAdDaoInput
+): Promise<ClassifiedAdModel | undefined> => {
+  const now = new Date()
+  const [row] = await getDb()
+    .update(classifiedAd)
+    .set({...decisionValuesOf(input, now), updatedAt: now})
+    .where(
+      and(eq(classifiedAd.id, input.id), eq(classifiedAd.status, 'pending'))
+    )
+    .returning()
+  return row
 }

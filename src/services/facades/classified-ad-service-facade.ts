@@ -14,3 +14,19 @@ export const resubmitMyClassifiedAdService =
   classifiedAdServiceInterceptor.resubmitMyClassifiedAdService
 export const submitMyClassifiedAdService =
   classifiedAdServiceInterceptor.submitMyClassifiedAdService
+export const acceptClassifiedAdService =
+  classifiedAdServiceInterceptor.acceptClassifiedAdService
+export const deleteClassifiedAdService =
+  classifiedAdServiceInterceptor.deleteClassifiedAdService
+export const editAndAcceptClassifiedAdService =
+  classifiedAdServiceInterceptor.editAndAcceptClassifiedAdService
+export const getClassifiedAdForReviewService =
+  classifiedAdServiceInterceptor.getClassifiedAdForReviewService
+export const getPublishedClassifiedAdsPageService =
+  classifiedAdServiceInterceptor.getPublishedClassifiedAdsPageService
+export const listClassifiedAdCategoriesForBoardService =
+  classifiedAdServiceInterceptor.listClassifiedAdCategoriesForBoardService
+export const listPendingClassifiedAdsService =
+  classifiedAdServiceInterceptor.listPendingClassifiedAdsService
+export const rejectClassifiedAdService =
+  classifiedAdServiceInterceptor.rejectClassifiedAdService

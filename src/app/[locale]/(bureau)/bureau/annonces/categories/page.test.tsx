@@ -86,8 +86,8 @@ describe('/bureau/annonces/categories — écran G (critère 2)', () => {
     expect(screen.getAllByText('2 annonces').length).toBeGreaterThan(0)
     const breadcrumb = screen.getByRole('navigation', {name: 'Fil d’Ariane'})
     expect(
-      within(breadcrumb).getByRole('link', {name: 'Back-office'})
-    ).toHaveAttribute('href', '/bureau')
+      within(breadcrumb).getByRole('link', {name: 'Petites annonces'})
+    ).toHaveAttribute('href', '/bureau/annonces')
   })
 
   it('refuse un compte sans annonce.manage, sans lire les catégories', async () => {

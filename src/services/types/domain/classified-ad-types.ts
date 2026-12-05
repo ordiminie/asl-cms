@@ -101,3 +101,65 @@ export type ClassifiedAdTransition =
   | {kind: 'accept_edited'}
   | {kind: 'reject'; reason: string}
   | {kind: 'resubmit'}
+
+/** « Publiées » du bureau : 25 par page (s35b, choix 2 ; §2.1). */
+export const CLASSIFIED_ADS_BUREAU_PAGE_SIZE = 25
+
+export const countClassifiedAdPages = (
+  total: number,
+  pageSize: number
+): number => Math.max(1, Math.ceil(total / pageSize))
+
+/**
+ * Une annonce vue par le bureau (s35b) : le nom de la fiche de son auteur
+ * (choix 1) et l'historique de son dernier rejet. **Aucun décideur** : la
+ * ligne n'en porte pas (D6).
+ */
+export type BoardClassifiedAdDTO = {
+  id: string
+  memberId: string
+  memberName: string
+  categoryId: string
+  categoryName: string
+  categoryDeleted: boolean
+  title: string
+  body: string
+  contactPhone: string | null
+  contactEmail: string | null
+  status: ClassifiedAdStatus
+  rejectionReason: string | null
+  rejectedAt: Date | null
+  /** Renvoyée après correction par son auteur. */
+  resubmittedAt: Date | null
+  editedByBoard: boolean
+  submittedAt: Date
+  publishedAt: Date | null
+}
+
+/** Une page des annonces publiées, vue par le bureau. */
+export type BoardClassifiedAdsPageDTO = {
+  items: BoardClassifiedAdDTO[]
+  page: number
+  pageSize: number
+  total: number
+  totalPages: number
+}
+
+/**
+ * Résultat d'une décision du bureau (s35b, choix 6) : `already_decided` quand
+ * l'annonce n'était plus en attente ou n'existe plus — un autre membre du
+ * bureau l'a traitée, ou son auteur l'a supprimée. Rien n'a été écrit.
+ */
+export type ClassifiedAdDecisionResult =
+  {status: 'decided'} | {status: 'already_decided'}
+
+/** « Modifier puis accepter » : les champs du membre, désignés par le bureau. */
+export type EditAndAcceptClassifiedAdInput = SubmitMyClassifiedAdInput & {
+  adId: string
+}
+
+export type RejectClassifiedAdInput = {
+  organizationId: string
+  adId: string
+  reason: string
+}
