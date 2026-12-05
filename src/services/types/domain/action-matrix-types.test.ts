@@ -116,3 +116,12 @@ describe('association.permissions.manage — regler la matrice (s37a)', () => {
     ).toEqual([ActionIdConst.MEMBER_PROFILE_MANAGE])
   })
 })
+
+describe('annonce.manage — rattachée au module annonces (s35a, ADR 081)', () => {
+  it('relève du groupe des membres et du module annonces', () => {
+    expect(ACTION_MATRIX[ActionIdConst.CLASSIFIED_AD_MANAGE]).toEqual({
+      group: 'members',
+      module: 'annonces',
+    })
+  })
+})

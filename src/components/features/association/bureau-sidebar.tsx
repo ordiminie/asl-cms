@@ -101,6 +101,12 @@ const NAV_GROUPS: {labelKey: string; items: NavItem[]}[] = [
         actionId: ActionIdConst.QUESTION_MANAGE,
       },
       {
+        href: '/bureau/annonces/categories',
+        labelKey: 'classifiedAds',
+        matchesSubroutes: true,
+        actionId: ActionIdConst.CLASSIFIED_AD_MANAGE,
+      },
+      {
         href: '/bureau/documents',
         labelKey: 'sharedDocuments',
         matchesSubroutes: true,
@@ -196,6 +202,7 @@ const visibleNavGroups = (allowedActions: readonly string[] | undefined) =>
  * d'eau (s09), Navigation,
  * Messages recus (s08) et
  * « L'association » › Proprietaires (s12), Questions des membres (s23),
+ * Petites annonces (s35a, retiree avec son module, ADR 081),
  * Documents (s31), Groupes (s27), Campagnes (s25), Relances (s29),
  * Invitations (s42b), Envois (s52), Identite, Reglages, Droits par role
  * (s37b) ; l'item actif

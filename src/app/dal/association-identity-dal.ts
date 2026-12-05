@@ -36,9 +36,10 @@ export const canAccessCurrentBureauDal = cache(async (): Promise<boolean> => {
  * l'association du domaine appele (s37a, decision 12) : la barre laterale du
  * bureau n'affiche que les entrees permises. Rangee ici, avec l'acces au
  * back-office qu'elle accompagne. Donnee par utilisateur : React `cache()`
- * seul, jamais `'use cache'` ; lue par requete sur `getAuthUser`.
+ * seul, jamais `'use cache'` ; lue par requete sur `getAuthUser`. Les
+ * actions d'un module inactif en sont retirees (ADR 081).
  */
 export const getCurrentBureauRightsDal = cache(async (): Promise<string[]> => {
   const tenant = await requireCurrentTenantDal()
-  return listAllowedActionsService(tenant.id)
+  return listAllowedActionsService(tenant.id, tenant.enabledModules)
 })

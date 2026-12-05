@@ -24,6 +24,9 @@ vi.mock('@/db/repositories/shared-document-repository', () => ({
 vi.mock('@/db/repositories/member-document-repository', () => ({
   countMemberDocumentsByCategoryDao: vi.fn(),
 }))
+vi.mock('@/db/repositories/classified-ad-repository', () => ({
+  countClassifiedAdsByCategoryDao: vi.fn(),
+}))
 vi.mock('@/db/repositories/association-category-repository', () => ({
   createCategoryWithinLimitTxnDao: vi.fn(),
   getCategoryByIdDao: vi.fn(),
@@ -39,6 +42,7 @@ import {
   softDeleteCategoryDao,
   updateCategoryTxnDao,
 } from '@/db/repositories/association-category-repository'
+import {countClassifiedAdsByCategoryDao} from '@/db/repositories/classified-ad-repository'
 import {countIncidentReportsByCategoryDao} from '@/db/repositories/incident-report-repository'
 import {countMemberDocumentsByCategoryDao} from '@/db/repositories/member-document-repository'
 import {countMemberQuestionsByCategoryDao} from '@/db/repositories/member-question-repository'
@@ -671,5 +675,109 @@ describe('[s32] domaine member_document — catégories des documents nominatifs
     ).rejects.toThrow(AuthorizationError)
     allDaos().forEach((dao) => expect(dao).not.toHaveBeenCalled())
     expect(countMemberDocumentsByCategoryDao).not.toHaveBeenCalled()
+  })
+})
+
+describe('[s35a] domaine classified_ad — catégories des petites annonces', () => {
+  const CLASSIFIED_AD = CategoryDomainConst.CLASSIFIED_AD
+
+  it('déclare le domaine classified_ad parmi les domaines', () => {
+    expect(CLASSIFIED_AD).toBe('classified_ad')
+  })
+
+  it.each([
+    ['[ORGANIZATION OWNER]', UserOrganizationRoleConst.OWNER],
+    ['[ORGANIZATION ADMIN]', UserOrganizationRoleConst.ADMIN],
+  ])(
+    '%s lists the classified ad categories with their ad counts',
+    async (_label, role) => {
+      setupAuthUserMocked(withRole(role))
+      vi.mocked(listActiveCategoriesDao).mockResolvedValue([
+        categoryRow({domain: CLASSIFIED_AD, name: 'Services'}),
+      ])
+      let countedUnder: string | undefined
+      vi.mocked(countClassifiedAdsByCategoryDao).mockImplementation(
+        async () => {
+          countedUnder = scope.current
+          return {[CATEGORY_ID]: 4}
+        }
+      )
+
+      const list = await listAssociationCategoriesService(ORG_ID, CLASSIFIED_AD)
+
+      expect(listActiveCategoriesDao).toHaveBeenCalledWith(
+        ORG_ID,
+        CLASSIFIED_AD
+      )
+      expect(list.items).toEqual([
+        expect.objectContaining({domain: CLASSIFIED_AD, usageCount: 4}),
+      ])
+      expect(countClassifiedAdsByCategoryDao).toHaveBeenCalledWith(ORG_ID)
+      expect(countMemberQuestionsByCategoryDao).not.toHaveBeenCalled()
+      expect(countIncidentReportsByCategoryDao).not.toHaveBeenCalled()
+      expect(countedUnder).toBe(ORG_ID)
+    }
+  )
+
+  it('[ORGANIZATION MEMBER] should NOT manage the classified ad categories (annonce.manage)', async () => {
+    setupAuthUserMocked(withRole(UserOrganizationRoleConst.MEMBER))
+
+    await expect(
+      listAssociationCategoriesService(ORG_ID, CLASSIFIED_AD)
+    ).rejects.toThrow(AuthorizationError)
+    await expect(
+      createAssociationCategoryService({
+        organizationId: ORG_ID,
+        domain: CLASSIFIED_AD,
+        name: 'Services',
+      })
+    ).rejects.toThrow(AuthorizationError)
+    allDaos().forEach((dao) => expect(dao).not.toHaveBeenCalled())
+    expect(countClassifiedAdsByCategoryDao).not.toHaveBeenCalled()
+  })
+
+  it('should refuse the 11th classified ad category (critère 2)', async () => {
+    setupAuthUserMocked(withRole(UserOrganizationRoleConst.ADMIN))
+    vi.mocked(createCategoryWithinLimitTxnDao).mockResolvedValue({
+      status: 'limit_reached',
+    })
+
+    await expect(
+      createAssociationCategoryService({
+        organizationId: ORG_ID,
+        domain: CLASSIFIED_AD,
+        name: 'Onzième',
+      })
+    ).rejects.toThrow(CategoryLimitReachedError)
+    expect(createCategoryWithinLimitTxnDao).toHaveBeenCalledWith(
+      expect.objectContaining({domain: CLASSIFIED_AD}),
+      MAX_CATEGORIES_PER_DOMAIN
+    )
+  })
+
+  it('should write and delete within the classified_ad domain only', async () => {
+    setupAuthUserMocked(withRole(UserOrganizationRoleConst.OWNER))
+
+    await updateAssociationCategoryService({
+      organizationId: ORG_ID,
+      domain: CLASSIFIED_AD,
+      categoryId: CATEGORY_ID,
+      name: 'Services',
+    })
+    await deleteAssociationCategoryService({
+      organizationId: ORG_ID,
+      domain: CLASSIFIED_AD,
+      categoryId: CATEGORY_ID,
+    })
+
+    expect(updateCategoryTxnDao).toHaveBeenCalledWith(
+      CATEGORY_ID,
+      CLASSIFIED_AD,
+      expect.anything()
+    )
+    expect(softDeleteCategoryDao).toHaveBeenCalledWith(
+      CATEGORY_ID,
+      CLASSIFIED_AD
+    )
   })
 })

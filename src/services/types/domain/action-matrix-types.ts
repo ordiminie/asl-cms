@@ -80,6 +80,7 @@ export const ACTION_MATRIX: Readonly<Record<ActionId, ActionMatrixEntry>> = {
   },
   [ActionIdConst.WATER_READING_IMPORT]: {group: 'members'},
   [ActionIdConst.QUESTION_MANAGE]: {group: 'members'},
+  [ActionIdConst.CLASSIFIED_AD_MANAGE]: {group: 'members', module: 'annonces'},
   [ActionIdConst.SHARED_DOCUMENT_MANAGE]: {group: 'documents'},
   [ActionIdConst.MEMBER_DOCUMENT_MANAGE]: {
     group: 'documents',

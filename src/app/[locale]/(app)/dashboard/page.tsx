@@ -1,5 +1,6 @@
 import {Suspense} from 'react'
 
+import {getMyClassifiedAdsSummaryDal} from '@/app/dal/classified-ad-dal'
 import {getMyMemberDocumentsDal} from '@/app/dal/member-document-dal'
 import {
   getMyContactDal,
@@ -62,7 +63,8 @@ type DashboardPageProps = WithAuthProps & {
  * `?signalement=envoye` le dit dans la carte (A5). Apres une question au
  * bureau (s23), `?question=envoyee` le dit dans sa carte (A2). « Documents
  * de l'association » (s31) se lit a part, dans les trois etats de l'espace ;
- * « Mes documents » (s32) aussi, sauf pour un compte sans fiche.
+ * « Mes documents » (s32) aussi, sauf pour un compte sans fiche. « Petites
+ * annonces » (s35a) n'existe que si le module est actif (ADR 081).
  */
 async function Page({user, searchParams}: DashboardPageProps) {
   const landsPromise = getMyLandsDal()
@@ -73,6 +75,7 @@ async function Page({user, searchParams}: DashboardPageProps) {
   const waterConsumptionPromise = getMyWaterConsumptionDal()
   const sharedDocumentsPromise = getMySharedDocumentsDal()
   const memberDocumentsPromise = getMyMemberDocumentsDal()
+  const classifiedAdsPromise = getMyClassifiedAdsSummaryDal()
   const {role, signalement, question} = await searchParams
 
   return (
@@ -93,6 +96,7 @@ async function Page({user, searchParams}: DashboardPageProps) {
           waterConsumptionPromise={waterConsumptionPromise}
           sharedDocumentsPromise={sharedDocumentsPromise}
           memberDocumentsPromise={memberDocumentsPromise}
+          classifiedAdsPromise={classifiedAdsPromise}
         />
       </Suspense>
     </div>

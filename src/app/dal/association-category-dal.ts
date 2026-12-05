@@ -47,3 +47,17 @@ export const getQuestionCategoriesForBureauDal = cache(
       CategoryDomainConst.QUESTION
     )
 )
+
+/**
+ * Les catégories des petites annonces vues par le bureau, avec le nombre
+ * d'annonces que chacune porte (s35a). Donnée d'administration : aucun
+ * `'use cache'`. Le service vérifie `annonce.manage` et ouvre le scope du
+ * tenant.
+ */
+export const getClassifiedAdCategoriesForBureauDal = cache(
+  async (organizationId: string): Promise<AssociationCategoryListDTO> =>
+    listAssociationCategoriesService(
+      organizationId,
+      CategoryDomainConst.CLASSIFIED_AD
+    )
+)
