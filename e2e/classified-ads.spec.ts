@@ -514,7 +514,7 @@ test.describe('Petites annonces entre membres (s35a)', () => {
         moreau.getByRole('heading', {level: 1, name: 'Corriger votre annonce'})
       ).toBeVisible({timeout: 60_000})
       await moreau.waitForLoadState('networkidle')
-      await expect(moreau.getByText(reason)).toBeVisible()
+      await expect(moreau.getByText(reason, {exact: true})).toBeVisible()
       await moreau.getByRole('textbox', {name: 'Titre'}).fill(corrected)
       await moreau
         .getByRole('button', {name: 'Renvoyer l’annonce au bureau'})
