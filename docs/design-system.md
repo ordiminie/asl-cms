@@ -1100,6 +1100,40 @@ par le plan de s50 (ADR 078). Aucun ne crée de token ni de composant : ils comp
 - **Plafond du libellé : 40 caractères** (manque 4), mesuré après `trim()`, compteur du §3.9 ; adresse
   plafonnée à 2 048 caractères, sans compteur.
 
+### 3.21 Formes retenues par s35b — la modération des petites annonces
+
+Dernier des six manques du design `docs/designs/s35a-annonces-socle-membre.md` (manque 4), versé ici
+par le plan de s35b (§3.18 est pris par s31). Aucun ne crée de token ni de composant : ils composent
+l'existant.
+
+- **File de modération** (écran E) — deux `card` : « À modérer (n) », la plus ancienne d'abord, et
+  « Publiées (n) », la plus récente d'abord, 25 par page, « Précédent / Suivant » écrits. Colonnes
+  **Reçue le** / **Publiée le** (`data`) · Catégorie · Titre (+ `meta` « Renvoyée après correction »)
+  · Auteur (nom de la fiche) · **une seule action** `outline` : « Examiner » dans la file,
+  « Supprimer » (`alert-dialog` qui nomme l'auteur) dans les publiées. Cartes empilées sous 640 px
+  (§3.5). File vide : une phrase, pas d'action ; aucune catégorie : la phrase le dit et propose
+  « Créer les catégories ». Une annonce rejetée n'attend rien du bureau : elle n'est dans aucune carte.
+- **Examen** (écran F1) — `breadcrumb`, `h1` « Examiner l'annonce », liste de définitions Auteur (lien
+  vers la fiche) · Catégorie · Reçue le (`jj/mm/aaaa hh:mm`) · Historique (§3.10) quand l'annonce a été
+  renvoyée : « Rejetée le … : « motif », puis renvoyée après correction », **sans le nom du décideur**,
+  qui n'est pas stocké. Puis une `card` « Ce que les membres liront » qui rend l'annonce **avec le
+  composant de la page des membres** (§3.10, liste publique), sans identité. Trois décisions : un seul
+  `default` « Accepter telle quelle », `outline` « Modifier puis accepter » et « Rejeter » ; empilées
+  56 px sous 640 px, le principal en premier. « Supprimer l'annonce » sous un filet, comme la
+  correction de l'auteur.
+- **Rejet** (F2) — `dialog` à un champ, « Motif du rejet » (`textarea` + compteur sur 500), aide
+  écrite ; motif vide : résumé ancré en tête et message sous le champ, `dialog` ouvert. Bouton
+  `default` « Rejeter l'annonce », **pas `destructive`** : rien n'est perdu. Ancré en bas sous 640 px
+  (§3.11).
+- **Modifier puis accepter** (F3) — une page, pas un `dialog` (cinq champs) : le formulaire du membre
+  pré-rempli, mêmes règles et mêmes erreurs, légende « Coordonnées de l'auteur dans l'annonce » ;
+  `alert` neutre `Info` fond `muted` qui dit ce que l'auteur verra ; un seul `default` « Accepter avec
+  ces modifications », `outline` « Annuler » vers l'examen.
+- **Retour sur la file** (E3) — après une décision, `alert` neutre `CircleCheck` ancrée sous le titre
+  (« Annonce acceptée : « … ». Elle est visible … dans « … ». » / « Annonce rejetée : … »), pas de
+  toast ; une annonce déjà traitée ou supprimée entre-temps : `alert` `destructive` « Cette annonce
+  n'est plus à modérer … Rien n'a été modifié. ».
+
 ---
 
 ## 4 · Le contenu — rendu public des cinq blocs

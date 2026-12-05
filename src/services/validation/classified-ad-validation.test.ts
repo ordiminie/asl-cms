@@ -2,12 +2,15 @@ import {describe, expect, it} from 'vitest'
 
 import {
   CLASSIFIED_AD_BODY_MAX_LENGTH,
+  CLASSIFIED_AD_REJECTION_REASON_MAX_LENGTH,
   CLASSIFIED_AD_TITLE_MAX_LENGTH,
 } from '../types/domain/classified-ad-types'
 import {MEMBER_PROFILE_PHONE_MAX_LENGTH} from '../types/domain/member-profile-types'
 import {
   CLASSIFIED_AD_CONTACT_PATH,
   deleteMyClassifiedAdServiceSchema,
+  editAndAcceptClassifiedAdServiceSchema,
+  rejectClassifiedAdServiceSchema,
   resubmitMyClassifiedAdServiceSchema,
   submitMyClassifiedAdServiceSchema,
 } from './classified-ad-validation'
@@ -138,6 +141,81 @@ describe('deleteMyClassifiedAdServiceSchema', () => {
         organizationId: ORG_ID,
         adId: '../x',
       }).success
+    ).toBe(false)
+  })
+})
+
+describe('rejectClassifiedAdServiceSchema (s35b, motif obligatoire)', () => {
+  const reject = (reason: unknown) =>
+    rejectClassifiedAdServiceSchema.safeParse({
+      organizationId: ORG_ID,
+      adId: AD_ID,
+      reason,
+    })
+
+  it('accepte un motif, sans les espaces autour', () => {
+    const result = reject('  Merci de préciser le lieu.  ')
+
+    expect(result.success).toBe(true)
+    expect(result.data?.reason).toBe('Merci de préciser le lieu.')
+  })
+
+  it.each(['', '   ', undefined])('refuse un motif vide (%j)', (reason) => {
+    expect(reject(reason).success).toBe(false)
+  })
+
+  it('plafonne le motif à 500 caractères (choix 3)', () => {
+    expect(
+      reject('a'.repeat(CLASSIFIED_AD_REJECTION_REASON_MAX_LENGTH)).success
+    ).toBe(true)
+    expect(
+      reject('a'.repeat(CLASSIFIED_AD_REJECTION_REASON_MAX_LENGTH + 1)).success
+    ).toBe(false)
+  })
+
+  it('refuse un identifiant d annonce invalide', () => {
+    expect(
+      rejectClassifiedAdServiceSchema.safeParse({
+        organizationId: ORG_ID,
+        adId: '../x',
+        reason: 'Motif',
+      }).success
+    ).toBe(false)
+  })
+})
+
+describe('editAndAcceptClassifiedAdServiceSchema (s35b, mêmes règles que le membre)', () => {
+  const edit = (input: Record<string, unknown>) =>
+    editAndAcceptClassifiedAdServiceSchema.safeParse({
+      organizationId: ORG_ID,
+      adId: AD_ID,
+      categoryId: CATEGORY_ID,
+      title: 'Titre du bureau',
+      body: 'Texte du bureau',
+      contactPhone: '',
+      contactEmail: 'lucie@example.org',
+      ...input,
+    })
+
+  it('accepte une annonce valide, coordonnée vide rendue absente', () => {
+    const result = edit({})
+
+    expect(result.success).toBe(true)
+    expect(result.data?.contactPhone).toBeNull()
+  })
+
+  it('refuse une annonce sans coordonnée, sur le groupe', () => {
+    const result = edit({contactEmail: ' '})
+
+    expect(result.success).toBe(false)
+    expect(result.error?.issues.map((issue) => issue.path.join('.'))).toContain(
+      CLASSIFIED_AD_CONTACT_PATH
+    )
+  })
+
+  it('refuse un titre trop long', () => {
+    expect(
+      edit({title: 'a'.repeat(CLASSIFIED_AD_TITLE_MAX_LENGTH + 1)}).success
     ).toBe(false)
   })
 })

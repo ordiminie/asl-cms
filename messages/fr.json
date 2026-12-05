@@ -3633,7 +3633,7 @@
     },
     "breadcrumb": {
       "label": "Fil d’Ariane",
-      "parent": "Back-office",
+      "parent": "Petites annonces",
       "categories": "Catégories des annonces"
     },
     "title": "Catégories des annonces",
@@ -3687,6 +3687,104 @@
     "errors": {
       "forbidden": "Seul le bureau de l’association peut gérer les catégories des annonces.",
       "failed": "Le changement n’a pas été enregistré. Rien n’est perdu : réessayez."
+    }
+  },
+  "BureauClassifiedAdsPage": {
+    "metadata": {
+      "title": "Petites annonces"
+    },
+    "title": "Petites annonces",
+    "intro": "Les annonces des membres n’apparaissent sur leur page qu’après votre accord.",
+    "manageCategories": "Gérer les catégories",
+    "columns": {
+      "receivedAt": "Reçue le",
+      "publishedAt": "Publiée le",
+      "category": "Catégorie",
+      "title": "Titre",
+      "author": "Auteur",
+      "action": "Action"
+    },
+    "categoryDeleted": "— catégorie supprimée",
+    "pending": {
+      "title": "À modérer ({count, number})",
+      "empty": "Aucune annonce à modérer. Les nouvelles annonces des membres arrivent ici.",
+      "emptyNoCategories": "Aucune catégorie d’annonces : les membres ne peuvent pas encore publier.",
+      "emptyAction": "Créer les catégories",
+      "resubmitted": "Renvoyée après correction",
+      "review": "Examiner",
+      "reviewLabel": "l’annonce « {title} »"
+    },
+    "published": {
+      "title": "Publiées ({count, number})",
+      "empty": "Aucune annonce publiée pour l’instant."
+    },
+    "pagination": {
+      "label": "Pages des annonces publiées",
+      "previous": "Précédent",
+      "next": "Suivant",
+      "position": "Page {page, number} sur {total, number}"
+    },
+    "decision": {
+      "accepted": "Annonce acceptée : « {title} ». Elle est visible sur la page des annonces des membres, dans « {category} ».",
+      "rejected": "Annonce rejetée : « {title} ». Son auteur lit votre motif dans son espace et peut la corriger.",
+      "alreadyDecided": "Cette annonce n’est plus à modérer. Un autre membre du bureau l’a déjà traitée, ou son auteur l’a supprimée. Rien n’a été modifié."
+    },
+    "delete": {
+      "delete": "Supprimer",
+      "deleteLabel": "l’annonce « {title} »",
+      "deleteDialog": {
+        "title": "Supprimer « {title} » ?",
+        "description": "L’annonce de {name} disparaît tout de suite de la page des annonces et de son espace. Elle ne pourra pas être récupérée.",
+        "cancel": "Annuler",
+        "confirm": "Supprimer l’annonce",
+        "pending": "Suppression…"
+      }
+    },
+    "review": {
+      "metadataTitle": "Examiner l’annonce",
+      "breadcrumb": {
+        "label": "Fil d’Ariane",
+        "list": "Petites annonces",
+        "review": "Examiner une annonce",
+        "edit": "Modifier"
+      },
+      "title": "Examiner l’annonce",
+      "labels": {
+        "author": "Auteur",
+        "category": "Catégorie",
+        "receivedAt": "Reçue le",
+        "history": "Historique"
+      },
+      "receivedAt": "{shortDate} {hour}:{minute}",
+      "history": "Rejetée le {date} : « {reason} », puis renvoyée après correction.",
+      "preview": "Ce que les membres liront",
+      "accept": "Accepter telle quelle",
+      "accepting": "Acceptation en cours…",
+      "edit": "Modifier puis accepter",
+      "reject": "Rejeter",
+      "delete": "Supprimer l’annonce"
+    },
+    "rejectDialog": {
+      "title": "Rejeter « {title} »",
+      "summary": "Un point à corriger.",
+      "label": "Motif du rejet",
+      "help": "L’auteur le lira dans son espace. Il pourra corriger son annonce et vous la renvoyer.",
+      "required": "Écrivez le motif : l’auteur en a besoin pour corriger son annonce.",
+      "max": "Le motif dépasse {max, number} caractères : raccourcissez-le.",
+      "counter": "{count, number} / {max, number}",
+      "cancel": "Annuler",
+      "confirm": "Rejeter l’annonce",
+      "pending": "Rejet en cours…"
+    },
+    "edit": {
+      "metadataTitle": "Modifier puis accepter",
+      "title": "Modifier puis accepter",
+      "info": "L’annonce sera publiée avec vos modifications. Son auteur la verra telle que vous la publiez, avec la mention « Publiée après modification par le bureau »."
+    },
+    "errors": {
+      "forbidden": "Seul le bureau de l’association peut modérer les petites annonces.",
+      "failed": "La décision n’a pas été enregistrée. Rien n’a changé : réessayez dans un instant.",
+      "deleteFailed": "L’annonce n’a pas été supprimée. Rien n’a changé : réessayez dans un instant."
     }
   },
   "BureauDocumentCategoriesPage": {
@@ -4582,6 +4680,14 @@
     "noCategories": {
       "text": "Le bureau n’a ouvert aucune catégorie d’annonces pour l’instant : vous ne pouvez pas encore publier. Revenez un peu plus tard.",
       "action": "Revenir aux annonces"
+    },
+    "board": {
+      "idle": "Accepter avec ces modifications",
+      "pending": "Acceptation en cours…",
+      "contact": {
+        "legend": "Coordonnées de l’auteur dans l’annonce",
+        "help": "Au moins l’une des deux."
+      }
     }
   },
   "ClassifiedAdStartingCategories": {

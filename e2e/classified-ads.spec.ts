@@ -9,16 +9,17 @@ import dotenv from 'dotenv'
 import {Client} from 'pg'
 
 /**
- * Petites annonces entre membres — s35a, critères 1 à 4 et isolation entre
- * associations (ADR 081).
+ * Petites annonces entre membres — s35a (critères 1 à 4) et s35b (modération
+ * par le bureau, critères 1 à 3), isolation entre associations (ADR 081).
  *
  * Ce que seuls un navigateur, deux domaines et une vraie base prouvent : une
  * annonce soumise depuis l'espace membre reste invisible des autres membres
- * tant qu'elle est en attente ; publiée (simulée en SQL sous le scope du
- * tenant, la modération arrive avec s35b), elle apparaît dans sa catégorie
- * avec les seules coordonnées saisies ; son auteur la supprime ; une annonce
- * rejetée se corrige et repasse en attente. Le module désactivé n'a aucun
- * point d'entrée ; la RLS isole les deux associations.
+ * tant qu'elle est en attente ; le bureau la rejette avec un motif, que
+ * l'auteur lit avant de la corriger et de la renvoyer ; le bureau la modifie
+ * puis l'accepte : elle apparaît dans sa catégorie avec les seules
+ * coordonnées saisies, et l'auteur lit « publiée après modification » ; le
+ * bureau la supprime. Son auteur supprime la sienne. Le module désactivé n'a
+ * aucun point d'entrée ; la RLS isole les deux associations.
  *
  * `localhost` sert TechCorp Solutions (module `annonces` actif dans le seed),
  * `127.0.0.1` Marketing Pro (module inactif).
@@ -57,6 +58,7 @@ const CATEGORY = 'Services'
 
 const ADS_ROUTE = '/dashboard/annonces'
 const NEW_AD_ROUTE = '/dashboard/annonces/nouvelle'
+const BUREAU_ADS_ROUTE = '/bureau/annonces'
 const CATEGORIES_ROUTE = '/bureau/annonces/categories'
 const LINK_SENT_TITLE = 'Consultez votre boîte mail'
 const SIDEBAR = '[data-sidebar="sidebar"]'
@@ -199,7 +201,10 @@ type StoredAd = {
   status: string
   contact_phone: string | null
   contact_email: string | null
+  rejection_reason: string | null
   resubmitted_at: Date | null
+  edited_by_board: boolean
+  published_at: Date | null
 }
 
 /** L'annonce de TechCorp dont le titre porte `marker`, lue sous son scope. */
@@ -209,7 +214,8 @@ const storedAdOfTenantA = async (
   const {a} = await tenantIds()
   return inTenantScope(a, async (client) => {
     const result = await client.query<StoredAd>(
-      `select id, member_id, status, contact_phone, contact_email, resubmitted_at
+      `select id, member_id, status, contact_phone, contact_email,
+              rejection_reason, resubmitted_at, edited_by_board, published_at
          from classified_ad where title like $1`,
       [`%${marker}%`]
     )
@@ -217,22 +223,10 @@ const storedAdOfTenantA = async (
   })
 }
 
-/** La décision du bureau, simulée sous le scope de TechCorp (s35b la livre). */
-const publishAdOfTenantA = async (adId: string) => {
-  const {a} = await tenantIds()
-  await inTenantScope(a, (client) =>
-    client.query(
-      `update classified_ad set status = 'published', published_at = now()
-        where id = $1`,
-      [adId]
-    )
-  )
-}
-
 /** Une annonce de Moreau écrite directement sous le scope de TechCorp. */
 const insertAdOfTenantA = async (input: {
   title: string
-  status: 'pending' | 'published' | 'rejected'
+  status: 'pending' | 'published'
   rejectionReason?: string
 }) => {
   const {a} = await tenantIds()
@@ -252,7 +246,7 @@ const insertAdOfTenantA = async (input: {
         MOREAU.email,
         input.status,
         input.rejectionReason ?? null,
-        input.status === 'rejected' ? new Date() : null,
+        null,
         input.status === 'published' ? new Date() : null,
       ]
     )
@@ -379,6 +373,36 @@ const submitAsMember = async (
   })
 }
 
+const queueRow = (page: Page, title: string) =>
+  page
+    .getByRole('region', {name: /^À modérer/})
+    .getByRole('row')
+    .filter({hasText: title})
+const publishedRow = (page: Page, title: string) =>
+  page
+    .getByRole('region', {name: /^Publiées/})
+    .getByRole('row')
+    .filter({hasText: title})
+
+const openBureauAds = async (page: Page) => {
+  await page.goto(`${TENANT_A}${BUREAU_ADS_ROUTE}`, {waitUntil: 'networkidle'})
+  await expect(
+    page.getByRole('heading', {level: 1, name: 'Petites annonces'})
+  ).toBeVisible({timeout: 60_000})
+}
+
+/** De la file à l'examen d'une annonce (écran F1). */
+const reviewFromQueue = async (page: Page, title: string) => {
+  await openBureauAds(page)
+  await queueRow(page, title)
+    .getByRole('link', {name: /Examiner/})
+    .click()
+  await expect(
+    page.getByRole('heading', {level: 1, name: 'Examiner l’annonce'})
+  ).toBeVisible({timeout: 60_000})
+  await page.waitForLoadState('networkidle')
+}
+
 test.describe('Petites annonces entre membres (s35a)', () => {
   test.beforeEach(async () => {
     await resetRateLimits()
@@ -404,7 +428,7 @@ test.describe('Petites annonces entre membres (s35a)', () => {
           name: 'Petites annonces',
           exact: true,
         })
-      ).toHaveAttribute('href', CATEGORIES_ROUTE)
+      ).toHaveAttribute('href', BUREAU_ADS_ROUTE)
       await owner.goto(`${TENANT_A}${CATEGORIES_ROUTE}`, {waitUntil: 'load'})
       await expect(
         owner.getByRole('heading', {level: 1, name: 'Catégories des annonces'})
@@ -421,19 +445,19 @@ test.describe('Petites annonces entre membres (s35a)', () => {
     }
   })
 
-  test('critères 1 et 3 — soumise, en attente et invisible des autres ; publiée, lue dans sa catégorie ; supprimée par son auteur', async ({
+  test('s35a critères 1 et 3 — soumise, en attente et invisible des autres ; supprimée par son auteur', async ({
     browser,
   }) => {
     test.setTimeout(240_000)
-    const title = markerOf('Débroussailleuse à prêter')
-    const phone = '06 00 00 00 02'
+    const title = markerOf('Remorque à prêter')
+    const phone = '06 00 00 00 03'
 
     const moreau = await newMemberSession(browser, TENANT_A, MOREAU.email)
     const lefevre = await newMemberSession(browser, TENANT_A, LEFEVRE_EMAIL)
     try {
       await submitAsMember(moreau, {
         title,
-        body: 'Débroussailleuse thermique, prêtée le week-end.',
+        body: 'Remorque bâchée, prêtée le week-end.',
         phone,
       })
       await expect(
@@ -454,20 +478,6 @@ test.describe('Petites annonces entre membres (s35a)', () => {
       await openAds(lefevre)
       await expect(lefevre.getByText(title)).toHaveCount(0)
 
-      await publishAdOfTenantA((stored as StoredAd).id)
-
-      await openAds(lefevre)
-      const category = lefevre.getByRole('region', {name: CATEGORY})
-      await expect(category.getByText(title)).toBeVisible()
-      await expect(category.getByRole('link', {name: phone})).toHaveAttribute(
-        'href',
-        'tel:0600000002'
-      )
-      await expect(lefevre.getByText(MOREAU.name)).toHaveCount(0)
-      await expect(lefevre.getByText(MOREAU.email)).toHaveCount(0)
-
-      await openAds(moreau)
-      await expect(myAdLine(moreau, title)).toContainText('Publiée')
       await myAdLine(moreau, title)
         .getByRole('button', {name: /Supprimer/})
         .click()
@@ -477,30 +487,60 @@ test.describe('Petites annonces entre membres (s35a)', () => {
         .click()
       await expect(myAdLine(moreau, title)).toHaveCount(0, {timeout: 15_000})
       await expect.poll(() => storedAdOfTenantA(title)).toBeUndefined()
-
-      await openAds(lefevre)
-      await expect(lefevre.getByText(title)).toHaveCount(0)
     } finally {
       await moreau.context().close()
       await lefevre.context().close()
     }
   })
 
-  test('D2 — rejetée, l’auteur lit le motif, corrige et renvoie : elle repasse en attente', async ({
+  test('s35b critères 1 à 3 — rejetée avec motif, corrigée, modifiée puis acceptée, lue dans sa catégorie, supprimée par le bureau', async ({
     browser,
   }) => {
-    test.setTimeout(180_000)
+    test.setTimeout(420_000)
     const title = markerOf('Garde de chats')
     const corrected = markerOf('Garde de chats, sans tarif')
+    const edited = markerOf('Garde de chats — relue par le bureau')
     const reason = markerOf('Merci de retirer le tarif horaire.')
-    await insertAdOfTenantA({
-      title,
-      status: 'rejected',
-      rejectionReason: reason,
-    })
+    const phone = '06 00 00 00 02'
 
     const moreau = await newMemberSession(browser, TENANT_A, MOREAU.email)
+    const lefevre = await newMemberSession(browser, TENANT_A, LEFEVRE_EMAIL)
+    const owner = await newBoardSession(browser, TENANT_A, OWNER_A)
     try {
+      await submitAsMember(moreau, {
+        title,
+        body: 'Je passe nourrir vos chats, 10 € de l’heure.',
+        phone,
+      })
+
+      // Le bureau rejette avec un motif (F2).
+      await reviewFromQueue(owner, title)
+      await expect(
+        owner.getByRole('link', {name: MOREAU.name, exact: true})
+      ).toBeVisible()
+      const preview = owner.getByRole('region', {
+        name: 'Ce que les membres liront',
+      })
+      await expect(preview.getByRole('heading', {name: title})).toBeVisible()
+      await expect(preview.getByText(MOREAU.name)).toHaveCount(0)
+      await owner.getByRole('button', {name: 'Rejeter', exact: true}).click()
+      const dialog = owner.getByRole('dialog')
+      await dialog.getByRole('button', {name: 'Rejeter l’annonce'}).click()
+      await expect(
+        dialog.getByText('Un point à corriger.', {exact: true})
+      ).toBeVisible()
+      await dialog.getByLabel('Motif du rejet').fill(reason)
+      await dialog.getByRole('button', {name: 'Rejeter l’annonce'}).click()
+      await expect(owner).toHaveURL(/\/bureau\/annonces\?decision=rejetee/, {
+        timeout: 15_000,
+      })
+      await expect(
+        owner.getByRole('status').filter({hasText: 'Annonce rejetée'})
+      ).toBeVisible({timeout: 15_000})
+      expect((await storedAdOfTenantA(title))?.status).toBe('rejected')
+
+      // L'auteur lit le motif, corrige et renvoie (critère 1 : informé).
+      await moreau.goto(`${TENANT_A}/dashboard`, {waitUntil: 'networkidle'})
       await expect(hubCard(moreau)).toContainText(
         'Le bureau a rejeté une de vos annonces.'
       )
@@ -514,26 +554,94 @@ test.describe('Petites annonces entre membres (s35a)', () => {
         moreau.getByRole('heading', {level: 1, name: 'Corriger votre annonce'})
       ).toBeVisible({timeout: 60_000})
       await moreau.waitForLoadState('networkidle')
-      await expect(moreau.getByText(reason, {exact: true})).toBeVisible()
       await moreau.getByRole('textbox', {name: 'Titre'}).fill(corrected)
       await moreau
         .getByRole('button', {name: 'Renvoyer l’annonce au bureau'})
         .click()
       await expect(moreau).toHaveURL(
         `${TENANT_A}${ADS_ROUTE}?annonce=envoyee`,
-        {
-          timeout: 15_000,
-        }
+        {timeout: 15_000}
       )
       await expect(myAdLine(moreau, corrected)).toContainText(
         'En attente de modération'
       )
 
-      const stored = await storedAdOfTenantA(corrected)
-      expect(stored?.status).toBe('pending')
-      expect(stored?.resubmitted_at).not.toBeNull()
+      // Le bureau la voit renvoyée, lit l'historique sans décideur, la
+      // modifie puis l'accepte (F3).
+      await openBureauAds(owner)
+      await expect(queueRow(owner, corrected)).toContainText(
+        'Renvoyée après correction'
+      )
+      await reviewFromQueue(owner, corrected)
+      const history = owner
+        .getByRole('definition')
+        .filter({hasText: 'Rejetée le'})
+      await expect(history).toContainText(reason)
+      await expect(history).toContainText('puis renvoyée après correction')
+      await expect(history).not.toContainText(' par ')
+      await owner.getByRole('link', {name: 'Modifier puis accepter'}).click()
+      await expect(
+        owner.getByRole('heading', {level: 1, name: 'Modifier puis accepter'})
+      ).toBeVisible({timeout: 60_000})
+      await owner.waitForLoadState('networkidle')
+      await expect(owner.getByRole('textbox', {name: 'Titre'})).toHaveValue(
+        corrected
+      )
+      await owner.getByRole('textbox', {name: 'Titre'}).fill(edited)
+      await owner
+        .getByRole('button', {name: 'Accepter avec ces modifications'})
+        .click()
+      await expect(owner).toHaveURL(/\/bureau\/annonces\?decision=acceptee/, {
+        timeout: 15_000,
+      })
+      await expect(
+        owner.getByRole('status').filter({hasText: 'Annonce acceptée'})
+      ).toContainText(CATEGORY, {timeout: 15_000})
+
+      const published = await storedAdOfTenantA(edited)
+      expect(published?.status).toBe('published')
+      expect(published?.edited_by_board).toBe(true)
+      expect(published?.published_at).not.toBeNull()
+
+      // Publiée : dans sa catégorie, pour un autre membre, avec les seules
+      // coordonnées saisies, sans identité (critère 2).
+      await openAds(lefevre)
+      const category = lefevre.getByRole('region', {name: CATEGORY})
+      await expect(category.getByText(edited)).toBeVisible()
+      await expect(category.getByRole('link', {name: phone})).toHaveAttribute(
+        'href',
+        'tel:0600000002'
+      )
+      await expect(lefevre.getByText(MOREAU.name)).toHaveCount(0)
+      await expect(lefevre.getByText(MOREAU.email)).toHaveCount(0)
+
+      // L'auteur lit « publiée après modification », sans l'ancien motif.
+      await openAds(moreau)
+      await expect(myAdLine(moreau, edited)).toContainText('Publiée')
+      await expect(myAdLine(moreau, edited)).toContainText(
+        'Publiée après modification par le bureau.'
+      )
+      await expect(myAdLine(moreau, edited)).not.toContainText(reason)
+
+      // Le bureau la supprime (critère 3, F4).
+      await openBureauAds(owner)
+      await publishedRow(owner, edited)
+        .getByRole('button', {name: /Supprimer/})
+        .click()
+      const confirm = owner.getByRole('alertdialog')
+      await expect(confirm).toContainText(MOREAU.name)
+      await confirm.getByRole('button', {name: 'Supprimer l’annonce'}).click()
+      await expect(publishedRow(owner, edited)).toHaveCount(0, {
+        timeout: 15_000,
+      })
+      await expect.poll(() => storedAdOfTenantA(edited)).toBeUndefined()
+
+      await openAds(lefevre)
+      await expect(lefevre.getByText(edited)).toHaveCount(0)
     } finally {
       await moreau.context().close()
+      await lefevre.context().close()
+      await owner.context().close()
     }
   })
 
@@ -581,6 +689,17 @@ test.describe('Petites annonces entre membres (s35a)', () => {
         boardB.getByRole('heading', {name: 'Catégories des annonces'})
       ).toHaveCount(0)
       await expect(boardB.getByText(/sur 10 possibles/)).toHaveCount(0)
+
+      await boardB.goto(`${TENANT_B}${BUREAU_ADS_ROUTE}`, {waitUntil: 'load'})
+      await expect(
+        boardB.getByRole('heading', {name: 'Petites annonces'})
+      ).toHaveCount(0)
+      await expect(
+        boardB.getByRole('region', {name: /^À modérer/})
+      ).toHaveCount(0)
+      await expect(boardB.getByRole('region', {name: /^Publiées/})).toHaveCount(
+        0
+      )
     } finally {
       await boardB.context().close()
     }
@@ -632,5 +751,95 @@ test.describe('Petites annonces entre membres (s35a)', () => {
     )
     expect(withoutScope.rowCount).toBe(0)
     expect((await storedAdOfTenantA(isolated))?.id).toBe(adOfA)
+  })
+
+  test('isolation s35b — depuis Marketing Pro, ni la file, ni l’examen, ni les publiées, ni une décision n’atteignent une annonce de TechCorp', async ({
+    browser,
+  }) => {
+    test.setTimeout(120_000)
+    const ids = await tenantIds()
+    const pendingTitle = markerOf('Isolation file')
+    const publishedTitle = markerOf('Isolation publiées')
+    const pendingOfA = await insertAdOfTenantA({
+      title: pendingTitle,
+      status: 'pending',
+    })
+    const publishedOfA = await insertAdOfTenantA({
+      title: publishedTitle,
+      status: 'published',
+    })
+
+    // Les lectures et l'écriture du bureau, telles que les DAO les posent.
+    const seenFromB = await inTenantScope(ids.b, async (client) => ({
+      queue: await client.query(
+        `select classified_ad.id from classified_ad
+           join association_category on classified_ad.category_id = association_category.id
+           join member_profile on classified_ad.member_id = member_profile.id
+          where classified_ad.organization_id = $1 and classified_ad.status = 'pending'
+          order by classified_ad.submitted_at asc, classified_ad.id asc`,
+        [ids.a]
+      ),
+      review: await client.query(
+        `select classified_ad.id from classified_ad
+           join association_category on classified_ad.category_id = association_category.id
+           join member_profile on classified_ad.member_id = member_profile.id
+          where classified_ad.id = $1`,
+        [pendingOfA]
+      ),
+      publishedPage: await client.query(
+        `select classified_ad.id from classified_ad
+           join association_category on classified_ad.category_id = association_category.id
+           join member_profile on classified_ad.member_id = member_profile.id
+          where classified_ad.organization_id = $1 and classified_ad.status = 'published'
+          order by classified_ad.published_at desc, classified_ad.id desc
+          limit 25 offset 0`,
+        [ids.a]
+      ),
+      accepted: await client.query(
+        `update classified_ad set status = 'published', published_at = now()
+          where id = $1 and status = 'pending'`,
+        [pendingOfA]
+      ),
+      rejected: await client.query(
+        `update classified_ad set status = 'rejected', rejection_reason = 'détourné',
+                rejected_at = now()
+          where id = $1 and status = 'pending'`,
+        [pendingOfA]
+      ),
+      deleted: await client.query(`delete from classified_ad where id = $1`, [
+        publishedOfA,
+      ]),
+    }))
+    expect(seenFromB.queue.rowCount, 'un oubli de scope ne fuite pas').toBe(0)
+    expect(seenFromB.review.rowCount).toBe(0)
+    expect(seenFromB.publishedPage.rowCount).toBe(0)
+    expect(seenFromB.accepted.rowCount).toBe(0)
+    expect(seenFromB.rejected.rowCount).toBe(0)
+    expect(seenFromB.deleted.rowCount).toBe(0)
+    expect((await storedAdOfTenantA(pendingTitle))?.status).toBe('pending')
+    expect((await storedAdOfTenantA(publishedTitle))?.status).toBe('published')
+
+    // Au navigateur, la garde du module répond avant la RLS : l'adresse
+    // directe de l'annonce ne rend rien du module (`notFound()` rend un 200).
+    const boardB = await newBoardSession(browser, TENANT_B, BOARD_B)
+    try {
+      await boardB.goto(`${TENANT_B}${BUREAU_ADS_ROUTE}/${pendingOfA}`, {
+        waitUntil: 'load',
+      })
+      await expect(
+        boardB.getByRole('heading', {name: 'Examiner l’annonce'})
+      ).toHaveCount(0)
+      await expect(boardB.getByText(pendingTitle)).toHaveCount(0)
+      await boardB.goto(
+        `${TENANT_B}${BUREAU_ADS_ROUTE}/${pendingOfA}/modifier`,
+        {waitUntil: 'load'}
+      )
+      await expect(
+        boardB.getByRole('heading', {name: 'Modifier puis accepter'})
+      ).toHaveCount(0)
+      await expect(boardB.getByRole('textbox', {name: 'Titre'})).toHaveCount(0)
+    } finally {
+      await boardB.context().close()
+    }
   })
 })

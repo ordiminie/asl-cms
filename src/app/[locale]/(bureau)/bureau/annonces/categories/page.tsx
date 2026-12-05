@@ -6,6 +6,7 @@ import {getClassifiedAdCategoriesForBureauDal} from '@/app/dal/association-categ
 import {canManageCurrentClassifiedAdsDal} from '@/app/dal/classified-ad-dal'
 import {requireEnabledModuleDal} from '@/app/dal/tenant-dal'
 import {BureauAccessDenied} from '@/components/features/association/bureau-access-denied'
+import {BUREAU_CLASSIFIED_ADS_PATH} from '@/components/features/classified-ad/classified-ad-paths'
 import {ReportCategoriesManager} from '@/components/features/incident-report/report-categories-manager'
 import {Skeleton} from '@/components/ui/skeleton'
 
@@ -16,12 +17,6 @@ import {
 } from './actions'
 
 type ClassifiedAdCategoriesPageProps = {params: Promise<{locale: string}>}
-
-/**
- * Le retour de l'écran : `/bureau` tant que s35a ne livre que les catégories
- * (choix tranché 10) ; s35b le fait viser `/bureau/annonces`.
- */
-const BACK_HREF = '/bureau'
 
 export async function generateMetadata({
   params,
@@ -72,7 +67,7 @@ async function CategoriesSection() {
     <ReportCategoriesManager
       list={list}
       labels="BureauClassifiedAdCategoriesPage"
-      backHref={BACK_HREF}
+      backHref={BUREAU_CLASSIFIED_ADS_PATH}
       showUsageCount
       showRoutingEmail={false}
       createAction={createClassifiedAdCategoryAction}

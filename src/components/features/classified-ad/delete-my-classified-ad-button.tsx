@@ -27,9 +27,9 @@ export type DeleteMyClassifiedAdAction = (
 ) => Promise<DeleteMyClassifiedAdResult>
 
 /**
- * « Supprimer » une annonce de l'auteur (design s35a, C2) : irréversible,
- * donc un `alert-dialog` qui nomme l'annonce ; un échec est dit sous le
- * bouton, l'annonce reste dans la liste.
+ * « Supprimer » une annonce (design s35a, C2 ; F4 pour le bureau, s35b) :
+ * irréversible, donc un `alert-dialog` qui nomme l'annonce ; un échec est dit
+ * sous le bouton, l'annonce reste dans la liste.
  */
 export function DeleteMyClassifiedAdButton({
   adId,
@@ -37,6 +37,8 @@ export function DeleteMyClassifiedAdButton({
   deleteAction,
   label,
   afterDeleteHref,
+  namespace = 'ClassifiedAdsPage.mine',
+  authorName,
 }: {
   adId: string
   title: string
@@ -45,8 +47,12 @@ export function DeleteMyClassifiedAdButton({
   label?: string
   /** Où aller après la suppression (page de correction, D4) ; sinon rester. */
   afterDeleteHref?: string
+  /** Les textes : ceux de l'auteur par défaut, ceux du bureau en s35b. */
+  namespace?: 'ClassifiedAdsPage.mine' | 'BureauClassifiedAdsPage.delete'
+  /** Le nom de la fiche de l'auteur, que le bureau lit dans le dialogue. */
+  authorName?: string
 }) {
-  const t = useTranslations('ClassifiedAdsPage.mine')
+  const t = useTranslations(namespace)
   const router = useRouter()
   const [isPending, startDeleting] = useTransition()
   const [error, setError] = useState<string>()
@@ -80,7 +86,7 @@ export function DeleteMyClassifiedAdButton({
               {t('deleteDialog.title', {title})}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {t('deleteDialog.description')}
+              {t('deleteDialog.description', {name: authorName ?? ''})}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

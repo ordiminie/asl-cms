@@ -22,9 +22,12 @@ vi.mock('@/db/tenant-scope', () => ({
 import {
   countClassifiedAdsByCategoryDao,
   createClassifiedAdDao,
+  decideClassifiedAdDao,
   deleteClassifiedAdDao,
   getClassifiedAdByIdDao,
+  getPublishedClassifiedAdsPageDao,
   listClassifiedAdsOfProfilesDao,
+  listPendingClassifiedAdsDao,
   listPublishedClassifiedAdsDao,
   resubmitClassifiedAdDao,
 } from './classified-ad-repository'
@@ -207,5 +210,128 @@ describe('deleteClassifiedAdDao', () => {
     responses.current = [[]]
 
     expect(await deleteClassifiedAdDao(AD_ID)).toBe(false)
+  })
+})
+
+describe('listPendingClassifiedAdsDao (s35b, file du bureau)', () => {
+  it('lit les annonces en attente du tenant, la plus ancienne d abord, avec le nom de la fiche', async () => {
+    await listPendingClassifiedAdsDao(ORG_ID)
+
+    const [{sql, params}] = sent
+    expect(sql).toContain('"classified_ad"."organization_id" = $1')
+    expect(sql).toContain('"classified_ad"."status" = $2')
+    expect(params).toEqual([ORG_ID, 'pending'])
+    expect(sql).toContain(
+      'order by "classified_ad"."submitted_at" asc, "classified_ad"."id" asc'
+    )
+    expect(sql).toContain(
+      'join "member_profile" on "classified_ad"."member_id" = "member_profile"."id"'
+    )
+    expect(sql).toContain('"member_profile"."name"')
+    expect(sql).toContain('join "association_category"')
+    expect(sql).not.toContain('"association_category"."deleted_at" is null')
+  })
+})
+
+describe('getPublishedClassifiedAdsPageDao (s35b, publiées du bureau)', () => {
+  it('lit une page des publiées du tenant, la plus récente d abord, et leur total', async () => {
+    responses.current = [[], [[0]]]
+
+    const result = await getPublishedClassifiedAdsPageDao(ORG_ID, 3, 25)
+
+    const [list, total] = sent
+    expect(list.sql).toContain('"classified_ad"."organization_id" = $1')
+    expect(list.sql).toContain('"classified_ad"."status" = $2')
+    expect(list.sql).toContain(
+      'order by "classified_ad"."published_at" desc, "classified_ad"."id" desc'
+    )
+    expect(list.sql).toContain('join "member_profile"')
+    expect(list.sql).toContain('limit $3')
+    expect(list.sql).toContain('offset $4')
+    expect(list.params).toEqual([ORG_ID, 'published', 25, 50])
+    expect(total.sql).toContain('count(')
+    expect(total.sql).toContain('"classified_ad"."status" = $2')
+    expect(total.params).toEqual([ORG_ID, 'published'])
+    expect(result).toEqual({rows: [], total: 0})
+  })
+})
+
+describe('decideClassifiedAdDao (s35b, décision unique D17)', () => {
+  const setClauseOf = (sql: string) => sql.split(' where ')[0]
+  const conditionOnPending =
+    /where \("classified_ad"\."id" = \$\d+ and "classified_ad"\."status" = \$\d+\)/
+
+  it('accepter : publie l annonce, seulement si elle est en attente', async () => {
+    await decideClassifiedAdDao({id: AD_ID, kind: 'accept'})
+
+    const [{sql, params}] = sent
+    expect(sql).toContain('update "classified_ad"')
+    expect(sql).toContain('"published_at" = $')
+    expect(sql).toMatch(conditionOnPending)
+    expect(sql).toContain('returning')
+    expect(params).toEqual(
+      expect.arrayContaining(['published', AD_ID, 'pending'])
+    )
+    expect(setClauseOf(sql)).not.toContain('"edited_by_board"')
+    expect(setClauseOf(sql)).not.toContain('"rejection_reason"')
+    expect(setClauseOf(sql)).not.toContain('"rejected_at"')
+  })
+
+  it('modifier puis accepter : écrit le contenu du bureau et edited_by_board', async () => {
+    await decideClassifiedAdDao({
+      id: AD_ID,
+      kind: 'accept_edited',
+      categoryId: CATEGORY_ID,
+      title: 'Titre du bureau',
+      body: 'Texte du bureau',
+      contactPhone: null,
+      contactEmail: 'lucie@example.org',
+    })
+
+    const [{sql, params}] = sent
+    expect(sql).toContain('"edited_by_board" = $')
+    expect(sql).toContain('"title" = $')
+    expect(sql).toContain('"published_at" = $')
+    expect(sql).toMatch(conditionOnPending)
+    expect(params).toEqual(
+      expect.arrayContaining([
+        'published',
+        true,
+        CATEGORY_ID,
+        'Titre du bureau',
+        'Texte du bureau',
+        'lucie@example.org',
+        'pending',
+      ])
+    )
+  })
+
+  it('rejeter : écrit le motif et la date du rejet, seulement si elle est en attente', async () => {
+    await decideClassifiedAdDao({
+      id: AD_ID,
+      kind: 'reject',
+      reason: 'Merci de préciser le lieu.',
+    })
+
+    const [{sql, params}] = sent
+    expect(sql).toContain('"rejection_reason" = $')
+    expect(sql).toContain('"rejected_at" = $')
+    expect(setClauseOf(sql)).not.toContain('"published_at"')
+    expect(sql).toMatch(conditionOnPending)
+    expect(params).toEqual(
+      expect.arrayContaining([
+        'rejected',
+        'Merci de préciser le lieu.',
+        'pending',
+      ])
+    )
+  })
+
+  it('ne rend rien quand l annonce n était plus en attente', async () => {
+    responses.current = [[]]
+
+    expect(
+      await decideClassifiedAdDao({id: AD_ID, kind: 'accept'})
+    ).toBeUndefined()
   })
 })

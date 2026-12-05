@@ -101,7 +101,7 @@ const NAV_GROUPS: {labelKey: string; items: NavItem[]}[] = [
         actionId: ActionIdConst.QUESTION_MANAGE,
       },
       {
-        href: '/bureau/annonces/categories',
+        href: '/bureau/annonces',
         labelKey: 'classifiedAds',
         matchesSubroutes: true,
         actionId: ActionIdConst.CLASSIFIED_AD_MANAGE,

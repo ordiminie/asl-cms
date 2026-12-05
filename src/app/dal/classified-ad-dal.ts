@@ -7,14 +7,22 @@ import {
   requireEnabledModuleDal,
 } from '@/app/dal/tenant-dal'
 import {isModuleEnabled} from '@/lib/helper/tenant-helper'
+import {NotFoundError} from '@/services/errors/not-found-error'
+import {ValidationParsedZodError} from '@/services/errors/validation-error'
 import {
   canManageClassifiedAdsService,
+  getClassifiedAdForReviewService,
+  getPublishedClassifiedAdsPageService,
+  listClassifiedAdCategoriesForBoardService,
   listMyClassifiedAdCategoriesService,
   listMyClassifiedAdsService,
+  listPendingClassifiedAdsService,
   listPublishedClassifiedAdsService,
 } from '@/services/facades/classified-ad-service-facade'
 import type {PublicCategoryDTO} from '@/services/types/domain/association-category-types'
 import type {
+  BoardClassifiedAdDTO,
+  BoardClassifiedAdsPageDTO,
   ClassifiedAdsPageDTO,
   MyClassifiedAdDTO,
   MyClassifiedAdsSummaryDTO,
@@ -86,4 +94,50 @@ export const canManageCurrentClassifiedAdsDal = cache(
     const tenant = await requireEnabledModuleDal('annonces')
     return canManageClassifiedAdsService(tenant.id)
   }
+)
+
+/**
+ * La file « À modérer » du bureau (s35b), pour l'association du domaine
+ * appelé. Données d'administration : jamais cachées au-delà de la requête.
+ */
+export const getPendingClassifiedAdsForBureauDal = cache(
+  async (organizationId: string): Promise<BoardClassifiedAdDTO[]> =>
+    listPendingClassifiedAdsService(organizationId)
+)
+
+/** Une page des annonces publiées, vue par le bureau (s35b). */
+export const getPublishedClassifiedAdsForBureauDal = cache(
+  async (
+    organizationId: string,
+    page: number
+  ): Promise<BoardClassifiedAdsPageDTO> =>
+    getPublishedClassifiedAdsPageService(organizationId, page)
+)
+
+/**
+ * Une annonce à examiner (s35b). L'absence, ou un identifiant malformé,
+ * devient `undefined`, que l'appelant traduit en 404 : un refus ou une panne
+ * remonte.
+ */
+export const getClassifiedAdForReviewDal = cache(
+  async (
+    organizationId: string,
+    adId: string
+  ): Promise<BoardClassifiedAdDTO | undefined> =>
+    getClassifiedAdForReviewService(organizationId, adId).catch(
+      (error: unknown) => {
+        if (
+          error instanceof NotFoundError ||
+          error instanceof ValidationParsedZodError
+        )
+          return undefined
+        throw error
+      }
+    )
+)
+
+/** Les catégories actives, pour « modifier puis accepter » (choix 7). */
+export const getClassifiedAdCategoriesForBoardDal = cache(
+  async (organizationId: string): Promise<PublicCategoryDTO[]> =>
+    listClassifiedAdCategoriesForBoardService(organizationId)
 )
