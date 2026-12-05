@@ -34,7 +34,7 @@ describe('BureauSidebar — entrees filtrees par les droits', () => {
       ).map((action) => action.id)
     )
 
-    expect(screen.getAllByRole('link')).toHaveLength(21)
+    expect(screen.getAllByRole('link')).toHaveLength(22)
     expect(screen.getByText('Le site')).toBeInTheDocument()
     expect(screen.getByText("L'association")).toBeInTheDocument()
   })

@@ -48,6 +48,35 @@ const activeInDomain = (domain: string) =>
     isNull(associationCategory.deletedAt)
   )
 
+type CategoryTxn = Pick<ReturnType<typeof getDb>, 'execute' | 'select'>
+
+/**
+ * Verrou transactionnel sur la cle (association, domaine), puis compte des
+ * categories actives du domaine (ADR 028 §3) : partage par le plafond et par
+ * les categories de depart d'un module (ADR 081).
+ */
+const lockAndCountActiveInDomain = async (
+  tx: CategoryTxn,
+  organizationId: string,
+  domain: string
+): Promise<number> => {
+  const lockKey = `association_category:${organizationId}:${domain}`
+  await tx.execute(
+    sql`select pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`
+  )
+
+  const [{total}] = await tx
+    .select({total: count()})
+    .from(associationCategory)
+    .where(
+      and(
+        eq(associationCategory.organizationId, organizationId),
+        activeInDomain(domain)
+      )
+    )
+  return total
+}
+
 /** Les categories actives d'un domaine, par nom. */
 export const listActiveCategoriesDao = async (
   organizationId: string,
@@ -88,20 +117,11 @@ export const createCategoryWithinLimitTxnDao = async (
 ): Promise<CreateCategoryResult> => {
   try {
     return await getDb().transaction(async (tx) => {
-      const lockKey = `association_category:${input.organizationId}:${input.domain}`
-      await tx.execute(
-        sql`select pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`
+      const total = await lockAndCountActiveInDomain(
+        tx,
+        input.organizationId,
+        input.domain
       )
-
-      const [{total}] = await tx
-        .select({total: count()})
-        .from(associationCategory)
-        .where(
-          and(
-            eq(associationCategory.organizationId, input.organizationId),
-            activeInDomain(input.domain)
-          )
-        )
       if (total >= max) {
         return {status: 'limit_reached'} as const
       }
@@ -163,4 +183,28 @@ export const softDeleteCategoryDao = async (
     .where(and(eq(associationCategory.id, categoryId), activeInDomain(domain)))
     .returning()
   return row
+}
+
+/**
+ * Categories de depart d'un module, creees a son activation (ADR 081) : sous
+ * le meme verrou que le plafond, les noms ne sont inseres que si le domaine
+ * n'a **aucune** categorie active. Reactiver le module ne duplique rien.
+ * Rend le nombre de categories creees.
+ */
+export const createStartingCategoriesIfNoneTxnDao = async (
+  organizationId: string,
+  domain: string,
+  names: readonly string[]
+): Promise<number> => {
+  if (names.length === 0) return 0
+
+  return getDb().transaction(async (tx) => {
+    const total = await lockAndCountActiveInDomain(tx, organizationId, domain)
+    if (total > 0) return 0
+
+    await tx
+      .insert(associationCategory)
+      .values(names.map((name) => ({organizationId, domain, name})))
+    return names.length
+  })
 }

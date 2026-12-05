@@ -420,6 +420,11 @@ badges sur une ligne. Les jumelles sombres des couleurs d'email sont en §5.2.
 | `command` `popover` `tooltip` `collapsible`                                  | `command` : back-office seulement. `tooltip` **jamais porteur d'information indispensable**. `collapsible` jamais pour cacher du contenu public.                                                                                                                                                                                                                                                                                                                                                             |
 | `avatar` `code-block` `dropdown-menu` `separator`                            | Reste du socle, sans convention propre au-delà des règles générales.                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 
+**Une entrée n'apparaît qu'avec son module** (s35a, ADR 081, manque 6 du design) — prolongement de
+« un groupe n'apparaît qu'avec sa première page » : une entrée de `sidebar` (« Petites annonces »,
+sans icône, après « Questions des membres ») ou une carte de l'espace membre rattachée à un module
+activable **n'existe pas** quand le module est inactif. Ni entrée ni carte grisée, ni carte vide.
+
 ### 2.2 Les cinq à construire
 
 Tous se montent **sur les 37 existants, sans dépendance nouvelle**, et suivent la convention
@@ -666,6 +671,14 @@ juste après « Invitation des membres », même gabarit généré. Un réglage 
 la vente, unité « mois ») ; modifiable par le SuperAdmin seul, lu en lecture seule par le bureau avec la
 même aide que « Nature des envois ».
 
+**Groupe « au moins l'un des deux »** (s35a, manque 5 du design) — deux champs facultatifs dont un
+au moins est requis (téléphone et email d'une petite annonce) : `fieldset` + `legend` (16 px / 600),
+puis une phrase d'aide écrite d'avance (« Renseignez au moins l'une des deux. ») ; ni astérisque, ni
+« Facultatif » sur l'un ou l'autre : la règle est celle du groupe. L'erreur « aucun des deux » porte
+sur le groupe : bordure 2 px `destructive` du `fieldset`, message à la place de l'aide sous la
+légende, lien d'ancrage vers le premier champ dans le résumé. Chaque champ garde sa propre erreur de
+format sous lui.
+
 ### 3.2 États — vide, chargement, erreur, succès
 
 | État           | Forme imposée                                                                                                                                                                                                                   |
@@ -797,6 +810,25 @@ se lit « depuis le site », jamais « Anonyme ». Réutilisable pour les factur
 actif** ; au clic, le refus arrive en `alert` `destructive` ancré sous le titre, qui dit la limite et
 comment se remettre en règle (« Supprimez-en une avant d'en ajouter une autre. »). Un bouton
 désactivé seul serait de l'information par l'absence.
+
+**Vocabulaire de la modération** (s35a, manque 2 du design) — même règle que les statuts d'un
+workflow, aucune couleur nouvelle : « En attente de modération » (étape en cours) en `secondary` ;
+« Rejetée » (étape qui attend l'auteur) en `outline` avec le point plein `primary`, **jamais en
+rouge** ; « Publiée » (étape close) en `outline` texte `muted-foreground`. Une annonce publiée après
+modification par le bureau porte en plus la ligne `meta` « Publiée après modification par le
+bureau. ».
+
+**Motif d'une décision lu par un membre** (s35a, manque 3 du design) — dans sa liste, un paragraphe
+à filet gauche 2 px `border` (« Motif du bureau : … ») sous le statut ; en tête de l'écran de
+correction, une `alert` neutre `Info` fond `muted` (§3.16) qui donne la date et le motif, puis ce
+qui se passe au renvoi.
+
+**Liste publique groupée par catégorie sur une page dédiée** (s35a, manque 1 du design, variante
+de §3.18) — une `card` par catégorie **non vide**, titre `h2` serif 20 px (le nom ; une catégorie
+supprimée se lit « {nom} — catégorie supprimée » et vient en dernier), catégories par nom, éléments
+du plus récent au plus ancien. Un élément : titre `h3` 17 px / 600, texte en `body` (retours à la
+ligne conservés), paires `meta` 600 / valeur (liens `tel:` et `mailto:`), date en `data`. Aucune
+identité de l'auteur ; pas de marqueur « Espace personnel » (§3.4).
 
 ### 3.11 Formes retenues par s12 — propriétaires et parcelles
 

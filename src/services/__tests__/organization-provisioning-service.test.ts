@@ -1,11 +1,14 @@
 import {faker} from '@faker-js/faker'
+import {getTranslations} from 'next-intl/server'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 
+import {createStartingCategoriesIfNoneTxnDao} from '@/db/repositories/association-category-repository'
 import * as organizationRepository from '@/db/repositories/organization-repository'
 import * as organizationSettingRepository from '@/db/repositories/organization-setting-repository'
 import * as userRepository from '@/db/repositories/user-repository'
 import {withTenant} from '@/db/tenant-scope'
 
+import messages from '../../../messages/fr.json'
 import {AuthorizationError} from '../errors/authorization-error'
 import {
   getOrganizationByDomainService,
@@ -20,6 +23,9 @@ import {userTest, userTestSuperAdmin} from './service-test-data'
 const scope = vi.hoisted(() => ({current: undefined as string | undefined}))
 
 vi.mock('@/db/repositories/organization-repository')
+vi.mock('@/db/repositories/association-category-repository', () => ({
+  createStartingCategoriesIfNoneTxnDao: vi.fn(),
+}))
 vi.mock('@/db/repositories/organization-setting-repository', () => ({
   upsertOrganizationSettingsDao: vi.fn(),
 }))
@@ -369,5 +375,81 @@ describe('updateOrganizationModulesService', () => {
     expect(
       organizationRepository.updateOrganizationModulesDao
     ).not.toHaveBeenCalled()
+  })
+})
+
+describe('updateOrganizationModulesService — catégories de départ (s35a, ADR 081)', () => {
+  const STARTING_NAMES = messages.ClassifiedAdStartingCategories.names
+
+  beforeEach(() => {
+    vi.mocked(
+      organizationRepository.updateOrganizationModulesDao
+    ).mockResolvedValue(undefined)
+    vi.mocked(createStartingCategoriesIfNoneTxnDao).mockResolvedValue(5)
+    vi.mocked(getTranslations).mockResolvedValue(
+      Object.assign((key: string) => key, {
+        raw: (key: string) => (key === 'names' ? STARTING_NAMES : undefined),
+      }) as never
+    )
+  })
+
+  it('[SUPER_ADMIN] activer annonces crée les cinq catégories de départ, sous le tenant visé, après l écriture des modules', async () => {
+    setupAuthUserMocked(userTestSuperAdmin)
+    const order: string[] = []
+    let createdUnder: string | undefined
+    vi.mocked(
+      organizationRepository.updateOrganizationModulesDao
+    ).mockImplementation(async () => {
+      order.push('modules')
+    })
+    vi.mocked(createStartingCategoriesIfNoneTxnDao).mockImplementation(
+      async () => {
+        order.push('categories')
+        createdUnder = scope.current
+        return 5
+      }
+    )
+
+    await updateOrganizationModulesService(ORGANIZATION_ID, [
+      'voirie',
+      'annonces',
+    ])
+
+    expect(getTranslations).toHaveBeenCalledWith({
+      locale: 'fr',
+      namespace: 'ClassifiedAdStartingCategories',
+    })
+    expect(createStartingCategoriesIfNoneTxnDao).toHaveBeenCalledWith(
+      ORGANIZATION_ID,
+      'classified_ad',
+      STARTING_NAMES
+    )
+    expect(STARTING_NAMES).toHaveLength(5)
+    expect(createdUnder).toBe(ORGANIZATION_ID)
+    expect(order).toEqual(['modules', 'categories'])
+  })
+
+  it('[SUPER_ADMIN] un autre module seul ne crée aucune catégorie', async () => {
+    setupAuthUserMocked(userTestSuperAdmin)
+
+    await updateOrganizationModulesService(ORGANIZATION_ID, ['vote', 'voirie'])
+
+    expect(createStartingCategoriesIfNoneTxnDao).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['[USER]', userTest],
+    ['[PUBLIC]', undefined],
+  ])('%s refuse avant toute écriture', async (_label, user) => {
+    setupAuthUserMocked(user)
+
+    await expect(
+      updateOrganizationModulesService(ORGANIZATION_ID, ['annonces'])
+    ).rejects.toThrow(AuthorizationError)
+
+    expect(
+      organizationRepository.updateOrganizationModulesDao
+    ).not.toHaveBeenCalled()
+    expect(createStartingCategoriesIfNoneTxnDao).not.toHaveBeenCalled()
   })
 })

@@ -2,6 +2,7 @@ import {Suspense} from 'react'
 import {describe, expect, it, vi} from 'vitest'
 
 import {act, render, screen, within} from '@/__tests__/customRender'
+import type {MyClassifiedAdsSummaryDTO} from '@/services/types/domain/classified-ad-types'
 import type {MyMemberDocumentDTO} from '@/services/types/domain/member-document-types'
 import type {
   MyContactDTO,
@@ -51,6 +52,11 @@ const renderSpace = async (
     withoutProfile?: boolean
     /** « Ma consommation d'eau » (s18). */
     waterConsumption?: MyWaterConsumptionDTO
+    /**
+     * « Petites annonces » (s35a) ; absente, la lecture ne rend rien (module
+     * inactif, ADR 081).
+     */
+    classifiedAds?: MyClassifiedAdsSummaryDTO
   } = {}
 ) => {
   const parcelsPromise = Promise.resolve(lands)
@@ -91,6 +97,7 @@ const renderSpace = async (
               ? undefined
               : (options.memberDocuments ?? [])
           )}
+          classifiedAdsPromise={Promise.resolve(options.classifiedAds)}
         />
       </Suspense>
     )
@@ -513,5 +520,86 @@ describe('MemberSpace — « Ma consommation d’eau » (s18, écran 1)', () => 
     expect(
       screen.getByRole('region', {name: 'Mes factures'})
     ).toBeInTheDocument()
+  })
+})
+
+describe('MemberSpace — « Petites annonces » (s35a, écran A, ADR 081)', () => {
+  const card = () => screen.queryByRole('region', {name: 'Petites annonces'})
+  const follows = (a: Element, b: Element) =>
+    Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+  const security = () =>
+    screen.getByRole('heading', {level: 2, name: 'Sécurité du compte'})
+  const question = () =>
+    screen.getByRole('region', {name: 'Une question pour le bureau ?'})
+  const NO_REJECTION: MyClassifiedAdsSummaryDTO = {hasRejected: false}
+
+  it('avec parcelles : la carte suit « Une question pour le bureau ? », avant la sécurité', async () => {
+    await renderSpace(THREE_LANDS, undefined, {classifiedAds: NO_REJECTION})
+
+    await screen.findByRole('region', {name: 'Petites annonces'})
+    expect(follows(question(), card() as Element)).toBe(true)
+    expect(follows(card() as Element, security())).toBe(true)
+    const link = within(card() as HTMLElement).getByRole('link', {
+      name: 'Voir les annonces',
+    })
+    expect(link).toHaveAttribute('href', '/dashboard/annonces')
+    expect(link).not.toHaveClass('bg-primary')
+    expect(within(card() as HTMLElement).queryByRole('status')).toBeNull()
+  })
+
+  it('sans parcelle : la carte est rendue, après la question au bureau', async () => {
+    await renderSpace({accountName: 'Lucie', lands: []}, undefined, {
+      classifiedAds: NO_REJECTION,
+    })
+
+    await screen.findByRole('region', {name: 'Petites annonces'})
+    expect(follows(question(), card() as Element)).toBe(true)
+  })
+
+  it('sans fiche : jamais de carte', async () => {
+    await renderSpace({accountName: 'Lucie', lands: []}, null, {
+      classifiedAds: NO_REJECTION,
+      withoutProfile: true,
+    })
+
+    await screen.findByRole('heading', {level: 1})
+    expect(card()).toBeNull()
+  })
+
+  const NO_LANDS: MyLandsDTO = {accountName: 'Lucie', lands: []}
+
+  it.each<[string, MyLandsDTO, boolean]>([
+    ['avec parcelles', THREE_LANDS, false],
+    ['sans parcelle', NO_LANDS, false],
+    ['sans fiche', NO_LANDS, true],
+  ])(
+    'module inactif (promesse vide) %s : ni carte, ni lien, ni entrée vide',
+    async (_label, lands, withoutProfile) => {
+      await renderSpace(lands, withoutProfile ? null : undefined, {
+        withoutProfile,
+      })
+
+      await screen.findByRole('heading', {level: 1})
+      expect(card()).toBeNull()
+      expect(screen.queryByText('Petites annonces')).toBeNull()
+      expect(
+        screen
+          .queryAllByRole('link')
+          .some((link) =>
+            (link.getAttribute('href') ?? '').includes('/dashboard/annonces')
+          )
+      ).toBe(false)
+    }
+  )
+
+  it('prévient l’auteur d’une annonce rejetée, dans la carte', async () => {
+    await renderSpace(THREE_LANDS, undefined, {
+      classifiedAds: {hasRejected: true},
+    })
+
+    await screen.findByRole('region', {name: 'Petites annonces'})
+    expect(within(card() as HTMLElement).getByRole('status')).toHaveTextContent(
+      'Le bureau a rejeté une de vos annonces. Le motif est écrit dans « Mes annonces » : vous pouvez la corriger et la renvoyer.'
+    )
   })
 })

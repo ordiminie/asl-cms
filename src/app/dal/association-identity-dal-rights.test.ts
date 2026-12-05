@@ -21,6 +21,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(requireCurrentTenantDal).mockResolvedValue({
     id: TENANT_ID,
+    enabledModules: ['annonces'],
   } as never)
 })
 
@@ -29,6 +30,8 @@ describe('getCurrentBureauRightsDal (s37a, decision 12)', () => {
     vi.mocked(listAllowedActionsService).mockResolvedValue(['page.manage'])
 
     await expect(getCurrentBureauRightsDal()).resolves.toEqual(['page.manage'])
-    expect(listAllowedActionsService).toHaveBeenCalledWith(TENANT_ID)
+    expect(listAllowedActionsService).toHaveBeenCalledWith(TENANT_ID, [
+      'annonces',
+    ])
   })
 })

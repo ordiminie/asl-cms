@@ -1,0 +1,16 @@
+import classifiedAdServiceInterceptor from './interceptors/classified-ad-service-logger-interceptor'
+
+export const canManageClassifiedAdsService =
+  classifiedAdServiceInterceptor.canManageClassifiedAdsService
+export const deleteMyClassifiedAdService =
+  classifiedAdServiceInterceptor.deleteMyClassifiedAdService
+export const listMyClassifiedAdCategoriesService =
+  classifiedAdServiceInterceptor.listMyClassifiedAdCategoriesService
+export const listMyClassifiedAdsService =
+  classifiedAdServiceInterceptor.listMyClassifiedAdsService
+export const listPublishedClassifiedAdsService =
+  classifiedAdServiceInterceptor.listPublishedClassifiedAdsService
+export const resubmitMyClassifiedAdService =
+  classifiedAdServiceInterceptor.resubmitMyClassifiedAdService
+export const submitMyClassifiedAdService =
+  classifiedAdServiceInterceptor.submitMyClassifiedAdService

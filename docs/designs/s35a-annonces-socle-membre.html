@@ -1,0 +1,835 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>s35 — Petites annonces (maquette de référence)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Source+Serif+4:wght@600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  /* Tokens copiés de docs/design-system.md §1.1 et §1.9 — clair seul (ADR 033). Rien d'autre. */
+  :root {
+    --radius: 0.5rem;
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.22 0.015 250);
+    --card: oklch(1 0 0);
+    --muted: oklch(0.972 0.005 240);
+    --muted-foreground: oklch(0.45 0.02 245);
+    --border: oklch(0.9 0.008 245);
+    --input: oklch(0.66 0.014 245);
+    --ring: oklch(0.55 0.11 235);
+    --primary: oklch(0.35 0.06 240);
+    --primary-foreground: oklch(0.985 0.003 240);
+    --secondary: oklch(0.965 0.006 240);
+    --secondary-foreground: oklch(0.3 0.02 245);
+    --destructive: oklch(0.48 0.17 27);
+    --destructive-foreground: oklch(0.99 0.01 27);
+    --destructive-text: oklch(0.48 0.17 27);
+    --link: oklch(0.45 0.13 250);
+    --overlay: oklch(0.22 0.015 250 / 0.5);
+    --accent-hue: 195;
+    --accent-solid: oklch(0.55 0.1 var(--accent-hue));
+    --sidebar: oklch(0.985 0.004 250);
+    --sidebar-foreground: oklch(0.26 0.015 250);
+    --sidebar-accent: oklch(0.93 0.012 245);
+    --sidebar-border: oklch(0.91 0.008 245);
+    --table-stripe: oklch(0.99 0.002 250);
+    --font-sans: 'Public Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--muted); color: var(--foreground); font-family: var(--font-sans); font-size: 17px; line-height: 1.6; }
+  a { color: var(--link); text-decoration: underline; text-underline-offset: 4px; }
+  p { margin: 0; }
+  h1, h2, h3 { margin: 0; text-wrap: pretty; }
+  ul { margin: 0; padding: 0; list-style: none; }
+  dl, dd { margin: 0; }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+  /* Planche */
+  .doc { max-width: 1248px; margin: 0 auto; padding: 32px 16px 64px; }
+  .doc > header h1 { font-family: var(--font-serif); font-size: 34px; line-height: 1.15; font-weight: 600; margin: 0 0 8px; }
+  .doc > header p { margin: 0 0 8px; max-width: 68ch; }
+  .plate { margin-top: 48px; }
+  .plate > h2 { font-size: 20px; line-height: 1.3; font-weight: 600; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0 0 8px; }
+  .chip { font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.1em; background: var(--primary); color: var(--primary-foreground); border-radius: 4px; padding: 4px 8px; }
+  .note { font-size: 15px; color: var(--muted-foreground); max-width: 68ch; margin: 0 0 16px; }
+  .note-card { background: var(--background); border: 1px solid var(--border); border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 12px; max-width: 68ch; }
+  .frames { display: flex; flex-direction: column; gap: 24px; align-items: flex-start; }
+  .frame { container-type: inline-size; background: var(--background); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .frame.desktop { width: 100%; }
+  .frame.mobile { width: 390px; max-width: 100%; }
+  .frame-cap { font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.1em; color: var(--muted-foreground); padding: 8px 16px; border-bottom: 1px solid var(--border); background: var(--muted); }
+
+  /* Primitives */
+  .ico { width: 20px; height: 20px; flex-shrink: 0; }
+  .ico-16 { width: 16px; height: 16px; flex-shrink: 0; }
+  .meta { font-size: 15px; line-height: 1.5; color: var(--muted-foreground); }
+  .data { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .strong { font-weight: 600; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 24px; border-radius: var(--radius); font-size: 16px; font-weight: 600; font-family: var(--font-sans); line-height: 1; border: 1px solid transparent; white-space: nowrap; text-decoration: none; flex-shrink: 0; }
+  .btn-default { background: var(--primary); color: var(--primary-foreground); }
+  .btn-outline { background: var(--background); color: var(--foreground); border-color: var(--input); }
+  .btn-destructive { background: var(--destructive); color: var(--destructive-foreground); }
+  .btn-disabled { opacity: 0.5; }
+  .btn-44 { height: 44px; padding: 0 12px; }
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .badge { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; line-height: 1.5; border-radius: 999px; padding: 0 12px; border: 1px solid var(--border); white-space: nowrap; }
+  .badge-secondary { background: var(--secondary); color: var(--secondary-foreground); border-color: var(--secondary); }
+  .badge-closed { background: var(--background); color: var(--muted-foreground); }
+  .badge-todo { background: var(--background); color: var(--foreground); }
+  .badge-todo::before { content: ''; width: 8px; height: 8px; border-radius: 999px; background: var(--primary); }
+  .badges { display: flex; gap: 8px; flex-wrap: wrap; }
+  .alert { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; background: var(--background); }
+  .alert .ico { color: var(--primary); margin-top: 4px; }
+  .alert-muted { background: var(--muted); }
+  .alert-destructive { border: 2px solid var(--destructive); }
+  .alert-destructive .ico { color: var(--destructive); }
+  .alert-destructive strong { color: var(--destructive-text); }
+  .alert ul { list-style: disc; padding-left: 24px; margin-top: 4px; }
+  .skel { background: var(--muted); border-radius: var(--radius); height: 56px; }
+  .skel-sm { height: 24px; width: 40%; }
+  .sep { border-top: 1px solid var(--border); padding-top: 16px; }
+
+  /* Champs */
+  .field { display: flex; flex-direction: column; gap: 8px; }
+  .label { font-size: 16px; font-weight: 500; line-height: 1.4; }
+  .opt { color: var(--muted-foreground); font-weight: 400; }
+  .help { font-size: 16px; color: var(--muted-foreground); }
+  .input, .select, .textarea { font: inherit; font-size: 17px; border: 1px solid var(--input); border-radius: var(--radius); padding: 0 12px; height: 48px; background: var(--background); color: var(--foreground); width: 100%; display: flex; align-items: center; justify-content: space-between; min-width: 0; overflow-wrap: anywhere; }
+  .textarea { height: auto; min-height: 144px; padding: 12px; align-items: flex-start; white-space: pre-wrap; }
+  .input.err, .textarea.err, .select.err { border: 2px solid var(--destructive); }
+  .placeholder { color: var(--muted-foreground); }
+  .count { font-size: 15px; color: var(--muted-foreground); text-align: right; font-variant-numeric: tabular-nums; }
+  .err-msg { font-size: 16px; font-weight: 500; color: var(--destructive-text); }
+  fieldset { border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin: 0; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  fieldset.err { border: 2px solid var(--destructive); }
+  legend { font-size: 16px; font-weight: 600; padding: 0 4px; }
+
+  /* Espace membre — en-tête §3.12, colonne 1000 px */
+  .ms-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 24px; border-bottom: 1px solid var(--border); }
+  .mark { display: flex; align-items: center; gap: 12px; min-width: 0; color: var(--foreground); text-decoration: none; }
+  .mono-square { width: 44px; height: 44px; border-radius: var(--radius); background: var(--accent-solid); color: var(--primary-foreground); font-family: var(--font-serif); font-weight: 600; display: grid; place-items: center; flex-shrink: 0; }
+  .mark-name { font-weight: 600; }
+  .ms { padding: 32px 24px; }
+  .ms-col { max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+  .ms-col.narrow { max-width: 68ch; }
+  .back { display: inline-flex; align-items: center; gap: 8px; height: 48px; font-weight: 600; color: var(--primary); text-decoration: none; align-self: flex-start; }
+  .page-h1 { font-family: var(--font-serif); font-size: 34px; line-height: 1.15; font-weight: 600; }
+  .page-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+  .page-top .intro { max-width: 60ch; display: flex; flex-direction: column; gap: 8px; }
+  .card { border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; display: flex; flex-direction: column; gap: 16px; background: var(--card); min-width: 0; }
+  .card-title { font-family: var(--font-serif); font-size: 20px; line-height: 1.3; font-weight: 600; }
+  .ghost-card { border: 1px dashed var(--border); border-radius: var(--radius); padding: 16px 24px; }
+
+  /* Annonce publiée */
+  .ads > li { padding: 16px 0; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+  .ads > li:first-child { border-top: 0; padding-top: 0; }
+  .ads > li:last-child { padding-bottom: 0; }
+  .ad-title { font-size: 17px; font-weight: 600; line-height: 1.6; }
+  .ad-text { white-space: pre-wrap; max-width: 68ch; }
+  .ad-contact { display: flex; gap: 8px 24px; flex-wrap: wrap; }
+  .ad-contact div { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ad-contact dt { font-size: 15px; font-weight: 600; color: var(--muted-foreground); line-height: 27px; }
+  .ad-contact dd { overflow-wrap: anywhere; }
+
+  /* « Mes annonces » */
+  .mine > li { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 16px 0; border-top: 1px solid var(--border); }
+  .mine > li:first-child { border-top: 0; padding-top: 0; }
+  .mine > li:last-child { padding-bottom: 0; }
+  .mine-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .motif { border-left: 2px solid var(--border); padding-left: 12px; margin-top: 4px; }
+
+  /* Back-office — barre 248 px → tiroir sous lg (§1.6) */
+  .bo { display: flex; min-height: 480px; }
+  .bo-side { width: 248px; flex-shrink: 0; background: var(--sidebar); border-right: 1px solid var(--sidebar-border); padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; font-size: 16px; color: var(--sidebar-foreground); }
+  .bo-side .grp { font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.1em; color: var(--muted-foreground); padding: 12px 8px 4px; }
+  .bo-side .item { padding: 8px; border-radius: var(--radius); }
+  .bo-side .item.on { background: var(--sidebar-accent); font-weight: 600; box-shadow: inset 4px 0 0 var(--accent-solid); }
+  .bo-side .item.new { outline: 1px dashed var(--input); outline-offset: -1px; }
+  .bo-wrap { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+  .bo-top { display: none; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; background: var(--sidebar); border-bottom: 1px solid var(--border); }
+  .bo-main { padding: 24px 32px; display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+  .crumb { font-size: 15px; color: var(--muted-foreground); }
+  .bo-h1 { font-family: var(--font-serif); font-size: 34px; line-height: 1.15; font-weight: 600; }
+  .bo-card-title { font-size: 20px; line-height: 1.3; font-weight: 600; }
+  .toolbar { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+
+  /* Tableau → cartes empilées sous 640 px (§3.5) */
+  .tbl { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .tr { display: grid; grid-template-columns: 120px 176px minmax(0, 1fr) 144px 152px; align-items: center; min-height: 56px; border-top: 1px solid var(--border); }
+  .tr:nth-child(odd) { background: var(--table-stripe); }
+  .tr.th { background: var(--muted); border-top: 0; min-height: 48px; font-size: 15px; font-weight: 600; color: var(--muted-foreground); }
+  .tr > div { padding: 8px 12px; min-width: 0; }
+  .tr .k { display: none; }
+  .pager { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+  /* Dialogues */
+  .veil { background: var(--overlay); padding: 48px 24px; display: flex; justify-content: center; align-items: center; }
+  .dialog { background: var(--background); border: 1px solid var(--border); border-radius: 12px; padding: 24px; width: 100%; max-width: 512px; display: flex; flex-direction: column; gap: 16px; /* shadow-lg du socle, §1.4 */ box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1); }
+  .dialog h2 { font-size: 20px; line-height: 1.3; font-weight: 600; }
+  .dialog .actions { justify-content: flex-end; }
+
+  .dlist { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 24px; }
+  .dlist dt { font-size: 15px; font-weight: 600; color: var(--muted-foreground); line-height: 27px; }
+  .dlist dd { overflow-wrap: anywhere; }
+
+  @container (max-width: 1023px) {
+    .bo-side { display: none; }
+    .bo-top { display: flex; }
+  }
+  @container (max-width: 640px) {
+    .ms-head { padding: 12px 16px; }
+    .ms-head .btn { height: 56px; padding: 0 16px; font-size: 17px; }
+    .mark-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .ms { padding: 24px 16px; }
+    .bo-main { padding: 24px 16px; }
+    .card { padding: 16px; }
+    .page-h1, .bo-h1 { font-size: 34px; }
+    .btn { height: 56px; font-size: 17px; width: 100%; white-space: normal; text-align: center; }
+    .btn-44 { height: 44px; width: auto; }
+    .ms-head .btn { width: auto; }
+    .actions { flex-direction: column; align-items: stretch; }
+    .input, .select { height: 56px; }
+    .mine > li { flex-direction: column; align-items: stretch; }
+    .page-top { flex-direction: column; align-items: stretch; }
+    .toolbar { flex-direction: column; align-items: stretch; }
+    .tbl { border: 0; display: flex; flex-direction: column; gap: 12px; }
+    .tr { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--background); }
+    .tr:nth-child(odd) { background: var(--background); }
+    .tr.th { display: none; }
+    .tr > div { padding: 0; }
+    .tr > .title-cell { order: -1; font-weight: 600; }
+    .tr .k { display: block; font-size: 15px; font-weight: 600; color: var(--muted-foreground); }
+    .tr > .act { margin-top: 8px; }
+    .pager { flex-direction: column; align-items: stretch; }
+    .veil { padding: 48px 0 0; align-items: flex-end; }
+    .dialog { border-radius: 12px 12px 0 0; max-width: none; padding: 24px 16px; }
+    .dlist { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .dlist dd { margin-bottom: 8px; }
+    fieldset { padding: 12px; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+</svg>
+
+<div class="doc">
+<header>
+  <p class="chip" style="display:inline-block;margin-bottom:8px">Maquette de référence — ne pas copier en production</p>
+  <h1>s35 — Petites annonces entre membres</h1>
+  <p>Association fictive « Rives Vertes » (RV, teinte 195). Aujourd'hui : 04/12/2026. Membre connectée : Lucie Moreau. Catégories ouvertes : celles du seed (entretien d'espaces verts, prêt de matériel, recherche de matériel, services, divers), triées par nom.</p>
+  <p class="meta">Chaque planche : cadre ordinateur, puis le même contenu en cadre mobile 390 px (copie automatique, mise en page par requête de conteneur). Clair seul (ADR 033). Les tirets en pointillé signalent un élément ajouté par s35 dans un écran existant.</p>
+</header>
+
+<!-- ===================== A — Points d'entrée ===================== -->
+<section class="plate" id="A">
+  <h2><span class="chip">A</span> Points d'entrée — module activé seulement</h2>
+  <p class="note">Carte « Petites annonces » de l'espace membre (<code>/dashboard</code>), après « Une question pour le bureau ? », avant « Sécurité du compte » ; rendue dans les états « avec parcelles » et « sans parcelle », jamais sans fiche. Deuxième carte : l'auteur d'une annonce rejetée en est prévenu ici (critère 2, sans email). Entrée « Petites annonces » de la barre du bureau, groupe « L'association », après « Questions des membres », sans icône.</p>
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="frame-cap">ORDINATEUR · /dashboard (extrait)</div>
+      <div class="ms"><div class="ms-col">
+        <div class="ghost-card meta" aria-hidden="true">Une question pour le bureau ? — s23, inchangée</div>
+        <section class="card" style="border-style:dashed">
+          <h2 class="card-title">Petites annonces</h2>
+          <p>Vendre, prêter, proposer un service entre voisins : les annonces des membres, relues par le bureau avant d'être publiées.</p>
+          <div class="actions"><a class="btn btn-outline" href="#B1">Voir les annonces</a></div>
+        </section>
+        <section class="card" style="border-style:dashed">
+          <h2 class="card-title">Petites annonces</h2>
+          <div class="alert alert-muted"><svg class="ico"><use href="#i-info"/></svg>
+            <p>Le bureau a rejeté une de vos annonces. Le motif est écrit dans « Mes annonces » : vous pouvez la corriger et la renvoyer.</p></div>
+          <div class="actions"><a class="btn btn-outline" href="#B1">Voir les annonces</a></div>
+        </section>
+        <div class="ghost-card meta" aria-hidden="true">Sécurité du compte — inchangée</div>
+      </div></div>
+    </div>
+  </div>
+  <div class="frames" style="margin-top:24px">
+    <div class="frame desktop">
+      <div class="frame-cap">ORDINATEUR · barre latérale du bureau (extrait)</div>
+      <div class="bo" style="min-height:0">
+        <nav class="bo-side" aria-label="Back-office">
+          <div class="grp">L'ASSOCIATION</div>
+          <div class="item">Propriétaires</div>
+          <div class="item">Questions des membres</div>
+          <div class="item on new">Petites annonces</div>
+          <div class="item">Documents</div>
+          <div class="item">…</div>
+        </nav>
+        <div class="bo-wrap"><div class="bo-top"><a class="mark"><span class="mono-square">RV</span><span class="mark-name">Rives Vertes</span></a><span class="btn btn-outline btn-44"><svg class="ico"><use href="#i-menu"/></svg>Menu</span></div>
+          <div class="bo-main"><div class="note-card">
+            <p class="strong">Module désactivé : rien de tout cela n'existe.</p>
+            <p>Ni carte dans l'espace membre (dans aucun des trois états), ni entrée dans la barre ou le tiroir du bureau, ni bouton « Gérer les catégories ». Pas de lien grisé, pas de carte vide. Une adresse tapée à la main (<span class="data">/dashboard/annonces</span>, <span class="data">/bureau/annonces</span>) rend la page « introuvable ».</p>
+          </div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== B — Page des annonces ===================== -->
+<section class="plate" id="B1">
+  <h2><span class="chip">B1</span> Page des annonces — nominal</h2>
+  <p class="note"><code>/dashboard/annonces</code>. « Mes annonces » en tête (rendue seulement si le membre en a), puis une carte par catégorie (ordre des noms), annonces de la plus récente à la plus ancienne. Pas de marqueur « Espace personnel » : la page montre les annonces des autres (§3.4). Aucune action de contact : seules les coordonnées choisies par l'auteur.</p>
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="frame-cap">ORDINATEUR · /dashboard/annonces</div>
+      <div class="ms-head"><a class="mark"><span class="mono-square">RV</span><span class="mark-name">Rives Vertes</span></a><span class="btn btn-outline"><svg class="ico"><use href="#i-logout"/></svg>Se déconnecter</span></div>
+      <div class="ms"><div class="ms-col">
+        <a class="back" href="#A"><svg class="ico"><use href="#i-left"/></svg>Revenir à mon espace</a>
+        <div class="page-top">
+          <div class="intro"><h1 class="page-h1">Petites annonces</h1>
+            <p>Les annonces des membres de l'association, relues par le bureau. Pour répondre à une annonce, utilisez les coordonnées que son auteur a choisi d'afficher.</p></div>
+          <a class="btn btn-default" href="#D1">Publier une annonce</a>
+        </div>
+        <section class="card">
+          <h2 class="card-title">Mes annonces</h2>
+          <ul class="mine">
+            <li><div class="mine-info"><span class="strong">Débroussailleuse à prêter le week-end</span><span class="meta">Prêt de matériel · envoyée le <span class="data">03/12/2026</span></span>
+              <div class="badges"><span class="badge badge-secondary">En attente de modération</span></div></div>
+              <span class="btn btn-outline">Supprimer</span></li>
+            <li><div class="mine-info"><span class="strong">Garde de chats pendant les vacances</span><span class="meta">Services · envoyée le <span class="data">27/11/2026</span></span>
+              <div class="badges"><span class="badge badge-todo">Rejetée</span></div>
+              <p class="motif"><span class="strong">Motif du bureau :</span> merci de retirer le tarif horaire, les annonces sont entre voisins et sans prix.</p></div>
+              <a class="btn btn-outline" href="#D4">Corriger l'annonce</a></li>
+            <li><div class="mine-info"><span class="strong">Remorque à prêter</span><span class="meta">Prêt de matériel · publiée le <span class="data">12/11/2026</span></span>
+              <div class="badges"><span class="badge badge-closed">Publiée</span></div></div>
+              <span class="btn btn-outline">Supprimer</span></li>
+          </ul>
+        </section>
+        <section class="card">
+          <h2 class="card-title">Entretien d'espaces verts</h2>
+          <ul class="ads">
+            <li><h3 class="ad-title">Taille de haies — coup de main proposé</h3>
+              <p class="ad-text">Je taille mes haies de laurier le samedi 13 décembre et je peux faire celles des voisins de l'allée des Chênes dans la foulée. Prévoir les sacs à déchets verts.</p>
+              <dl class="ad-contact"><div><dt>Téléphone</dt><dd><a href="#">06 00 00 00 01</a></dd></div></dl>
+              <p class="meta">Publiée le <span class="data">01/12/2026</span></p></li>
+          </ul>
+        </section>
+        <section class="card">
+          <h2 class="card-title">Prêt de matériel</h2>
+          <ul class="ads">
+            <li><h3 class="ad-title">Remorque à prêter</h3>
+              <p class="ad-text">Remorque bâchée 750 kg, attelage standard. À récupérer au 14 allée des Pins, à rendre propre.</p>
+              <dl class="ad-contact"><div><dt>Téléphone</dt><dd><a href="#">06 00 00 00 02</a></dd></div><div><dt>Email</dt><dd><a href="#">lucie.moreau@exemple.fr</a></dd></div></dl>
+              <p class="meta">Publiée le <span class="data">12/11/2026</span></p></li>
+            <li><h3 class="ad-title">Échelle télescopique</h3>
+              <p class="ad-text">3,80 m, disponible en semaine après 18 h.</p>
+              <dl class="ad-contact"><div><dt>Email</dt><dd><a href="#">p.ferrand@exemple.fr</a></dd></div></dl>
+              <p class="meta">Publiée le <span class="data">02/10/2026</span></p></li>
+          </ul>
+        </section>
+        <section class="card">
+          <h2 class="card-title">Services</h2>
+          <ul class="ads">
+            <li><h3 class="ad-title">Covoiturage vers la gare le matin</h3>
+              <p class="ad-text">Départ 7 h 15 en semaine, deux places libres.</p>
+              <dl class="ad-contact"><div><dt>Téléphone</dt><dd><a href="#">06 00 00 00 03</a></dd></div></dl>
+              <p class="meta">Publiée le <span class="data">20/11/2026</span></p></li>
+          </ul>
+        </section>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<section class="plate" id="B2">
+  <h2><span class="chip">B2</span> Page des annonces — vide</h2>
+  <p class="note">Aucune annonce publiée et aucune annonce du membre : pas de carte « Mes annonces ». Ce qui manque et l'action pour le combler (§3.2) : le bouton principal reste en tête, la phrase y renvoie.</p>
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="frame-cap">ORDINATEUR · /dashboard/annonces</div>
+      <div class="ms-head"><a class="mark"><span class="mono-square">RV</span><span class="mark-name">Rives Vertes</span></a><span class="btn btn-outline"><svg class="ico"><use href="#i-logout"/></svg>Se déconnecter</span></div>
+      <div class="ms"><div class="ms-col">
+        <a class="back" href="#A"><svg class="ico"><use href="#i-left"/></svg>Revenir à mon espace</a>
+        <div class="page-top">
+          <div class="intro"><h1 class="page-h1">Petites annonces</h1>
+            <p>Les annonces des membres de l'association, relues par le bureau. Pour répondre à une annonce, utilisez les coordonnées que son auteur a choisi d'afficher.</p></div>
+          <a class="btn btn-default" href="#D1">Publier une annonce</a>
+        </div>
+        <section class="card">
+          <p>Aucune annonce publiée pour l'instant. Vous avez quelque chose à prêter, à donner ou un service à proposer ? Publiez la première annonce.</p>
+        </section>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<section class="plate" id="B3">
+  <h2><span class="chip">B3</span> Page des annonces — chargement, puis erreur</h2>
+  <p class="note">Chargement : en-tête et bouton rendus tout de suite, <code>skeleton</code> sur les listes seules (<code>aria-busy</code>). Erreur de lecture : <code>alert</code> <code>destructive</code> ancrée, qui dit que rien n'est perdu — les annonces du membre sont intactes.</p>
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="frame-cap">ORDINATEUR · /dashboard/annonces — chargement</div>
+      <div class="ms"><div class="ms-col">
+        <div class="page-top">
+          <div class="intro"><h1 class="page-h1">Petites annonces</h1>
+            <p>Les annonces des membres de l'association, relues par le bureau.</p></div>
+          <a class="btn btn-default" href="#D1">Publier une annonce</a>
+        </div>
+        <section class="card" aria-busy="true"><div class="skel skel-sm"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></section>
+      </div></div>
+    </div>
+    <div class="frame desktop">
+      <div class="frame-cap">ORDINATEUR · /dashboard/annonces — erreur</div>
+      <div class="ms"><div class="ms-col">
+        <div class="page-top">
+          <div class="intro"><h1 class="page-h1">Petites annonces</h1>
+            <p>Les annonces des membres de l'association, relues par le bureau.</p></div>
+          <a class="btn btn-default" href="#D1">Publier une annonce</a>
+        </div>
+        <div class="alert alert-destructive" role="alert"><svg class="ico"><use href="#i-warn"/></svg>
+          <p><strong>Les annonces n'ont pas pu être affichées.</strong> Rien n'est perdu : vos annonces et celles des autres membres sont toujours enregistrées. Rechargez la page dans un instant.</p></div>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== C — Mes annonces ===================== -->
+<section class="plate" id="C1">
+  <h2><span class="chip">C1</span> Mes annonces — succès après l'envoi</h2>
+  <p class="note">Retour sur <code>/dashboard/annonces?annonce=envoyee</code> : <code>alert</code> neutre + <code>CircleCheck</code> <code>primary</code> dans la carte, affichée une fois. L'annonce n'est visible de personne d'autre tant qu'elle est en attente (critère 1). Une seule action par ligne : « Supprimer » (en attente, publiée) ou « Corriger l'annonce » (rejetée).</p>
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="frame-cap">ORDINATEUR · /dashboard/annonces — carte « Mes annonces »</div>
+      <div class="ms"><div class="ms-col">
+        <section class="card">
+          <h2 class="card-title">Mes annonces</h2>
+          <div class="alert" role="status"><svg class="ico"><use href="#i-check"/></svg>
+            <p><strong>Annonce envoyée au bureau.</strong> Elle est en attente de modération : les autres membres la verront dès que le bureau l'aura acceptée. Son état s'affiche ici.</p></div>
+          <ul class="mine">
+            <li><div class="mine-info"><span class="strong">Débroussailleuse à prêter le week-end</span><span class="meta">Prêt de matériel · envoyée le <span class="data">04/12/2026</span></span>
+              <div class="badges"><span class="badge badge-secondary">En attente de modération</span></div></div>
+              <span class="btn btn-outline">Supprimer</span></li>
+            <li><div class="mine-info"><span class="strong">Remorque à prêter</span><span class="meta">Prêt de matériel · publiée le <span class="data">12/11/2026</span></span>
+              <div class="badges"><span class="badge badge-closed">Publiée</span></div>
+              <p class="meta">Publiée après modification par le bureau.</p></div>
+              <span class="btn btn-outline">Supprimer</span></li>
+          </ul>
+        </section>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<section class="plate" id="C2">
+  <h2><span class="chip">C2</span> Mes annonces — supprimer (confirmation), puis échec</h2>
+  <p class="note"><code>alert-dialog</code> : l'irréversible, le bouton nomme l'acte. Mobile : ancré en bas, boutons empilés 56 px, le principal en premier (§3.11). Échec : <code>alert</code> <code>destructive</code> ancrée dans la carte, l'annonce reste dans la liste.</p>
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="frame-cap">ORDINATEUR · /dashboard/annonces — confirmation</div>
+      <div class="veil">
+        <div class="dialog" role="alertdialog" aria-labelledby="c2t">
+          <h2 id="c2t">Supprimer « Remorque à prêter » ?</h2>
+          <p>L'annonce disparaît tout de suite de la page des annonces. Elle ne pourra pas être récupérée : pour la remettre en ligne, il faudra la publier à nouveau et attendre la modération.</p>
+          <div class="actions"><span class="btn btn-outline">Annuler</span><span class="btn btn-destructive">Supprimer l'annonce</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="frame desktop">
+      <div class="frame-cap">ORDINATEUR · /dashboard/annonces — échec de la suppression</div>
+      <div class="ms"><div class="ms-col">
+        <section class="card">
+          <h2 class="card-title">Mes annonces</h2>
+          <div class="alert alert-destructive" role="alert"><svg class="ico"><use href="#i-warn"/></svg>
+            <p><strong>L'annonce « Remorque à prêter » n'a pas été supprimée.</strong> Elle est toujours en ligne, rien n'a changé. Réessayez dans un instant.</p></div>
+          <ul class="mine">
+            <li><div class="mine-info"><span class="strong">Remorque à prêter</span><span class="meta">Prêt de matériel · publiée le <span class="data">12/11/2026</span></span>
+              <div class="badges"><span class="badge badge-closed">Publiée</span></div></div>
+              <span class="btn btn-outline">Supprimer</span></li>
+          </ul>
+        </section>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<section class="plate" id="C3">
+  <h2><span class="chip">C3</span> Mes annonces — vide et chargement</h2>
+  <p class="note">Vide : la carte n'est pas rendue (planche B2) — le bouton « Publier une annonce » de l'en-tête suffit. Chargement : la carte garde son titre, deux lignes <code>skeleton</code>.</p>
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="frame-cap">ORDINATEUR · /dashboard/annonces — chargement de « Mes annonces »</div>
+      <div class="ms"><div class="ms-col">
+        <section class="card" aria-busy="true"><h2 class="card-title">Mes annonces</h2><div class="skel"></div><div class="skel"></div></section>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== D — Formulaire ===================== -->
+<section class="plate" id="D1">
+  <h2><span class="chip">D1</span> Publier une annonce — formulaire vierge</h2>
+  <p class="note"><code>/dashboard/annonces/nouvelle</code>, colonne 68 ch. Coordonnées vides par défaut, jamais pré-remplies depuis la fiche (arbitrage Q12). « Au moins l'une des deux » écrit avant toute erreur, pas d'astérisque. Plafonds proposés : titre 80, texte 1 000 caractères (à fixer au plan).</p>
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="frame-cap">ORDINATEUR · /dashboard/annonces/nouvelle</div>
+      <div class="ms-head"><a class="mark"><span class="mono-square">RV</span><span class="mark-name">Rives Vertes</span></a><span class="btn btn-outline"><svg class="ico"><use href="#i-logout"/></svg>Se déconnecter</span></div>
+      <div class="ms"><div class="ms-col narrow">
+        <a class="back" href="#B1"><svg class="ico"><use href="#i-left"/></svg>Revenir aux annonces</a>
+        <h1 class="page-h1">Publier une annonce</h1>
+        <form class="card">
+          <div class="field"><label class="label" for="d1c">Catégorie</label>
+            <div class="select" id="d1c"><span class="placeholder">Choisissez…</span><span aria-hidden="true">▾</span></div></div>
+          <div class="field"><label class="label" for="d1t">Titre</label>
+            <div class="input" id="d1t"></div><span class="count">0 / 80</span></div>
+          <div class="field"><label class="label" for="d1x">Texte de l'annonce</label>
+            <div class="textarea" id="d1x"></div><span class="count">0 / 1 000</span></div>
+          <fieldset><legend>Vos coordonnées dans l'annonce</legend>
+            <p class="help">Renseignez au moins l'une des deux. Elles seront lues par tous les membres connectés de l'association, et seulement par eux.</p>
+            <div class="field"><label class="label" for="d1p">Téléphone</label><div class="input" id="d1p"></div></div>
+            <div class="field"><label class="label" for="d1e">Email</label><div class="input" id="d1e"></div></div>
+          </fieldset>
+          <p class="sep">Le bureau relit chaque annonce avant de la publier. Vous suivrez son état dans « Mes annonces ».</p>
+          <div class="actions"><span class="btn btn-default">Envoyer l'annonce au bureau</span><span class="btn btn-outline">Annuler</span></div>
+        </form>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<section class="plate" id="D2">
+  <h2><span class="chip">D2</span> Publier une annonce — erreurs de saisie</h2>
+  <p class="note">Résumé <code>destructive</code> 2 px en tête, focalisé à la soumission, liens d'ancrage ; message sous chaque champ fautif ; le groupe de coordonnées porte l'erreur « aucune des deux » en bordure 2 px. Le serveur renvoie les mêmes messages.</p>
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="frame-cap">ORDINATEUR · /dashboard/annonces/nouvelle — erreurs</div>
+      <div class="ms"><div class="ms-col narrow">
+        <h1 class="page-h1">Publier une annonce</h1>
+        <form class="card">
+          <div class="alert alert-destructive" role="alert" tabindex="-1"><svg class="ico"><use href="#i-warn"/></svg>
+            <div><p><strong>Deux points à corriger avant l'envoi.</strong></p>
+              <ul><li><a href="#d2t">Titre : donnez un titre à l'annonce.</a></li><li><a href="#d2p">Coordonnées : indiquez un téléphone ou une adresse email.</a></li></ul></div></div>
+          <div class="field"><label class="label" for="d2c">Catégorie</label>
+            <div class="select" id="d2c"><span>Prêt de matériel</span><span aria-hidden="true">▾</span></div></div>
+          <div class="field"><label class="label" for="d2t">Titre</label>
+            <div class="input err" id="d2t"></div><span class="err-msg">Donnez un titre à l'annonce.</span><span class="count">0 / 80</span></div>
+          <div class="field"><label class="label" for="d2x">Texte de l'annonce</label>
+            <div class="textarea">Débroussailleuse thermique, prêtée le week-end. Mélange 2 temps fourni.</div><span class="count">70 / 1 000</span></div>
+          <fieldset class="err"><legend>Vos coordonnées dans l'annonce</legend>
+            <p class="err-msg">Indiquez un téléphone ou une adresse email : sans l'un des deux, personne ne pourra vous répondre.</p>
+            <div class="field"><label class="label" for="d2p">Téléphone</label><div class="input" id="d2p"></div></div>
+            <div class="field"><label class="label" for="d2e">Email</label><div class="input" id="d2e"></div></div>
+          </fieldset>
+          <div class="actions"><span class="btn btn-default">Envoyer l'annonce au bureau</span><span class="btn btn-outline">Annuler</span></div>
+        </form>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<section class="plate" id="D3">
+  <h2><span class="chip">D3</span> Publier une annonce — envoi en cours, puis échec technique</h2>
+  <p class="note">Envoi : libellé remplacé, bouton désactivé, largeur conservée ; pas de <code>skeleton</code> sur un formulaire. Échec : <code>alert</code> <code>destructive</code> ancrée en tête, la saisie est conservée. Email mal formé : message sous le champ.</p>
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="frame-cap">ORDINATEUR · /dashboard/annonces/nouvelle — envoi en cours</div>
+      <div class="ms"><div class="ms-col narrow">
+        <form class="card">
+          <div class="field"><label class="label" for="d3t">Titre</label><div class="input" id="d3t">Débroussailleuse à prêter le week-end</div><span class="count">37 / 80</span></div>
+          <fieldset><legend>Vos coordonnées dans l'annonce</legend>
+            <div class="field"><label class="label" for="d3p">Téléphone</label><div class="input" id="d3p">06 00 00 00 02</div></div>
+            <div class="field"><label class="label" for="d3e">Email</label><div class="input" id="d3e"></div></div>
+          </fieldset>
+          <div class="actions"><span class="btn btn-default btn-disabled" aria-disabled="true">Envoi en cours…</span><span class="btn btn-outline btn-disabled" aria-disabled="true">Annuler</span></div>
+        </form>
+      </div></div>
+    </div>
+    <div class="frame desktop">
+      <div class="frame-cap">ORDINATEUR · /dashboard/annonces/nouvelle — échec</div>
+      <div class="ms"><div class="ms-col narrow">
+        <form class="card">
+          <div class="alert alert-destructive" role="alert"><svg class="ico"><use href="#i-warn"/></svg>
+            <p><strong>L'annonce n'a pas pu être envoyée.</strong> Rien n'est perdu : votre saisie est toujours là. Réessayez dans un instant.</p></div>
+          <div class="field"><label class="label" for="d3t2">Titre</label><div class="input" id="d3t2">Débroussailleuse à prêter le week-end</div><span class="count">37 / 80</span></div>
+          <fieldset><legend>Vos coordonnées dans l'annonce</legend>
+            <div class="field"><label class="label" for="d3p2">Téléphone</label><div class="input" id="d3p2">06 00 00 00 02</div></div>
+            <div class="field"><label class="label" for="d3e2">Email</label><div class="input err" id="d3e2">lucie.moreau@exemple</div>
+              <span class="err-msg">Cette adresse email n'est pas complète. Exemple : nom@exemple.fr</span></div>
+          </fieldset>
+          <div class="actions"><span class="btn btn-default">Envoyer l'annonce au bureau</span><span class="btn btn-outline">Annuler</span></div>
+        </form>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<section class="plate" id="D4">
+  <h2><span class="chip">D4</span> Corriger une annonce rejetée</h2>
+  <p class="note"><code>/dashboard/annonces/{id}/corriger</code> : le même formulaire, pré-rempli avec l'annonce rejetée. Le motif du bureau en tête, <code>alert</code> neutre <code>Info</code> fond <code>muted</code> (forme §3.16). Renvoyer la remet en attente de modération. « Supprimer l'annonce » vit ici, sous un filet : la ligne de « Mes annonces » garde une seule action.</p>
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="frame-cap">ORDINATEUR · /dashboard/annonces/{id}/corriger</div>
+      <div class="ms"><div class="ms-col narrow">
+        <a class="back" href="#B1"><svg class="ico"><use href="#i-left"/></svg>Revenir aux annonces</a>
+        <h1 class="page-h1">Corriger votre annonce</h1>
+        <div class="alert alert-muted"><svg class="ico"><use href="#i-info"/></svg>
+          <div><p>Le bureau a rejeté cette annonce le <span class="data">28/11/2026</span>. Son motif :</p>
+            <p class="motif">Merci de retirer le tarif horaire, les annonces sont entre voisins et sans prix.</p>
+            <p style="margin-top:8px">Corrigez-la puis renvoyez-la : elle repassera en modération avant d'être publiée.</p></div></div>
+        <form class="card">
+          <div class="field"><label class="label" for="d4c">Catégorie</label><div class="select" id="d4c"><span>Services</span><span aria-hidden="true">▾</span></div></div>
+          <div class="field"><label class="label" for="d4t">Titre</label><div class="input" id="d4t">Garde de chats pendant les vacances</div><span class="count">35 / 80</span></div>
+          <div class="field"><label class="label" for="d4x">Texte de l'annonce</label><div class="textarea" id="d4x">Je peux passer nourrir vos chats matin et soir pendant vos absences, dans le lotissement uniquement.</div><span class="count">101 / 1 000</span></div>
+          <fieldset><legend>Vos coordonnées dans l'annonce</legend>
+            <p class="help">Renseignez au moins l'une des deux.</p>
+            <div class="field"><label class="label" for="d4p">Téléphone</label><div class="input" id="d4p"></div></div>
+            <div class="field"><label class="label" for="d4e">Email</label><div class="input" id="d4e">lucie.moreau@exemple.fr</div></div>
+          </fieldset>
+          <div class="actions"><span class="btn btn-default">Renvoyer l'annonce au bureau</span><span class="btn btn-outline">Annuler</span></div>
+          <div class="sep actions"><span class="btn btn-outline">Supprimer l'annonce</span></div>
+        </form>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<section class="plate" id="D5">
+  <h2><span class="chip">D5</span> Publier une annonce — aucune catégorie ouverte</h2>
+  <p class="note">Module activé mais le bureau a supprimé toutes les catégories : pas de formulaire, une phrase et un lien de retour (forme B4 de s23). Le cas ne devrait pas se produire à l'activation : les cinq catégories de départ sont créées si le domaine n'en a aucune (arbitrage Q11).</p>
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="frame-cap">ORDINATEUR · /dashboard/annonces/nouvelle — aucune catégorie</div>
+      <div class="ms"><div class="ms-col narrow">
+        <h1 class="page-h1">Publier une annonce</h1>
+        <section class="card">
+          <p>Le bureau n'a ouvert aucune catégorie d'annonces pour l'instant : vous ne pouvez pas encore publier. Revenez un peu plus tard.</p>
+          <div class="actions"><a class="btn btn-outline" href="#B1">Revenir aux annonces</a></div>
+        </section>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== E — Back-office : la file ===================== -->
+<section class="plate" id="E1">
+  <h2><span class="chip">E1</span> Bureau — « Petites annonces » : file de modération et annonces publiées</h2>
+  <p class="note"><code>/bureau/annonces</code>. Deux cartes : « À modérer » (plus ancienne d'abord, action unique « Examiner ») puis « Publiées » (plus récente d'abord, action unique « Supprimer », 25 par page, 10 sous 640 px). Tableau → cartes empilées sous 640 px (§3.5).</p>
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="frame-cap">ORDINATEUR · /bureau/annonces</div>
+      <div class="bo">
+        <nav class="bo-side" aria-label="Back-office">
+          <div class="grp">LE SITE</div><div class="item">Pages</div><div class="item">Actualités</div><div class="item">Signalements</div>
+          <div class="grp">L'ASSOCIATION</div><div class="item">Propriétaires</div><div class="item">Questions des membres</div><div class="item on">Petites annonces</div><div class="item">Documents</div>
+        </nav>
+        <div class="bo-wrap">
+          <div class="bo-top"><a class="mark"><span class="mono-square">RV</span><span class="mark-name">Rives Vertes</span></a><span class="btn btn-outline btn-44"><svg class="ico"><use href="#i-menu"/></svg>Menu</span></div>
+          <div class="bo-main">
+            <div class="toolbar">
+              <div><h1 class="bo-h1">Petites annonces</h1><p class="meta">Les annonces des membres n'apparaissent sur leur page qu'après votre accord.</p></div>
+              <a class="btn btn-outline" href="#G">Gérer les catégories</a>
+            </div>
+            <section class="card">
+              <h2 class="bo-card-title">À modérer (2)</h2>
+              <div class="tbl" role="table">
+                <div class="tr th" role="row"><div>Reçue le</div><div>Catégorie</div><div>Titre</div><div>Auteur</div><div>Action</div></div>
+                <div class="tr" role="row"><div><span class="k">Reçue le</span><span class="data">27/11/2026</span></div><div><span class="k">Catégorie</span>Services</div><div class="title-cell">Garde de chats pendant les vacances<br><span class="meta">Renvoyée après correction</span></div><div><span class="k">Auteur</span>Lucie Moreau</div><div class="act"><a class="btn btn-outline" href="#F1">Examiner</a></div></div>
+                <div class="tr" role="row"><div><span class="k">Reçue le</span><span class="data">03/12/2026</span></div><div><span class="k">Catégorie</span>Prêt de matériel</div><div class="title-cell">Débroussailleuse à prêter le week-end</div><div><span class="k">Auteur</span>Lucie Moreau</div><div class="act"><a class="btn btn-outline" href="#F1">Examiner</a></div></div>
+              </div>
+            </section>
+            <section class="card">
+              <h2 class="bo-card-title">Publiées (14)</h2>
+              <div class="tbl" role="table">
+                <div class="tr th" role="row"><div>Publiée le</div><div>Catégorie</div><div>Titre</div><div>Auteur</div><div>Action</div></div>
+                <div class="tr" role="row"><div><span class="k">Publiée le</span><span class="data">01/12/2026</span></div><div><span class="k">Catégorie</span>Entretien d'espaces verts</div><div class="title-cell">Taille de haies — coup de main proposé</div><div><span class="k">Auteur</span>Marc Lefèvre</div><div class="act"><span class="btn btn-outline">Supprimer</span></div></div>
+                <div class="tr" role="row"><div><span class="k">Publiée le</span><span class="data">20/11/2026</span></div><div><span class="k">Catégorie</span>Services</div><div class="title-cell">Covoiturage vers la gare le matin</div><div><span class="k">Auteur</span>Sophie Garnier</div><div class="act"><span class="btn btn-outline">Supprimer</span></div></div>
+                <div class="tr" role="row"><div><span class="k">Publiée le</span><span class="data">12/11/2026</span></div><div><span class="k">Catégorie</span>Prêt de matériel</div><div class="title-cell">Remorque à prêter</div><div><span class="k">Auteur</span>Lucie Moreau</div><div class="act"><span class="btn btn-outline">Supprimer</span></div></div>
+              </div>
+              <div class="pager"><span class="btn btn-outline btn-disabled" aria-disabled="true">Précédent</span><span class="meta">Page 1 sur 1</span><span class="btn btn-outline btn-disabled" aria-disabled="true">Suivant</span></div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="plate" id="E2">
+  <h2><span class="chip">E2</span> Bureau — vide et chargement</h2>
+  <p class="note">File vide : elle se vide seule, donc pas d'action (exception §3.13). Aucune catégorie : la phrase le dit et l'action est « Créer les catégories » (forme C3 de s23). Chargement : <code>skeleton</code> sur les listes seules.</p>
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="frame-cap">ORDINATEUR · /bureau/annonces — vide</div>
+      <div class="bo"><nav class="bo-side" aria-label="Back-office"><div class="grp">L'ASSOCIATION</div><div class="item">Questions des membres</div><div class="item on">Petites annonces</div></nav>
+        <div class="bo-wrap"><div class="bo-top"><a class="mark"><span class="mono-square">RV</span><span class="mark-name">Rives Vertes</span></a><span class="btn btn-outline btn-44"><svg class="ico"><use href="#i-menu"/></svg>Menu</span></div>
+          <div class="bo-main">
+            <div class="toolbar"><h1 class="bo-h1">Petites annonces</h1><a class="btn btn-outline" href="#G">Gérer les catégories</a></div>
+            <section class="card"><h2 class="bo-card-title">À modérer</h2><p>Aucune annonce à modérer. Les nouvelles annonces des membres arrivent ici.</p></section>
+            <section class="card"><h2 class="bo-card-title">Publiées</h2><p>Aucune annonce publiée pour l'instant.</p></section>
+            <section class="card"><h2 class="bo-card-title">Variante : aucune catégorie</h2>
+              <p>Aucune catégorie d'annonces : les membres ne peuvent pas encore publier.</p>
+              <div class="actions"><a class="btn btn-outline" href="#G">Créer les catégories</a></div></section>
+          </div></div></div>
+    </div>
+    <div class="frame desktop">
+      <div class="frame-cap">ORDINATEUR · /bureau/annonces — chargement</div>
+      <div class="bo"><nav class="bo-side" aria-label="Back-office"><div class="grp">L'ASSOCIATION</div><div class="item">Questions des membres</div><div class="item on">Petites annonces</div></nav>
+        <div class="bo-wrap"><div class="bo-top"><a class="mark"><span class="mono-square">RV</span><span class="mark-name">Rives Vertes</span></a><span class="btn btn-outline btn-44"><svg class="ico"><use href="#i-menu"/></svg>Menu</span></div>
+          <div class="bo-main">
+            <div class="toolbar"><h1 class="bo-h1">Petites annonces</h1><a class="btn btn-outline" href="#G">Gérer les catégories</a></div>
+            <section class="card" aria-busy="true"><h2 class="bo-card-title">À modérer</h2><div class="skel"></div><div class="skel"></div></section>
+            <section class="card" aria-busy="true"><h2 class="bo-card-title">Publiées</h2><div class="skel"></div><div class="skel"></div><div class="skel"></div></section>
+          </div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="plate" id="E3">
+  <h2><span class="chip">E3</span> Bureau — succès d'une décision, puis erreur « déjà traitée »</h2>
+  <p class="note">Retour sur la file après une décision : <code>alert</code> neutre + <code>CircleCheck</code>, ancrée sous le titre, pas de toast. Erreur : deux membres du bureau sur la même annonce, ou annonce retirée par son auteur entre-temps — <code>alert</code> <code>destructive</code>, rien n'a été modifié.</p>
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="frame-cap">ORDINATEUR · /bureau/annonces — succès et erreur</div>
+      <div class="bo"><nav class="bo-side" aria-label="Back-office"><div class="grp">L'ASSOCIATION</div><div class="item">Questions des membres</div><div class="item on">Petites annonces</div></nav>
+        <div class="bo-wrap"><div class="bo-top"><a class="mark"><span class="mono-square">RV</span><span class="mark-name">Rives Vertes</span></a><span class="btn btn-outline btn-44"><svg class="ico"><use href="#i-menu"/></svg>Menu</span></div>
+          <div class="bo-main">
+            <div class="toolbar"><h1 class="bo-h1">Petites annonces</h1><a class="btn btn-outline" href="#G">Gérer les catégories</a></div>
+            <div class="alert" role="status"><svg class="ico"><use href="#i-check"/></svg>
+              <p><strong>Annonce acceptée : « Débroussailleuse à prêter le week-end ».</strong> Elle est visible sur la page des annonces des membres, dans « Prêt de matériel ».</p></div>
+            <div class="alert" role="status"><svg class="ico"><use href="#i-check"/></svg>
+              <p><strong>Annonce rejetée : « Garde de chats pendant les vacances ».</strong> Son auteur lit votre motif dans son espace et peut la corriger.</p></div>
+            <div class="alert alert-destructive" role="alert"><svg class="ico"><use href="#i-warn"/></svg>
+              <p><strong>Cette annonce n'est plus à modérer.</strong> Un autre membre du bureau l'a déjà traitée, ou son auteur l'a supprimée. Rien n'a été modifié.</p></div>
+          </div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== F — Back-office : examiner ===================== -->
+<section class="plate" id="F1">
+  <h2><span class="chip">F1</span> Bureau — examiner une annonce</h2>
+  <p class="note"><code>/bureau/annonces/{id}</code>. L'annonce telle que les membres la liront, puis les trois décisions : un seul <code>default</code> (« Accepter telle quelle »), deux <code>outline</code>. Mobile : empilées 56 px, le principal en premier. Une annonce renvoyée après correction rappelle le motif précédent.</p>
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="frame-cap">ORDINATEUR · /bureau/annonces/{id}</div>
+      <div class="bo"><nav class="bo-side" aria-label="Back-office"><div class="grp">L'ASSOCIATION</div><div class="item">Questions des membres</div><div class="item on">Petites annonces</div><div class="item">Documents</div></nav>
+        <div class="bo-wrap"><div class="bo-top"><a class="mark"><span class="mono-square">RV</span><span class="mark-name">Rives Vertes</span></a><span class="btn btn-outline btn-44"><svg class="ico"><use href="#i-menu"/></svg>Menu</span></div>
+          <div class="bo-main" style="max-width:864px">
+            <p class="crumb"><a href="#E1">Petites annonces</a> › Examiner une annonce</p>
+            <h1 class="bo-h1">Examiner l'annonce</h1>
+            <dl class="dlist">
+              <dt>Auteur</dt><dd><a href="#">Lucie Moreau</a></dd>
+              <dt>Catégorie</dt><dd>Services</dd>
+              <dt>Reçue le</dt><dd class="data">04/12/2026 09:12</dd>
+              <dt>Historique</dt><dd>Rejetée le <span class="data">28/11/2026</span> par Marc Lefèvre : « Merci de retirer le tarif horaire… », puis renvoyée après correction.</dd>
+            </dl>
+            <section class="card">
+              <h2 class="bo-card-title">Ce que les membres liront</h2>
+              <h3 class="ad-title">Garde de chats pendant les vacances</h3>
+              <p class="ad-text">Je peux passer nourrir vos chats matin et soir pendant vos absences, dans le lotissement uniquement.</p>
+              <dl class="ad-contact"><div><dt>Email</dt><dd>lucie.moreau@exemple.fr</dd></div></dl>
+            </section>
+            <div class="actions"><span class="btn btn-default">Accepter telle quelle</span><a class="btn btn-outline" href="#F3">Modifier puis accepter</a><a class="btn btn-outline" href="#F2">Rejeter</a></div>
+          </div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="plate" id="F2">
+  <h2><span class="chip">F2</span> Bureau — rejeter avec un motif (obligatoire)</h2>
+  <p class="note"><code>dialog</code> à un champ (§2.1). Rejeter n'est pas irréversible (l'auteur corrige et renvoie) : bouton <code>default</code>, pas <code>destructive</code>. Motif vide : résumé ancré en tête du <code>dialog</code> + message sous le champ ; le <code>dialog</code> reste ouvert. Mobile : ancré en bas, boutons empilés (§3.11).</p>
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="frame-cap">ORDINATEUR · /bureau/annonces/{id} — rejet</div>
+      <div class="veil">
+        <div class="dialog" role="dialog" aria-labelledby="f2t">
+          <h2 id="f2t">Rejeter « Garde de chats pendant les vacances »</h2>
+          <div class="alert alert-destructive" role="alert"><svg class="ico"><use href="#i-warn"/></svg><p><strong>Un point à corriger.</strong> <a href="#f2m">Motif du rejet : écrivez-le pour l'auteur.</a></p></div>
+          <div class="field"><label class="label" for="f2m">Motif du rejet</label>
+            <p class="help">L'auteur le lira dans son espace. Il pourra corriger son annonce et vous la renvoyer.</p>
+            <div class="textarea err" id="f2m"></div>
+            <span class="err-msg">Écrivez le motif : l'auteur en a besoin pour corriger son annonce.</span>
+            <span class="count">0 / 500</span></div>
+          <div class="actions"><span class="btn btn-outline">Annuler</span><span class="btn btn-default">Rejeter l'annonce</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="plate" id="F3">
+  <h2><span class="chip">F3</span> Bureau — modifier puis accepter</h2>
+  <p class="note"><code>/bureau/annonces/{id}/modifier</code> : les cinq champs du membre, pré-remplis, mêmes règles et mêmes erreurs (D2). Une seule action <code>default</code>, qui modifie <strong>et</strong> accepte. L'auteur voit l'annonce telle que publiée.</p>
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="frame-cap">ORDINATEUR · /bureau/annonces/{id}/modifier</div>
+      <div class="bo"><nav class="bo-side" aria-label="Back-office"><div class="grp">L'ASSOCIATION</div><div class="item">Questions des membres</div><div class="item on">Petites annonces</div></nav>
+        <div class="bo-wrap"><div class="bo-top"><a class="mark"><span class="mono-square">RV</span><span class="mark-name">Rives Vertes</span></a><span class="btn btn-outline btn-44"><svg class="ico"><use href="#i-menu"/></svg>Menu</span></div>
+          <div class="bo-main" style="max-width:864px">
+            <p class="crumb"><a href="#E1">Petites annonces</a> › <a href="#F1">Examiner une annonce</a> › Modifier</p>
+            <h1 class="bo-h1">Modifier puis accepter</h1>
+            <div class="alert alert-muted"><svg class="ico"><use href="#i-info"/></svg><p>L'annonce sera publiée avec vos modifications. Son auteur la verra telle que vous la publiez, avec la mention « Publiée après modification par le bureau ».</p></div>
+            <form class="card">
+              <div class="field"><label class="label" for="f3c">Catégorie</label><div class="select" id="f3c"><span>Prêt de matériel</span><span aria-hidden="true">▾</span></div></div>
+              <div class="field"><label class="label" for="f3t">Titre</label><div class="input" id="f3t">Débroussailleuse à prêter le week-end</div><span class="count">37 / 80</span></div>
+              <div class="field"><label class="label" for="f3x">Texte de l'annonce</label><div class="textarea" id="f3x">Débroussailleuse thermique, prêtée le week-end. Mélange 2 temps fourni.</div><span class="count">70 / 1 000</span></div>
+              <fieldset><legend>Coordonnées de l'auteur dans l'annonce</legend>
+                <p class="help">Au moins l'une des deux.</p>
+                <div class="field"><label class="label" for="f3p">Téléphone</label><div class="input" id="f3p">06 00 00 00 02</div></div>
+                <div class="field"><label class="label" for="f3e">Email</label><div class="input" id="f3e"></div></div>
+              </fieldset>
+              <div class="actions"><span class="btn btn-default">Accepter avec ces modifications</span><span class="btn btn-outline">Annuler</span></div>
+            </form>
+          </div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="plate" id="F4">
+  <h2><span class="chip">F4</span> Bureau — supprimer une annonce publiée</h2>
+  <p class="note"><code>alert-dialog</code> depuis la ligne « Publiées » : irréversible, le bouton nomme l'acte. Aucune expiration automatique : c'est la seule voie de retrait côté bureau (critère 5).</p>
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="frame-cap">ORDINATEUR · /bureau/annonces — suppression</div>
+      <div class="veil">
+        <div class="dialog" role="alertdialog" aria-labelledby="f4t">
+          <h2 id="f4t">Supprimer « Covoiturage vers la gare le matin » ?</h2>
+          <p>L'annonce de Sophie Garnier disparaît tout de suite de la page des annonces et de son espace. Elle ne pourra pas être récupérée.</p>
+          <div class="actions"><span class="btn btn-outline">Annuler</span><span class="btn btn-destructive">Supprimer l'annonce</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== G — Catégories ===================== -->
+<section class="plate" id="G">
+  <h2><span class="chip">G</span> Bureau — catégories des annonces : écran réutilisé, non redessiné</h2>
+  <div class="note-card">
+    <p class="strong"><span class="data">/bureau/annonces/categories</span> rend <span class="data">ReportCategoriesManager</span> (s10, déjà repris par s23 et s31) tel quel.</p>
+    <ul style="list-style:disc;padding-left:24px">
+      <li>Textes propres (namespace à créer sur le patron <span class="data">BureauQuestionCategoriesPage</span>) : titre « Catégories des annonces », retour « Revenir aux annonces ».</li>
+      <li><span class="data">showRoutingEmail={false}</span> : aucun envoi, donc ni colonne ni champ d'adresse (§3.18) ; le <span class="data">dialog</span> n'a qu'un champ, « Nom » (40 caractères, compteur).</li>
+      <li><span class="data">showUsageCount</span> : chaque ligne dit son nombre d'annonces ; compteur « n sur 10 ».</li>
+      <li>11ᵉ catégorie : bouton actif, refus en <span class="data">alert</span> <span class="data">destructive</span> sous le titre (§3.10). Suppression : <span class="data">alert-dialog</span> qui dit combien d'annonces la portent.</li>
+    </ul>
+  </div>
+</section>
+</div>
+
+<script>
+  /* Chaque cadre ordinateur est recopié en cadre mobile 390 px : même contenu, mêmes états. */
+  document.querySelectorAll('.frame.desktop').forEach(function (desktop) {
+    var mobile = desktop.cloneNode(true);
+    mobile.className = 'frame mobile';
+    var cap = mobile.querySelector('.frame-cap');
+    if (cap) cap.textContent = cap.textContent.replace(/^ORDINATEUR/, 'MOBILE 390');
+    mobile.querySelectorAll('[id]').forEach(function (el) { el.id = el.id + '-m'; });
+    mobile.querySelectorAll('[for]').forEach(function (el) { el.setAttribute('for', el.getAttribute('for') + '-m'); });
+    mobile.querySelectorAll('[aria-labelledby]').forEach(function (el) { el.setAttribute('aria-labelledby', el.getAttribute('aria-labelledby') + '-m'); });
+    desktop.parentNode.insertBefore(mobile, desktop.nextSibling);
+  });
+</script>
+</body>
+</html>
