@@ -106,26 +106,43 @@ describe('getVoirieItemByIdDao', () => {
   })
 })
 
-describe('createVoirieItemAtEndTxnDao', () => {
-  it('compte les éléments du même type, puis écrit l élément à ce rang', async () => {
-    responses.current = [[[3]], [itemRow({rank: 3})]]
+/** Le statut relu sous verrou partagé : son seul nom, en mode tableau. */
+const STATUS_LOCKED = [['Bon état']]
 
-    await createVoirieItemAtEndTxnDao({
-      organizationId: ORG_ID,
-      kind: 'gate',
-      name: 'Portail du lavoir',
-      statusId: STATUS_ID,
-      message: null,
-    })
+/** Revue M1 : la relecture du statut actif, sous verrou partagé. */
+const expectActiveStatusLock = (query: {sql: string; params: unknown[]}) => {
+  expect(query.sql).toContain('from "association_category"')
+  expect(query.sql).toContain('"association_category"."id" = $1')
+  expect(query.sql).toContain('"association_category"."organization_id" = $2')
+  expect(query.sql).toContain('"association_category"."domain" = $3')
+  expect(query.sql).toContain('"association_category"."deleted_at" is null')
+  expect(query.sql).toContain('for share')
+  expect(query.params).toEqual([STATUS_ID, ORG_ID, 'voirie_status'])
+}
+
+describe('createVoirieItemAtEndTxnDao', () => {
+  const input = {
+    organizationId: ORG_ID,
+    kind: 'gate' as const,
+    name: 'Portail du lavoir',
+    statusId: STATUS_ID,
+    message: null,
+  }
+
+  it('revue M1 — relit le statut actif FOR SHARE, puis compte, puis écrit, dans la même transaction', async () => {
+    responses.current = [STATUS_LOCKED, [[3]], [itemRow({rank: 3})]]
+
+    await createVoirieItemAtEndTxnDao(input)
 
     expect(statements()[0]).toBe('begin')
-    const countQuery = sent[1]
+    expectActiveStatusLock(sent[1])
+    const countQuery = sent[2]
     expect(countQuery.sql).toContain('count(')
     expect(countQuery.sql).toContain('"voirie_item"."organization_id" = $1')
     expect(countQuery.sql).toContain('"voirie_item"."kind" = $2')
     expect(countQuery.params).toEqual([ORG_ID, 'gate'])
 
-    const insert = sent[2]
+    const insert = sent[3]
     expect(insert.sql).toContain('insert into "voirie_item"')
     expect(insert.params).toEqual(
       expect.arrayContaining([
@@ -137,6 +154,28 @@ describe('createVoirieItemAtEndTxnDao', () => {
       ])
     )
     expect(statements().at(-1)).toBe('commit')
+    expect(sent).toHaveLength(5)
+  })
+
+  it('rend l élément écrit avec le nom du statut relu', async () => {
+    responses.current = [STATUS_LOCKED, [[3]], [itemRow({rank: 3})]]
+
+    const result = await createVoirieItemAtEndTxnDao(input)
+
+    expect(result).toEqual({
+      status: 'created',
+      row: expect.objectContaining({rank: 3, statusName: 'Bon état'}),
+    })
+  })
+
+  it('revue M1 — n écrit rien quand le statut n est plus actif (supprimé entre-temps)', async () => {
+    responses.current = [[]]
+
+    const result = await createVoirieItemAtEndTxnDao(input)
+
+    expect(result).toEqual({status: 'inactive_status'})
+    expect(sent.some(({sql}) => sql.includes('count('))).toBe(false)
+    expect(sent.some(({sql}) => sql.includes('insert'))).toBe(false)
   })
 })
 
@@ -148,23 +187,32 @@ describe('updateVoirieItemTxnDao', () => {
     message: 'Rénovation prévue le 12 janvier 2027',
   }
 
-  it('verrouille la ligne de l élément du tenant avant de l écrire', async () => {
-    responses.current = [[[ITEM_ID, 'path', 1]], [itemRow()]]
+  it('revue M1 — relit le statut actif FOR SHARE avant de verrouiller l élément', async () => {
+    responses.current = [STATUS_LOCKED, [[ITEM_ID, 'path', 1]], [itemRow()]]
 
     await updateVoirieItemTxnDao(ORG_ID, ITEM_ID, input)
 
-    const lock = sent[1]
+    expect(statements()[0]).toBe('begin')
+    expectActiveStatusLock(sent[1])
+  })
+
+  it('verrouille la ligne de l élément du tenant avant de l écrire', async () => {
+    responses.current = [STATUS_LOCKED, [[ITEM_ID, 'path', 1]], [itemRow()]]
+
+    await updateVoirieItemTxnDao(ORG_ID, ITEM_ID, input)
+
+    const lock = sent[2]
     expect(lock.sql).toContain('"voirie_item"."id" = $1')
     expect(lock.sql).toContain('"voirie_item"."organization_id" = $2')
     expect(lock.sql).toContain('for update')
   })
 
   it('garde le rang quand le type ne change pas, et pose updated_at', async () => {
-    responses.current = [[[ITEM_ID, 'path', 1]], [itemRow()]]
+    responses.current = [STATUS_LOCKED, [[ITEM_ID, 'path', 1]], [itemRow()]]
 
-    await updateVoirieItemTxnDao(ORG_ID, ITEM_ID, input)
+    const result = await updateVoirieItemTxnDao(ORG_ID, ITEM_ID, input)
 
-    const update = sent[2]
+    const update = sent[3]
     expect(update.sql).toContain('update "voirie_item"')
     expect(update.sql).toContain('"updated_at" = $')
     expect(update.sql).not.toContain('"rank" = $')
@@ -175,11 +223,16 @@ describe('updateVoirieItemTxnDao', () => {
         'Rénovation prévue le 12 janvier 2027',
       ])
     )
-    expect(sent).toHaveLength(4)
+    expect(sent).toHaveLength(5)
+    expect(result).toEqual({
+      status: 'updated',
+      row: expect.objectContaining({statusName: 'Bon état'}),
+    })
   })
 
   it('au changement de type : fin de l autre liste, puis renumérotation de la liste quittée', async () => {
     responses.current = [
+      STATUS_LOCKED,
       [[ITEM_ID, 'path', 1]],
       [[2]],
       [itemRow({kind: 'gate', rank: 2})],
@@ -188,15 +241,15 @@ describe('updateVoirieItemTxnDao', () => {
 
     await updateVoirieItemTxnDao(ORG_ID, ITEM_ID, {...input, kind: 'gate'})
 
-    const countQuery = sent[2]
+    const countQuery = sent[3]
     expect(countQuery.sql).toContain('count(')
     expect(countQuery.params).toEqual([ORG_ID, 'gate'])
 
-    const update = sent[3]
+    const update = sent[4]
     expect(update.sql).toContain('"rank" = $')
     expect(update.params).toEqual(expect.arrayContaining(['gate', 2]))
 
-    const renumber = sent[4]
+    const renumber = sent[5]
     expect(renumber.sql).toContain('update "voirie_item"')
     expect(renumber.sql).toContain('"rank" = "voirie_item"."rank" - 1')
     expect(renumber.sql).toContain('"voirie_item"."organization_id" = $')
@@ -206,15 +259,24 @@ describe('updateVoirieItemTxnDao', () => {
     expect(statements().at(-1)).toBe('commit')
   })
 
-  it('ne rend rien et n écrit rien quand l élément n existe plus', async () => {
-    responses.current = [[]]
+  it('dit introuvable et n écrit rien quand l élément n existe plus', async () => {
+    responses.current = [STATUS_LOCKED, []]
 
-    const row = await updateVoirieItemTxnDao(ORG_ID, ITEM_ID, input)
+    const result = await updateVoirieItemTxnDao(ORG_ID, ITEM_ID, input)
 
-    expect(row).toBeUndefined()
+    expect(result).toEqual({status: 'not_found'})
     expect(statements()[0]).toBe('begin')
     expect(statements().at(-1)).toBe('commit')
-    expect(sent).toHaveLength(3)
+    expect(sent).toHaveLength(4)
+  })
+
+  it('revue M1 — ne verrouille ni n écrit l élément quand le statut n est plus actif', async () => {
+    responses.current = [[]]
+
+    const result = await updateVoirieItemTxnDao(ORG_ID, ITEM_ID, input)
+
+    expect(result).toEqual({status: 'inactive_status'})
+    expect(sent.some(({sql}) => sql.includes('"voirie_item"'))).toBe(false)
   })
 })
 

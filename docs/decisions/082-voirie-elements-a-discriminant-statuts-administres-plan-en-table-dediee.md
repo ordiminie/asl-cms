@@ -90,3 +90,29 @@ images de page ; un plan réduit perd ses détails).
   données sont conservées : réactiver le module rend la page telle qu'elle était.
 - Si un troisième domaine « ressource partagée » apparaît (cimetière, PRD), l'abstraction se réévalue à
   ce moment-là, pas avant.
+
+## Ajout du 7 décembre 2026 — course entre suppression d'un statut et écriture d'un élément (revue M1)
+
+La revue de s34 a relevé une course qui contournait l'arbitrage A2 (« un statut encore porté ne se
+supprime pas »). La suppression d'un statut lisait le compteur d'usage puis marquait la ligne supprimée,
+sans verrou ; la création ou la modification d'un élément vérifiait le statut « actif » dans une
+transaction, puis écrivait l'élément dans une autre. La FK `RESTRICT` ne joue pas, la suppression étant
+logique, et `withTenant` n'est pas un verrou (READ COMMITTED). Deux membres du bureau agissant en même
+temps pouvaient donc laisser un élément porter un statut supprimé : affiché publiquement, absent de
+l'écran des statuts.
+
+Correctif, sans changement de schéma :
+
+- **Écriture d'un élément** (`createVoirieItemAtEndTxnDao`, `updateVoirieItemTxnDao`) : la vérification
+  du statut se fait **dans la transaction d'écriture**, par une relecture `FOR SHARE` du statut (même
+  association, domaine `voirie_status`, `deleted_at IS NULL`) avant toute écriture. Aucune ligne → rien
+  n'est écrit, le service refuse le statut.
+- **Suppression d'un statut `voirie_status`** (`deleteAssociationCategoryService`) : verrou `FOR UPDATE`
+  de la ligne de catégorie active (`lockActiveCategoryForUpdateDao`), puis comptage d'usage, puis
+  suppression logique, dans la seule transaction du tenant. Les autres domaines ne prennent pas ce verrou
+  et gardent leur comportement.
+
+Les deux ordres possibles se résolvent : si la suppression verrouille d'abord, l'écriture attend son
+commit puis sa relecture `deleted_at IS NULL` ne rend rien ; si l'écriture verrouille d'abord, la
+suppression attend son commit puis son comptage, nouvelle instruction donc nouvel instantané en READ
+COMMITTED, voit l'élément et refuse. Pas d'interblocage : la suppression ne verrouille aucun élément.

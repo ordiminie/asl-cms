@@ -4,6 +4,7 @@ import {AssociationCategoryModel} from '@/db/models/association-category-model'
 import {
   createCategoryWithinLimitTxnDao,
   listActiveCategoriesDao,
+  lockActiveCategoryForUpdateDao,
   softDeleteCategoryDao,
   updateCategoryTxnDao,
 } from '@/db/repositories/association-category-repository'
@@ -205,7 +206,9 @@ export const updateAssociationCategoryService = async (
  * Supprime une categorie **logiquement** (critere 5) : elle disparait du
  * formulaire et de l'ecran, libere sa place sous le plafond, et les
  * signalements deja recus gardent son nom. Un statut de la voirie encore
- * porte est refuse (`CategoryInUseError`, s34 A2).
+ * porte est refuse (`CategoryInUseError`, s34 A2) : verrou `FOR UPDATE` de la
+ * categorie, puis comptage, puis suppression, dans la transaction du tenant,
+ * pour qu'aucune ecriture concurrente ne la reprenne entre-temps (revue M1).
  */
 export const deleteAssociationCategoryService = async (
   input: DeleteAssociationCategoryInput
@@ -220,6 +223,8 @@ export const deleteAssociationCategoryService = async (
 
   const row = await withTenant(organizationId, async () => {
     if (DOMAINS_REFUSING_DELETION_IN_USE.has(domain)) {
+      const locked = await lockActiveCategoryForUpdateDao(categoryId, domain)
+      if (!locked) return undefined
       const usage = await USAGE_COUNTS_OF_DOMAIN[domain](organizationId)
       const usageCount = usage[categoryId] ?? 0
       if (usageCount > 0) throw new CategoryInUseError(usageCount)

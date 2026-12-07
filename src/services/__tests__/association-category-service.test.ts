@@ -34,6 +34,7 @@ vi.mock('@/db/repositories/association-category-repository', () => ({
   createCategoryWithinLimitTxnDao: vi.fn(),
   getCategoryByIdDao: vi.fn(),
   listActiveCategoriesDao: vi.fn(),
+  lockActiveCategoryForUpdateDao: vi.fn(),
   softDeleteCategoryDao: vi.fn(),
   updateCategoryTxnDao: vi.fn(),
 }))
@@ -42,6 +43,7 @@ import {
   createCategoryWithinLimitTxnDao,
   getCategoryByIdDao,
   listActiveCategoriesDao,
+  lockActiveCategoryForUpdateDao,
   softDeleteCategoryDao,
   updateCategoryTxnDao,
 } from '@/db/repositories/association-category-repository'
@@ -51,6 +53,7 @@ import {countMemberDocumentsByCategoryDao} from '@/db/repositories/member-docume
 import {countMemberQuestionsByCategoryDao} from '@/db/repositories/member-question-repository'
 import {countSharedDocumentsByCategoryDao} from '@/db/repositories/shared-document-repository'
 import {countVoirieItemsByStatusDao} from '@/db/repositories/voirie-repository'
+import {withTenant} from '@/db/tenant-scope'
 
 import {
   createAssociationCategoryService,
@@ -116,6 +119,7 @@ const allDaos = () => [
   ...writeDaos(),
   listActiveCategoriesDao,
   getCategoryByIdDao,
+  lockActiveCategoryForUpdateDao,
   countIncidentReportsByCategoryDao,
 ]
 
@@ -128,6 +132,7 @@ beforeEach(() => {
   vi.mocked(countSharedDocumentsByCategoryDao).mockResolvedValue({})
   vi.mocked(countVoirieItemsByStatusDao).mockResolvedValue({})
   vi.mocked(getCategoryByIdDao).mockResolvedValue(categoryRow())
+  vi.mocked(lockActiveCategoryForUpdateDao).mockResolvedValue(true)
   vi.mocked(createCategoryWithinLimitTxnDao).mockResolvedValue({
     status: 'created',
     row: categoryRow(),
@@ -896,6 +901,71 @@ describe('[s34] domaine voirie_status — statuts de la voirie', () => {
     expect(softDeleteCategoryDao).toHaveBeenCalledWith(
       CATEGORY_ID,
       VOIRIE_STATUS
+    )
+  })
+
+  it('revue M1 — locks the status FOR UPDATE, then counts, then deletes, in one tenant scope', async () => {
+    setupAuthUserMocked(withRole(UserOrganizationRoleConst.OWNER))
+    const steps: {step: string; scope: string | undefined}[] = []
+    vi.mocked(lockActiveCategoryForUpdateDao).mockImplementation(async () => {
+      steps.push({step: 'lock', scope: scope.current})
+      return true
+    })
+    vi.mocked(countVoirieItemsByStatusDao).mockImplementation(async () => {
+      steps.push({step: 'count', scope: scope.current})
+      return {}
+    })
+    vi.mocked(softDeleteCategoryDao).mockImplementation(async () => {
+      steps.push({step: 'delete', scope: scope.current})
+      return categoryRow({domain: VOIRIE_STATUS, deletedAt: new Date()})
+    })
+
+    await deleteAssociationCategoryService({
+      organizationId: ORG_ID,
+      domain: VOIRIE_STATUS,
+      categoryId: CATEGORY_ID,
+    })
+
+    expect(lockActiveCategoryForUpdateDao).toHaveBeenCalledWith(
+      CATEGORY_ID,
+      VOIRIE_STATUS
+    )
+    expect(steps).toEqual([
+      {step: 'lock', scope: ORG_ID},
+      {step: 'count', scope: ORG_ID},
+      {step: 'delete', scope: ORG_ID},
+    ])
+    expect(withTenant).toHaveBeenCalledTimes(1)
+  })
+
+  it('revue M1 — says not found, without counting or writing, when the status is no longer active', async () => {
+    setupAuthUserMocked(withRole(UserOrganizationRoleConst.OWNER))
+    vi.mocked(lockActiveCategoryForUpdateDao).mockResolvedValue(false)
+
+    await expect(
+      deleteAssociationCategoryService({
+        organizationId: ORG_ID,
+        domain: VOIRIE_STATUS,
+        categoryId: CATEGORY_ID,
+      })
+    ).rejects.toThrow(NotFoundError)
+    expect(countVoirieItemsByStatusDao).not.toHaveBeenCalled()
+    expect(softDeleteCategoryDao).not.toHaveBeenCalled()
+  })
+
+  it('revue M1 — takes no row lock in the other domains', async () => {
+    setupAuthUserMocked(withRole(UserOrganizationRoleConst.OWNER))
+
+    await deleteAssociationCategoryService({
+      organizationId: ORG_ID,
+      domain: CategoryDomainConst.REPORT,
+      categoryId: CATEGORY_ID,
+    })
+
+    expect(lockActiveCategoryForUpdateDao).not.toHaveBeenCalled()
+    expect(softDeleteCategoryDao).toHaveBeenCalledWith(
+      CATEGORY_ID,
+      CategoryDomainConst.REPORT
     )
   })
 

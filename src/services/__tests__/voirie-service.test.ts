@@ -179,11 +179,15 @@ beforeEach(() => {
   vi.mocked(getVoiriePlanDao).mockResolvedValue(undefined)
   vi.mocked(listActiveCategoriesDao).mockResolvedValue([statusRow()])
   vi.mocked(getVoirieItemByIdDao).mockResolvedValue(itemRow(PATH_1, 'path', 0))
-  vi.mocked(createVoirieItemAtEndTxnDao).mockImplementation(async (input) =>
-    itemRow(PATH_2, input.kind, 2, input)
-  )
+  vi.mocked(createVoirieItemAtEndTxnDao).mockImplementation(async (input) => ({
+    status: 'created',
+    row: itemRow(PATH_2, input.kind, 2, input),
+  }))
   vi.mocked(updateVoirieItemTxnDao).mockImplementation(
-    async (_org, id, input) => itemRow(id, input.kind, 0, input)
+    async (_org, id, input) => ({
+      status: 'updated',
+      row: itemRow(id, input.kind, 0, input),
+    })
   )
   vi.mocked(deleteVoirieItemAndRenumberTxnDao).mockResolvedValue(true)
   vi.mocked(reorderVoirieItemsTxnDao).mockResolvedValue(undefined)
@@ -313,7 +317,7 @@ describe.each([
     let createdUnder: string | undefined
     vi.mocked(createVoirieItemAtEndTxnDao).mockImplementation(async (input) => {
       createdUnder = scope.current
-      return itemRow(PATH_2, input.kind, 2, input)
+      return {status: 'created', row: itemRow(PATH_2, input.kind, 2, input)}
     })
 
     const created = await createVoirieItemService(itemInput({message: '  '}))
@@ -332,10 +336,12 @@ describe.each([
   })
 
   it('modifie le statut et le message d un élément', async () => {
-    vi.mocked(listActiveCategoriesDao).mockResolvedValue([
-      statusRow(),
-      statusRow(OTHER_STATUS_ID, 'À réparer'),
-    ])
+    vi.mocked(updateVoirieItemTxnDao).mockImplementation(
+      async (_org, id, input) => ({
+        status: 'updated',
+        row: itemRow(id, input.kind, 0, {...input, statusName: 'À réparer'}),
+      })
+    )
 
     const updated = await updateVoirieItemService({
       ...itemInput({statusId: OTHER_STATUS_ID, message: 'Nids-de-poule'}),
@@ -352,7 +358,7 @@ describe.each([
   })
 
   it('dit introuvable un élément modifié ou supprimé qui n existe plus', async () => {
-    vi.mocked(updateVoirieItemTxnDao).mockResolvedValue(undefined)
+    vi.mocked(updateVoirieItemTxnDao).mockResolvedValue({status: 'not_found'})
     vi.mocked(deleteVoirieItemAndRenumberTxnDao).mockResolvedValue(false)
 
     await expect(
@@ -372,8 +378,13 @@ describe.each([
     )
   })
 
-  it('choix 11 — refuse un statut d un autre domaine, d une autre association ou supprimé', async () => {
-    vi.mocked(listActiveCategoriesDao).mockResolvedValue([statusRow()])
+  it('choix 11 / revue M1 — refuse un statut inactif (autre domaine, autre association, supprimé entre-temps), sans rien écrire', async () => {
+    vi.mocked(createVoirieItemAtEndTxnDao).mockResolvedValue({
+      status: 'inactive_status',
+    })
+    vi.mocked(updateVoirieItemTxnDao).mockResolvedValue({
+      status: 'inactive_status',
+    })
 
     await expect(
       createVoirieItemService(itemInput({statusId: OTHER_STATUS_ID}))
@@ -384,12 +395,26 @@ describe.each([
         itemId: PATH_1,
       })
     ).rejects.toThrow(ValidationError)
-    expect(listActiveCategoriesDao).toHaveBeenCalledWith(
-      ORG_ID,
-      'voirie_status'
+  })
+
+  it('revue M1 — vérifie le statut dans la transaction d écriture, jamais par une lecture séparée', async () => {
+    const scopes: (string | undefined)[] = []
+    vi.mocked(createVoirieItemAtEndTxnDao).mockImplementation(async (input) => {
+      scopes.push(scope.current)
+      return {status: 'created', row: itemRow(PATH_2, input.kind, 2, input)}
+    })
+    vi.mocked(updateVoirieItemTxnDao).mockImplementation(
+      async (_org, id, input) => {
+        scopes.push(scope.current)
+        return {status: 'updated', row: itemRow(id, input.kind, 0, input)}
+      }
     )
-    expect(createVoirieItemAtEndTxnDao).not.toHaveBeenCalled()
-    expect(updateVoirieItemTxnDao).not.toHaveBeenCalled()
+
+    await createVoirieItemService(itemInput())
+    await updateVoirieItemService({...itemInput(), itemId: PATH_1})
+
+    expect(listActiveCategoriesDao).not.toHaveBeenCalled()
+    expect(scopes).toEqual([ORG_ID, ORG_ID])
   })
 
   it('liste les statuts actifs pour le formulaire', async () => {

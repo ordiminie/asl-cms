@@ -1,4 +1,13 @@
-import {and, asc, count, eq, getTableColumns, gt, sql} from 'drizzle-orm'
+import {
+  and,
+  asc,
+  count,
+  eq,
+  getTableColumns,
+  gt,
+  isNull,
+  sql,
+} from 'drizzle-orm'
 
 import {associationCategory} from '@/db/models/association-category-model'
 import {
@@ -8,6 +17,7 @@ import {
 } from '@/db/models/voirie-item-model'
 import {voiriePlan, VoiriePlanModel} from '@/db/models/voirie-plan-model'
 import {getDb} from '@/db/tenant-scope'
+import {CategoryDomainConst} from '@/services/types/domain/association-category-types'
 
 /**
  * Chemins, portails et plan de la voirie (s34, ADR 082). Sous RLS forcee :
@@ -25,6 +35,19 @@ export type VoirieItemWriteInput = Pick<
 export type CreateVoirieItemDaoInput = VoirieItemWriteInput & {
   organizationId: string
 }
+
+/**
+ * `inactive_status` : le statut n'est pas (ou plus) un statut actif de la
+ * voirie de cette association, relu sous verrou dans la transaction
+ * d'ecriture (revue M1) ; rien n'a ete ecrit.
+ */
+export type CreateVoirieItemResult =
+  {status: 'created'; row: VoirieItemRow} | {status: 'inactive_status'}
+
+export type UpdateVoirieItemResult =
+  | {status: 'updated'; row: VoirieItemRow}
+  | {status: 'not_found'}
+  | {status: 'inactive_status'}
 
 export type ReplaceVoiriePlanDaoInput = Pick<
   VoiriePlanModel,
@@ -46,6 +69,33 @@ const selectItemWithStatus = () =>
       associationCategory,
       eq(voirieItem.statusId, associationCategory.id)
     )
+
+/**
+ * Relit le statut **actif** du domaine `voirie_status` de l'association sous
+ * verrou partage (revue M1, ADR 082) : une suppression concurrente du statut,
+ * qui le verrouille `FOR UPDATE` avant de compter ses usages, attend la fin de
+ * cette transaction ; si elle est passee avant, la relecture ne rend rien.
+ * Rend le nom du statut, ou `undefined`.
+ */
+const lockActiveStatus = async (
+  tx: VoirieTxn,
+  organizationId: string,
+  statusId: string
+): Promise<string | undefined> => {
+  const [status] = await tx
+    .select({name: associationCategory.name})
+    .from(associationCategory)
+    .where(
+      and(
+        eq(associationCategory.id, statusId),
+        eq(associationCategory.organizationId, organizationId),
+        eq(associationCategory.domain, CategoryDomainConst.VOIRIE_STATUS),
+        isNull(associationCategory.deletedAt)
+      )
+    )
+    .for('share')
+  return status?.name
+}
 
 const countOfKind = async (
   tx: VoirieTxn,
@@ -98,30 +148,48 @@ export const getVoirieItemByIdDao = async (
   return row
 }
 
-/** Ecrit l'element **a la fin** de la liste de son type. */
+/**
+ * Ecrit l'element **a la fin** de la liste de son type, apres avoir relu son
+ * statut actif sous verrou, dans la meme transaction (revue M1).
+ */
 export const createVoirieItemAtEndTxnDao = async (
   input: CreateVoirieItemDaoInput
-): Promise<VoirieItemModel> =>
+): Promise<CreateVoirieItemResult> =>
   getDb().transaction(async (tx) => {
+    const statusName = await lockActiveStatus(
+      tx,
+      input.organizationId,
+      input.statusId
+    )
+    if (statusName === undefined) return {status: 'inactive_status'}
+
     const rank = await countOfKind(tx, input.organizationId, input.kind)
     const [row] = await tx
       .insert(voirieItem)
       .values({...input, rank})
       .returning()
-    return row
+    return {status: 'created', row: {...row, statusName}}
   })
 
 /**
- * Modifie un element sous verrou de sa ligne. Un changement de type le place
- * a la fin de l'autre liste et renumerote la liste quittee, dans la meme
- * transaction (ADR 082, Consequences).
+ * Modifie un element sous verrou de sa ligne, apres avoir relu son statut
+ * actif sous verrou (revue M1). Un changement de type le place a la fin de
+ * l'autre liste et renumerote la liste quittee, dans la meme transaction
+ * (ADR 082, Consequences).
  */
 export const updateVoirieItemTxnDao = async (
   organizationId: string,
   itemId: string,
   input: VoirieItemWriteInput
-): Promise<VoirieItemModel | undefined> =>
+): Promise<UpdateVoirieItemResult> =>
   getDb().transaction(async (tx) => {
+    const statusName = await lockActiveStatus(
+      tx,
+      organizationId,
+      input.statusId
+    )
+    if (statusName === undefined) return {status: 'inactive_status'}
+
     const [current] = await tx
       .select({id: voirieItem.id, kind: voirieItem.kind, rank: voirieItem.rank})
       .from(voirieItem)
@@ -132,7 +200,7 @@ export const updateVoirieItemTxnDao = async (
         )
       )
       .for('update')
-    if (!current) return undefined
+    if (!current) return {status: 'not_found'}
 
     const kindChanged = current.kind !== input.kind
     const rank = kindChanged
@@ -152,7 +220,7 @@ export const updateVoirieItemTxnDao = async (
     if (kindChanged) {
       await closeGap(tx, organizationId, current.kind, current.rank)
     }
-    return row
+    return {status: 'updated', row: {...row, statusName}}
   })
 
 /** Supprime un element **et** renumerote sa liste, sans trou. */

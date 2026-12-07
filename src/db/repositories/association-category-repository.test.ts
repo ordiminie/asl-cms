@@ -32,7 +32,10 @@ vi.mock('@/db/tenant-scope', () => ({
   },
 }))
 
-import {createStartingCategoriesIfNoneTxnDao} from './association-category-repository'
+import {
+  createStartingCategoriesIfNoneTxnDao,
+  lockActiveCategoryForUpdateDao,
+} from './association-category-repository'
 
 const ORG_ID = '11111111-1111-4111-8111-111111111111'
 const NAMES = ['Divers', 'Services']
@@ -116,5 +119,35 @@ describe('createStartingCategoriesIfNoneTxnDao', () => {
 
     expect(sent).toEqual([])
     expect(created).toBe(0)
+  })
+})
+
+describe('lockActiveCategoryForUpdateDao', () => {
+  const CATEGORY_ID = '44444444-4444-4444-8444-444444444444'
+
+  it('revue M1 — verrouille FOR UPDATE la catégorie active du domaine', async () => {
+    responses.current = [[[CATEGORY_ID]]]
+
+    const locked = await lockActiveCategoryForUpdateDao(
+      CATEGORY_ID,
+      'voirie_status'
+    )
+
+    const [{sql, params}] = sent
+    expect(sql).toContain('from "association_category"')
+    expect(sql).toContain('"association_category"."id" = $1')
+    expect(sql).toContain('"association_category"."domain" = $2')
+    expect(sql).toContain('"association_category"."deleted_at" is null')
+    expect(sql).toContain('for update')
+    expect(params).toEqual([CATEGORY_ID, 'voirie_status'])
+    expect(locked).toBe(true)
+  })
+
+  it('dit qu il n a rien verrouillé quand la catégorie n est plus active', async () => {
+    responses.current = [[]]
+
+    expect(
+      await lockActiveCategoryForUpdateDao(CATEGORY_ID, 'voirie_status')
+    ).toBe(false)
   })
 })

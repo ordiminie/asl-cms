@@ -368,3 +368,20 @@ navigation, `e2e/backup-restore.spec.ts`. Inchangés et verts : `action-matrix-t
   sonde `/modules/[module]`, restauration s12c.
 - Revue passée (`Ship allowed: yes`), CI verte ; déploiement avec le prochain passage en production ;
   activation chez La Fourche par le SuperAdmin, puis saisie des chemins, portails et du plan par le bureau.
+
+## Correctif de revue (arbitrage du 7 décembre 2026)
+
+La revue du 7 décembre (`docs/reviews/s34-module-voirie.md`) autorise la livraison mais relève un
+**major M1** : une course entre la suppression d'un statut et l'écriture d'un élément contourne
+l'arbitrage A2. Décision de l'utilisatrice : **corriger avant de livrer**. Les mineurs m1 à m3 restent
+consignés dans la revue pour le tour final des mineurs, sans correctif dans cette story.
+
+12. [x] **M1 — Statut verrouillé dans la transaction d'écriture.** Création et modification d'un
+    élément : la vérification « statut actif du domaine `voirie_status` » se fait **dans la même
+    transaction** que l'écriture de l'élément, avec une relecture `FOR SHARE` du statut
+    (`deleted_at IS NULL`). Suppression d'un statut `voirie_status` : verrouillage `FOR UPDATE` de la
+    ligne de catégorie, puis comptage d'usage, puis suppression logique, dans une seule transaction.
+    **Vérif** : tests du repository (SQL émis : `FOR SHARE` / `FOR UPDATE`, ordre verrou → comptage →
+    écriture dans un même scope) et du service (statut supprimé entre-temps → refus, aucune écriture).
+    Le cas est documenté dans l'ADR 082 par un ajout daté — l'ADR n'étant pas encore accepté sur
+    `main`, il voyage avec la story.

@@ -122,25 +122,6 @@ const readVoirie = (organizationId: string) =>
   )
 
 /**
- * Le statut doit etre un statut **actif** du domaine `voirie_status` de cette
- * association (choix 11) : lu sous le tenant, jamais pris sur parole. Rend son
- * nom pour la reponse.
- */
-const requireActiveStatus = async (
-  organizationId: string,
-  statusId: string
-): Promise<string> => {
-  const statuses = await withTenant(organizationId, () =>
-    listActiveCategoriesDao(organizationId, CategoryDomainConst.VOIRIE_STATUS)
-  )
-  const status = statuses.find((row) => row.id === statusId)
-  if (!status) {
-    throw new ValidationError(UNKNOWN_STATUS)
-  }
-  return status.name
-}
-
-/**
  * Un echec d'effacement laisse un fichier orphelin, jamais une operation en
  * echec : la ligne est deja juste en base.
  */
@@ -220,7 +201,12 @@ export const getVoirieItemForBureauService = async (
   return toBureauItemDto(row)
 }
 
-/** Cree un chemin ou un portail, **a la fin** de sa liste (critere 1). */
+/**
+ * Cree un chemin ou un portail, **a la fin** de sa liste (critere 1). Le
+ * statut doit etre un statut **actif** du domaine `voirie_status` de cette
+ * association (choix 11) : verifie sous verrou dans la transaction
+ * d'ecriture, jamais pris sur parole ni lu a part (revue M1).
+ */
 export const createVoirieItemService = async (
   input: CreateVoirieItemInput
 ): Promise<BureauVoirieItemDTO> => {
@@ -231,9 +217,8 @@ export const createVoirieItemService = async (
 
   const {organizationId, kind, name, statusId, message} = parsed.data
   await requireVoirieManager(organizationId)
-  const statusName = await requireActiveStatus(organizationId, statusId)
 
-  const row = await withTenant(organizationId, () =>
+  const result = await withTenant(organizationId, () =>
     createVoirieItemAtEndTxnDao({
       organizationId,
       kind,
@@ -242,7 +227,10 @@ export const createVoirieItemService = async (
       message,
     })
   )
-  return toBureauItemDto({...row, statusName})
+  if (result.status === 'inactive_status') {
+    throw new ValidationError(UNKNOWN_STATUS)
+  }
+  return toBureauItemDto(result.row)
 }
 
 /**
@@ -259,9 +247,8 @@ export const updateVoirieItemService = async (
 
   const {organizationId, itemId, kind, name, statusId, message} = parsed.data
   await requireVoirieManager(organizationId)
-  const statusName = await requireActiveStatus(organizationId, statusId)
 
-  const row = await withTenant(organizationId, () =>
+  const result = await withTenant(organizationId, () =>
     updateVoirieItemTxnDao(organizationId, itemId, {
       kind,
       name,
@@ -269,10 +256,13 @@ export const updateVoirieItemService = async (
       message,
     })
   )
-  if (!row) {
+  if (result.status === 'inactive_status') {
+    throw new ValidationError(UNKNOWN_STATUS)
+  }
+  if (result.status === 'not_found') {
     throw new NotFoundError(ITEM_NOT_FOUND)
   }
-  return toBureauItemDto({...row, statusName})
+  return toBureauItemDto(result.row)
 }
 
 /** Supprime un element ; sa liste est renumerotee sans trou. */
