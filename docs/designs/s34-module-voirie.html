@@ -1,0 +1,740 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>s34 — Voirie (maquette de référence)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Source+Serif+4:wght@600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  /* Tokens copiés de docs/design-system.md §1.1 et §1.9 — clair seul (ADR 033). Rien d'autre. */
+  :root {
+    --radius: 0.5rem;
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.22 0.015 250);
+    --card: oklch(1 0 0);
+    --muted: oklch(0.972 0.005 240);
+    --muted-foreground: oklch(0.45 0.02 245);
+    --border: oklch(0.9 0.008 245);
+    --input: oklch(0.66 0.014 245);
+    --ring: oklch(0.55 0.11 235);
+    --primary: oklch(0.35 0.06 240);
+    --primary-foreground: oklch(0.985 0.003 240);
+    --secondary: oklch(0.965 0.006 240);
+    --secondary-foreground: oklch(0.3 0.02 245);
+    --destructive: oklch(0.48 0.17 27);
+    --destructive-foreground: oklch(0.99 0.01 27);
+    --destructive-text: oklch(0.48 0.17 27);
+    --link: oklch(0.45 0.13 250);
+    --overlay: oklch(0.22 0.015 250 / 0.5);
+    --accent-hue: 195;
+    --accent-solid: oklch(0.55 0.1 var(--accent-hue));
+    --sidebar: oklch(0.985 0.004 250);
+    --sidebar-foreground: oklch(0.26 0.015 250);
+    --sidebar-accent: oklch(0.93 0.012 245);
+    --sidebar-border: oklch(0.91 0.008 245);
+    --table-stripe: oklch(0.99 0.002 250);
+    --font-sans: 'Public Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--muted); color: var(--foreground); font-family: var(--font-sans); font-size: 17px; line-height: 1.6; }
+  a { color: var(--link); text-decoration: underline; text-underline-offset: 4px; }
+  p { margin: 0; }
+  h1, h2, h3 { margin: 0; text-wrap: pretty; }
+  ul, ol { margin: 0; padding: 0; list-style: none; }
+  dl, dd { margin: 0; }
+  figure { margin: 0; }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+  /* Planche */
+  .doc { max-width: 1248px; margin: 0 auto; padding: 32px 16px 64px; }
+  .doc > header h1 { font-family: var(--font-serif); font-size: 34px; line-height: 1.15; font-weight: 600; margin: 0 0 8px; }
+  .doc > header p { margin: 0 0 8px; max-width: 68ch; }
+  .plate { margin-top: 48px; }
+  .plate > h2 { font-size: 20px; line-height: 1.3; font-weight: 600; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0 0 8px; }
+  .chip { font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.1em; background: var(--primary); color: var(--primary-foreground); border-radius: 4px; padding: 4px 8px; }
+  .note { font-size: 15px; color: var(--muted-foreground); max-width: 68ch; margin: 0 0 16px; }
+  .note-card { background: var(--background); border: 1px solid var(--border); border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 12px; max-width: 68ch; }
+  .frames { display: flex; flex-direction: column; gap: 24px; align-items: flex-start; }
+  .frame { container-type: inline-size; background: var(--background); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .frame.desktop { width: 100%; }
+  .frame.mobile { width: 390px; max-width: 100%; }
+  .frame-cap { font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.1em; color: var(--muted-foreground); padding: 8px 16px; border-bottom: 1px solid var(--border); background: var(--muted); }
+  .new { outline: 1px dashed var(--input); outline-offset: 4px; }
+
+  /* Primitives */
+  .ico { width: 20px; height: 20px; flex-shrink: 0; }
+  .ico-16 { width: 16px; height: 16px; flex-shrink: 0; }
+  .meta { font-size: 15px; line-height: 1.5; color: var(--muted-foreground); }
+  .data { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .strong { font-weight: 600; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 24px; border-radius: var(--radius); font-size: 16px; font-weight: 600; font-family: var(--font-sans); line-height: 1; border: 1px solid transparent; white-space: nowrap; text-decoration: none; flex-shrink: 0; }
+  .btn-default { background: var(--primary); color: var(--primary-foreground); }
+  .btn-outline { background: var(--background); color: var(--foreground); border-color: var(--input); }
+  .btn-destructive { background: var(--destructive); color: var(--destructive-foreground); }
+  .btn-disabled { opacity: 0.45; }
+  .btn-44 { height: 44px; padding: 0 12px; }
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .badge { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; line-height: 1.5; border-radius: 999px; padding: 0 12px; border: 1px solid var(--border); background: var(--background); color: var(--foreground); white-space: nowrap; }
+  .alert { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; background: var(--background); }
+  .alert .ico { color: var(--primary); margin-top: 4px; }
+  .alert > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .alert-muted { background: var(--muted); }
+  .alert-destructive { border: 2px solid var(--destructive); }
+  .alert-destructive .ico { color: var(--destructive); }
+  .alert-destructive strong { color: var(--destructive-text); }
+  .alert ul { list-style: disc; padding-left: 24px; }
+  .skel { background: var(--muted); border-radius: var(--radius); height: 72px; }
+  .skel-sm { height: 24px; width: 40%; }
+  .sep { border-top: 1px solid var(--border); padding-top: 32px; }
+  .progress { height: 8px; border-radius: 999px; background: var(--muted); overflow: hidden; position: relative; }
+  .progress::after { content: ''; position: absolute; left: 24%; width: 32%; top: 0; bottom: 0; border-radius: 999px; background: var(--primary); }
+
+  /* Champs */
+  .field { display: flex; flex-direction: column; gap: 8px; }
+  .label { font-size: 16px; font-weight: 500; line-height: 1.4; }
+  .opt { color: var(--muted-foreground); font-weight: 400; }
+  .help { font-size: 16px; color: var(--muted-foreground); }
+  .input, .select, .textarea { font: inherit; font-size: 17px; border: 1px solid var(--input); border-radius: var(--radius); padding: 0 12px; height: 48px; background: var(--background); color: var(--foreground); width: 100%; display: flex; align-items: center; justify-content: space-between; min-width: 0; overflow-wrap: anywhere; }
+  .textarea { height: auto; min-height: 120px; padding: 12px; align-items: flex-start; white-space: pre-wrap; }
+  .input.err, .textarea.err, .select.err { border: 2px solid var(--destructive); }
+  .placeholder { color: var(--muted-foreground); }
+  .count { font-size: 15px; color: var(--muted-foreground); text-align: right; font-variant-numeric: tabular-nums; }
+  .count.over { color: var(--destructive-text); font-weight: 600; }
+  .err-msg { font-size: 16px; font-weight: 500; color: var(--destructive-text); }
+  fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  legend { font-size: 16px; font-weight: 500; padding: 0; margin-bottom: 8px; }
+  .radios { display: flex; gap: 12px; flex-wrap: wrap; }
+  .radio { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 16px; border: 1px solid var(--input); border-radius: var(--radius); }
+  .radio::before { content: ''; width: 20px; height: 20px; border-radius: 999px; border: 1px solid var(--input); flex-shrink: 0; }
+  .radio.on { border: 2px solid var(--primary); }
+  .radio.on::before { border: 6px solid var(--primary); }
+  .drop { border: 1px dashed var(--input); border-radius: var(--radius); padding: 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+
+  /* Site public — gabarit 1200 px, colonne 68 ch (§1.6, §4) */
+  .pub-band { padding: 16px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; }
+  .pub-band.foot { border-bottom: 0; border-top: 1px solid var(--border); background: var(--muted); }
+  .mark { display: flex; align-items: center; gap: 12px; min-width: 0; color: var(--foreground); text-decoration: none; }
+  .mono-square { width: 44px; height: 44px; border-radius: var(--radius); background: var(--accent-solid); color: var(--primary-foreground); font-family: var(--font-serif); font-weight: 600; display: grid; place-items: center; flex-shrink: 0; }
+  .mono-square.sq-34 { width: 34px; height: 34px; font-size: 15px; }
+  .mark-name { font-family: var(--font-serif); font-weight: 600; font-size: 20px; }
+  .pub { padding: 48px 44px 64px; }
+  .pub-col { max-width: 68ch; margin: 0 auto; display: flex; flex-direction: column; gap: 32px; font-size: 18px; line-height: 1.65; }
+  .pub-h1 { font-family: var(--font-serif); font-size: 34px; line-height: 1.15; font-weight: 600; }
+  .pub-h2 { font-family: var(--font-serif); font-size: 26px; line-height: 1.2; font-weight: 600; }
+  .pub-sec { display: flex; flex-direction: column; gap: 16px; }
+  .plan-band { background: var(--muted); border-radius: var(--radius); display: flex; justify-content: center; }
+  .plan-img { height: 520px; aspect-ratio: 3 / 4; max-width: 100%; background: var(--background); border: 1px solid var(--border); }
+  .plan-img svg { width: 100%; height: 100%; display: block; }
+  .plan-img.small { height: 240px; }
+  .items > li { padding: 16px 0; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+  .items > li:first-child { border-top: 0; padding-top: 0; }
+  .item-head { display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; }
+  .item-name { font-size: 18px; line-height: 1.5; font-weight: 600; }
+  .item-msg { white-space: pre-wrap; }
+
+  /* Back-office — barre 248 px → tiroir sous lg (§1.6) */
+  .bo { display: flex; min-height: 480px; }
+  .bo-side { width: 248px; flex-shrink: 0; background: var(--sidebar); border-right: 1px solid var(--sidebar-border); padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; font-size: 16px; color: var(--sidebar-foreground); }
+  .bo-side .grp { font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.1em; color: var(--muted-foreground); padding: 12px 8px 4px; }
+  .bo-side .item { padding: 8px; border-radius: var(--radius); }
+  .bo-side .item.on { background: var(--sidebar-accent); font-weight: 600; }
+  .bo-side .item.new { outline-offset: -1px; }
+  .bo-wrap { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+  .bo-top { display: none; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; background: var(--sidebar); border-bottom: 1px solid var(--border); }
+  .bo-top .mark-name { font-size: 18px; }
+  .bo-main { padding: 24px 32px; display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+  .bo-main.narrow { max-width: calc(68ch + 64px); }
+  .crumb { font-size: 15px; color: var(--muted-foreground); }
+  .bo-h1 { font-family: var(--font-serif); font-size: 34px; line-height: 1.15; font-weight: 600; }
+  .card { border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; display: flex; flex-direction: column; gap: 16px; background: var(--card); min-width: 0; }
+  .bo-card-title { font-size: 20px; line-height: 1.3; font-weight: 600; }
+  .toolbar { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+  .toolbar .intro { display: flex; flex-direction: column; gap: 8px; max-width: 60ch; }
+
+  /* <SortableList /> (§2.4) — poignée + Monter / Descendre de premier rang */
+  .sort > li { display: grid; grid-template-columns: 44px 88px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 72px; padding: 12px 0; border-top: 1px solid var(--border); }
+  .sort > li:first-child { border-top: 0; padding-top: 0; }
+  .sort > li:last-child { padding-bottom: 0; }
+  .grip { width: 44px; align-self: stretch; display: grid; place-items: center; color: var(--muted-foreground); }
+  .rank { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 15px; background: var(--secondary); color: var(--secondary-foreground); border-radius: 999px; padding: 0 12px; justify-self: start; white-space: nowrap; }
+  .row-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .row-info .meta { overflow-wrap: anywhere; }
+  .row-acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .undo { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--muted); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; }
+  .empty-line { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+
+  /* Dialogues */
+  .veil { background: var(--overlay); padding: 48px 24px; display: flex; justify-content: center; align-items: center; }
+  .dialog { background: var(--background); border: 1px solid var(--border); border-radius: 12px; padding: 24px; width: 100%; max-width: 512px; display: flex; flex-direction: column; gap: 16px; /* shadow-lg du socle, §1.4 */ box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1); }
+  .dialog h2 { font-size: 20px; line-height: 1.3; font-weight: 600; }
+  .dialog .actions { justify-content: flex-end; }
+
+  @container (max-width: 1023px) {
+    .bo-side { display: none; }
+    .bo-top { display: flex; }
+  }
+  @container (max-width: 640px) {
+    .pub-band { padding: 12px 18px; }
+    .pub { padding: 32px 18px 48px; }
+    .pub-col { gap: 24px; }
+    .plan-band { margin: 0 -18px; border-radius: 0; }
+    .plan-img { height: auto; width: 100%; max-height: 520px; }
+    .bo-main { padding: 24px 16px; }
+    .card { padding: 16px; }
+    .btn { height: 56px; font-size: 17px; width: 100%; white-space: normal; text-align: center; }
+    .btn-44 { height: 44px; width: auto; }
+    .bo-top .btn { width: auto; }
+    .actions { flex-direction: column; align-items: stretch; }
+    .input, .select { height: 56px; }
+    .radio { min-height: 56px; flex: 1 1 100%; }
+    .toolbar { flex-direction: column; align-items: stretch; }
+    .drop-zone { display: none; }
+    .drop { border: 0; padding: 0; align-items: stretch; text-align: left; }
+    .sort > li { grid-template-columns: 44px minmax(0, 1fr); grid-template-areas: "grip rank" "grip info" "acts acts"; row-gap: 8px; }
+    .sort > li > .grip { grid-area: grip; }
+    .sort > li > .rank { grid-area: rank; }
+    .sort > li > .row-info { grid-area: info; }
+    .sort > li > .row-acts { grid-area: acts; display: grid; grid-template-columns: 1fr 1fr; }
+    .sort > li > .row-acts .btn-44 { width: 100%; }
+    .sort > li > .row-acts .btn:last-child { grid-column: 1 / -1; height: 56px; }
+    .undo { flex-direction: column; align-items: stretch; }
+    .veil { padding: 48px 0 0; align-items: flex-end; }
+    .dialog { border-radius: 12px 12px 0 0; max-width: none; padding: 24px 16px; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-grip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></symbol>
+  <!-- Plan fictif : traits neutres, aucun nom réel -->
+  <symbol id="i-plan" viewBox="0 0 300 400" fill="none" stroke-linecap="round">
+    <rect x="0" y="0" width="300" height="400" fill="var(--background)"/>
+    <path d="M40 30 C 90 120, 60 220, 120 370" stroke="var(--input)" stroke-width="10"/>
+    <path d="M30 160 L 270 140" stroke="var(--input)" stroke-width="8"/>
+    <path d="M150 150 C 170 220, 230 260, 260 360" stroke="var(--input)" stroke-width="8"/>
+    <path d="M80 260 L 220 250" stroke="var(--input)" stroke-width="6"/>
+    <path d="M200 40 L 190 145" stroke="var(--input)" stroke-width="6"/>
+    <rect x="52" y="22" width="14" height="14" fill="var(--muted-foreground)"/>
+    <rect x="262" y="134" width="14" height="14" fill="var(--muted-foreground)"/>
+    <rect x="112" y="362" width="14" height="14" fill="var(--muted-foreground)"/>
+  </symbol>
+</svg>
+
+<template id="side">
+  <div class="grp">LE SITE</div>
+  <div class="item">Pages</div>
+  <div class="item">Page d'accueil</div>
+  <div class="item">Actualités</div>
+  <div class="item">Analyses d'eau</div>
+  <div class="item on new">Voirie</div>
+  <div class="item">Navigation</div>
+  <div class="item">…</div>
+  <div class="grp">L'ASSOCIATION</div>
+  <div class="item">Propriétaires</div>
+  <div class="item">…</div>
+</template>
+
+<div class="doc">
+<header>
+  <p class="chip" style="display:inline-block;margin-bottom:8px">Maquette de référence — ne pas copier en production</p>
+  <h1>s34 — Voirie : état des chemins et des portails</h1>
+  <p>Association fictive « Rives Vertes » (RV, teinte 195). Aujourd'hui : 07/12/2026. Noms de chemins et de portails <strong>inventés</strong> (dépôt public, aucune donnée client). Statuts : ceux créés à l'activation du module — Bon état, À réparer, Travaux en cours, À remplacer, Fait — tous rendus par <strong>le même badge neutre</strong>, sans couleur par statut.</p>
+  <p class="meta">Chaque planche : cadre ordinateur, puis le même contenu en cadre mobile 390 px (copie automatique, mise en page par requête de conteneur). Clair seul (ADR 033). Le pointillé signale un élément ajouté par s34 dans un écran existant, ou une proposition à arbitrer (voir les manques du .md).</p>
+</header>
+
+<!-- ===================== A — Points d'entrée ===================== -->
+<section class="plate" id="A">
+  <h2><span class="chip">A</span> Points d'entrée — module activé seulement</h2>
+  <p class="note">Entrée « Voirie » de la barre du bureau, groupe « Le site », après « Analyses d'eau », sans icône (le vocabulaire du §1.7 n'en a pas), active sur ses sous-routes, gardée par l'action de gestion de la voirie. Côté public, aucune entrée fixe : le visiteur arrive par une entrée libre du menu (<span class="data">/voirie</span>) composée par le bureau (s50).</p>
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="frame-cap">ORDINATEUR · barre latérale du bureau (extrait)</div>
+      <div class="bo" style="min-height:0">
+        <nav class="bo-side" aria-label="Back-office" data-side></nav>
+        <div class="bo-wrap"><div class="bo-top"><span class="mark"><span class="mono-square sq-34">RV</span><span class="mark-name">Rives Vertes</span></span><span class="btn btn-outline btn-44"><svg class="ico"><use href="#i-menu"/></svg>Menu</span></div>
+          <div class="bo-main"><div class="note-card">
+            <p class="strong">Module désactivé : rien de tout cela n'existe.</p>
+            <p>Ni entrée « Voirie » dans la barre ou le tiroir du bureau, ni page <span class="data">/bureau/voirie</span>, ni page publique <span class="data">/voirie</span> (une adresse tapée à la main rend « introuvable »). L'entrée libre du menu public qui mène à <span class="data">/voirie</span> n'est pas rendue, et <span class="data">/voirie</span> sort du plan du site. Pas de lien grisé, pas de page vide.</p>
+          </div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== B — Page publique ===================== -->
+<section class="plate" id="B1">
+  <h2><span class="chip">B1</span> Page publique <span class="data">/voirie</span> — remplie</h2>
+  <p class="note">Corps de page seul ; en-tête et pied publics figurés par des bandeaux neutres. Plan : image de contenu (§3.9), largeur de colonne, ratio d'origine, plafonnée à 520 px, contenue sur un bandeau <code>muted</code>, jamais rognée. Puis « Chemins », puis « Portails », chacun dans l'ordre choisi par le bureau. Un élément : nom, badge de statut neutre, message s'il existe (rien à sa place sinon). Le lien en pointillé est une proposition (manque 2).</p>
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="frame-cap">ORDINATEUR · /voirie</div>
+      <div class="pub-band"><span class="mark"><span class="mono-square">RV</span><span class="mark-name">Rives Vertes</span></span><span class="meta">— en-tête public, inchangé</span></div>
+      <main class="pub"><div class="pub-col">
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <h1 class="pub-h1">Voirie</h1>
+          <p>L'état des chemins et des portails du domaine, tenu à jour par le bureau de l'association.</p>
+        </div>
+        <section class="pub-sec" aria-labelledby="b1-plan">
+          <h2 class="pub-h2" id="b1-plan">Plan des voiries</h2>
+          <figure class="plan-band"><div class="plan-img" role="img" aria-label="Plan des voiries de Rives Vertes"><svg><use href="#i-plan"/></svg></div></figure>
+          <p class="new" style="align-self:flex-start"><a href="#B1">Ouvrir le plan en taille réelle</a> <span class="meta">(PNG, 1,8 Mo)</span></p>
+        </section>
+        <section class="pub-sec" aria-labelledby="b1-ch">
+          <h2 class="pub-h2" id="b1-ch">Chemins</h2>
+          <ul class="items">
+            <li><div class="item-head"><h3 class="item-name">Allée des Mésanges</h3><span class="badge">Bon état</span></div></li>
+            <li><div class="item-head"><h3 class="item-name">Chemin du Moulin-Bas</h3><span class="badge">Travaux en cours</span></div>
+              <p class="item-msg">Reprise de l'enrobé entre le n° 4 et le n° 12. Circulation alternée jusqu'au 18 décembre 2026.</p></li>
+            <li><div class="item-head"><h3 class="item-name">Impasse des Fougères</h3><span class="badge">À réparer</span></div>
+              <p class="item-msg">Nid-de-poule devant le n° 7, signalé à l'entreprise. Intervention prévue en janvier.</p></li>
+            <li><div class="item-head"><h3 class="item-name">Passage des Colverts</h3><span class="badge">Fait</span></div>
+              <p class="item-msg">Rénovation terminée le 28 novembre 2026.</p></li>
+            <li><div class="item-head"><h3 class="item-name">Chemin des Crêtes-Basses</h3><span class="badge">Bon état</span></div></li>
+            <li><div class="item-head"><h3 class="item-name">Allée du Vieux-Puits</h3><span class="badge">À remplacer</span></div>
+              <p class="item-msg">Bordures à remplacer sur toute la longueur.
+Devis présenté à la prochaine assemblée générale.</p></li>
+          </ul>
+        </section>
+        <section class="pub-sec" aria-labelledby="b1-po">
+          <h2 class="pub-h2" id="b1-po">Portails</h2>
+          <ul class="items">
+            <li><div class="item-head"><h3 class="item-name">Portail nord — chemin du Moulin-Bas</h3><span class="badge">À remplacer</span></div>
+              <p class="item-msg">La motorisation ne ferme plus : le portail reste ouvert en attendant son remplacement.</p></li>
+            <li><div class="item-head"><h3 class="item-name">Portails est, deux vantaux — allée des Mésanges</h3><span class="badge">Bon état</span></div></li>
+            <li><div class="item-head"><h3 class="item-name">Portail de l'aire de jeux</h3><span class="badge">Travaux en cours</span></div>
+              <p class="item-msg">Nouvelle serrure posée la semaine du 14 décembre.</p></li>
+          </ul>
+        </section>
+      </div></main>
+      <div class="pub-band foot"><span class="meta">Pied de page public, inchangé</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="plate" id="B2">
+  <h2><span class="chip">B2</span> Page publique — vide, et partielle</h2>
+  <p class="note">Vide : une phrase, <strong>sans action</strong> (le visiteur ne peut rien combler, forme de s06 et s09). Partielle : une section sans élément n'est pas rendue, un plan absent non plus — jamais de titre orphelin ni de boîte vide (§4, « le fichier est absent »).</p>
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="frame-cap">ORDINATEUR · /voirie — rien de publié</div>
+      <main class="pub"><div class="pub-col">
+        <h1 class="pub-h1">Voirie</h1>
+        <p>L'état des chemins et des portails n'est pas encore publié.</p>
+      </div></main>
+    </div>
+    <div class="frame desktop">
+      <div class="frame-cap">ORDINATEUR · /voirie — sans plan, sans portail</div>
+      <main class="pub"><div class="pub-col">
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <h1 class="pub-h1">Voirie</h1>
+          <p>L'état des chemins et des portails du domaine, tenu à jour par le bureau de l'association.</p>
+        </div>
+        <section class="pub-sec" aria-labelledby="b2-ch">
+          <h2 class="pub-h2" id="b2-ch">Chemins</h2>
+          <ul class="items">
+            <li><div class="item-head"><h3 class="item-name">Allée des Mésanges</h3><span class="badge">Bon état</span></div></li>
+            <li><div class="item-head"><h3 class="item-name">Chemin du Moulin-Bas</h3><span class="badge">Travaux en cours</span></div>
+              <p class="item-msg">Reprise de l'enrobé entre le n° 4 et le n° 12. Circulation alternée jusqu'au 18 décembre 2026.</p></li>
+          </ul>
+        </section>
+      </div></main>
+    </div>
+  </div>
+</section>
+
+<section class="plate" id="B3">
+  <h2><span class="chip">B3</span> Page publique — chargement et erreur</h2>
+  <div class="note-card">
+    <p class="strong">Aucun état dessiné, délibérément.</p>
+    <p><strong>Chargement</strong> : la page est rendue au serveur à partir d'une lecture publique cachée (patron <span class="data">/analyses-eau</span>) ; il n'y a rien à faire patienter, donc pas de <code>skeleton</code>.</p>
+    <p><strong>Erreur</strong> : un échec n'est jamais montré au visiteur (§8). Un plan dont le fichier manque est omis comme en B2 ; une lecture en échec relève de la page d'erreur du gabarit public existant, non redessinée.</p>
+  </div>
+</section>
+
+<!-- ===================== C — Bureau : liste ===================== -->
+<section class="plate" id="C1">
+  <h2><span class="chip">C1</span> Bureau — « Voirie » <span class="data">/bureau/voirie</span>, remplie</h2>
+  <p class="note">Un seul <code>default</code> : « Ajouter un chemin ou un portail ». « Gérer les statuts » en <code>outline</code> (écran F). Trois cartes, dans l'ordre de la page publique : le plan, puis deux <code>&lt;SortableList /&gt;</code> indépendantes — un élément ne se déplace que dans sa section. Rang écrit dans la pastille, « Monter » désactivé et annoncé sur la première ligne, « Descendre » sur la dernière. Une seule action d'édition par ligne : « Modifier » ; la suppression vit sur la page de modification (E3). Pas de pagination.</p>
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="frame-cap">ORDINATEUR · /bureau/voirie</div>
+      <div class="bo">
+        <nav class="bo-side" aria-label="Back-office" data-side></nav>
+        <div class="bo-wrap"><div class="bo-top"><span class="mark"><span class="mono-square sq-34">RV</span><span class="mark-name">Rives Vertes</span></span><span class="btn btn-outline btn-44"><svg class="ico"><use href="#i-menu"/></svg>Menu</span></div>
+          <div class="bo-main">
+            <div class="toolbar">
+              <div class="intro"><h1 class="bo-h1">Voirie</h1>
+                <p class="meta">L'état des chemins et des portails, publié sur <a href="#B1">/voirie</a>. Vos modifications y sont visibles immédiatement.</p></div>
+              <div class="actions"><a class="btn btn-outline" href="#F">Gérer les statuts</a><a class="btn btn-default" href="#E1">Ajouter un chemin ou un portail</a></div>
+            </div>
+
+            <section class="card" aria-labelledby="c1-plan">
+              <h2 class="bo-card-title" id="c1-plan">Plan des voiries</h2>
+              <div class="plan-band"><div class="plan-img small" role="img" aria-label="Plan actuel"><svg><use href="#i-plan"/></svg></div></div>
+              <p class="meta">Déposé le <span class="data">02/12/2026</span> · PNG · <span class="data">1,8 Mo</span></p>
+              <p class="meta">Description pour les lecteurs d'écran : « Plan des voiries de Rives Vertes ». Elle est déduite du nom de l'association : il n'y a rien à saisir.</p>
+              <div class="field">
+                <span class="label">Remplacer le plan</span>
+                <p class="help">PNG, JPEG ou WebP, 5 Mo au plus. Le nouveau plan remplace l'actuel sur le site dès son dépôt.</p>
+                <div class="drop"><span class="drop-zone meta">Déposez le nouveau plan ici, ou</span><span class="btn btn-outline">Choisir un fichier</span></div>
+              </div>
+            </section>
+
+            <section class="card" aria-labelledby="c1-ch">
+              <h2 class="bo-card-title" id="c1-ch">Chemins (6)</h2>
+              <ol class="sort">
+                <li><span class="grip" aria-label="Déplacer Allée des Mésanges, position 1 sur 6. Espace pour saisir."><svg class="ico"><use href="#i-grip"/></svg></span><span class="rank">1 sur 6</span>
+                  <div class="row-info"><span class="strong">Allée des Mésanges</span><div><span class="badge">Bon état</span></div></div>
+                  <div class="row-acts"><span class="btn btn-outline btn-44 btn-disabled" aria-disabled="true"><svg class="ico"><use href="#i-up"/></svg>Monter</span><span class="btn btn-outline btn-44"><svg class="ico"><use href="#i-down"/></svg>Descendre</span><a class="btn btn-outline btn-44" href="#E3">Modifier</a></div></li>
+                <li><span class="grip"><svg class="ico"><use href="#i-grip"/></svg></span><span class="rank">2 sur 6</span>
+                  <div class="row-info"><span class="strong">Chemin du Moulin-Bas</span><div><span class="badge">Travaux en cours</span></div><span class="meta">Reprise de l'enrobé entre le n° 4 et le n° 12. Circulation alternée jusqu'au 18 décembre 2026.</span></div>
+                  <div class="row-acts"><span class="btn btn-outline btn-44"><svg class="ico"><use href="#i-up"/></svg>Monter</span><span class="btn btn-outline btn-44"><svg class="ico"><use href="#i-down"/></svg>Descendre</span><a class="btn btn-outline btn-44" href="#E3">Modifier</a></div></li>
+                <li><span class="grip"><svg class="ico"><use href="#i-grip"/></svg></span><span class="rank">3 sur 6</span>
+                  <div class="row-info"><span class="strong">Impasse des Fougères</span><div><span class="badge">À réparer</span></div><span class="meta">Nid-de-poule devant le n° 7, signalé à l'entreprise. Intervention prévue en janvier.</span></div>
+                  <div class="row-acts"><span class="btn btn-outline btn-44"><svg class="ico"><use href="#i-up"/></svg>Monter</span><span class="btn btn-outline btn-44"><svg class="ico"><use href="#i-down"/></svg>Descendre</span><a class="btn btn-outline btn-44" href="#E3">Modifier</a></div></li>
+                <li><span class="grip"><svg class="ico"><use href="#i-grip"/></svg></span><span class="rank">4 sur 6</span>
+                  <div class="row-info"><span class="strong">Passage des Colverts</span><div><span class="badge">Fait</span></div><span class="meta">Rénovation terminée le 28 novembre 2026.</span></div>
+                  <div class="row-acts"><span class="btn btn-outline btn-44"><svg class="ico"><use href="#i-up"/></svg>Monter</span><span class="btn btn-outline btn-44"><svg class="ico"><use href="#i-down"/></svg>Descendre</span><a class="btn btn-outline btn-44" href="#E3">Modifier</a></div></li>
+                <li><span class="grip"><svg class="ico"><use href="#i-grip"/></svg></span><span class="rank">5 sur 6</span>
+                  <div class="row-info"><span class="strong">Chemin des Crêtes-Basses</span><div><span class="badge">Bon état</span></div></div>
+                  <div class="row-acts"><span class="btn btn-outline btn-44"><svg class="ico"><use href="#i-up"/></svg>Monter</span><span class="btn btn-outline btn-44"><svg class="ico"><use href="#i-down"/></svg>Descendre</span><a class="btn btn-outline btn-44" href="#E3">Modifier</a></div></li>
+                <li><span class="grip"><svg class="ico"><use href="#i-grip"/></svg></span><span class="rank">6 sur 6</span>
+                  <div class="row-info"><span class="strong">Allée du Vieux-Puits</span><div><span class="badge">À remplacer</span></div><span class="meta">Bordures à remplacer sur toute la longueur. Devis présenté à la prochaine assemblée générale.</span></div>
+                  <div class="row-acts"><span class="btn btn-outline btn-44"><svg class="ico"><use href="#i-up"/></svg>Monter</span><span class="btn btn-outline btn-44 btn-disabled" aria-disabled="true"><svg class="ico"><use href="#i-down"/></svg>Descendre</span><a class="btn btn-outline btn-44" href="#E3">Modifier</a></div></li>
+              </ol>
+            </section>
+
+            <section class="card" aria-labelledby="c1-po">
+              <h2 class="bo-card-title" id="c1-po">Portails (3)</h2>
+              <ol class="sort">
+                <li><span class="grip"><svg class="ico"><use href="#i-grip"/></svg></span><span class="rank">1 sur 3</span>
+                  <div class="row-info"><span class="strong">Portail nord — chemin du Moulin-Bas</span><div><span class="badge">À remplacer</span></div><span class="meta">La motorisation ne ferme plus : le portail reste ouvert en attendant son remplacement.</span></div>
+                  <div class="row-acts"><span class="btn btn-outline btn-44 btn-disabled" aria-disabled="true"><svg class="ico"><use href="#i-up"/></svg>Monter</span><span class="btn btn-outline btn-44"><svg class="ico"><use href="#i-down"/></svg>Descendre</span><a class="btn btn-outline btn-44" href="#E3">Modifier</a></div></li>
+                <li><span class="grip"><svg class="ico"><use href="#i-grip"/></svg></span><span class="rank">2 sur 3</span>
+                  <div class="row-info"><span class="strong">Portails est, deux vantaux — allée des Mésanges</span><div><span class="badge">Bon état</span></div></div>
+                  <div class="row-acts"><span class="btn btn-outline btn-44"><svg class="ico"><use href="#i-up"/></svg>Monter</span><span class="btn btn-outline btn-44"><svg class="ico"><use href="#i-down"/></svg>Descendre</span><a class="btn btn-outline btn-44" href="#E3">Modifier</a></div></li>
+                <li><span class="grip"><svg class="ico"><use href="#i-grip"/></svg></span><span class="rank">3 sur 3</span>
+                  <div class="row-info"><span class="strong">Portail de l'aire de jeux</span><div><span class="badge">Travaux en cours</span></div><span class="meta">Nouvelle serrure posée la semaine du 14 décembre.</span></div>
+                  <div class="row-acts"><span class="btn btn-outline btn-44"><svg class="ico"><use href="#i-up"/></svg>Monter</span><span class="btn btn-outline btn-44 btn-disabled" aria-disabled="true"><svg class="ico"><use href="#i-down"/></svg>Descendre</span><a class="btn btn-outline btn-44" href="#E3">Modifier</a></div></li>
+              </ol>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="plate" id="C2">
+  <h2><span class="chip">C2</span> Bureau — vide</h2>
+  <p class="note">Module tout juste activé : les cinq statuts existent, rien d'autre. Chaque carte dit ce qui manque et l'action qui le comble (§3.2). Les liens d'action des cartes vides restent des <code>outline</code> : le seul <code>default</code> est celui de la barre d'outils.</p>
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="frame-cap">ORDINATEUR · /bureau/voirie — vide</div>
+      <div class="bo-wrap"><div class="bo-top"><span class="mark"><span class="mono-square sq-34">RV</span><span class="mark-name">Rives Vertes</span></span><span class="btn btn-outline btn-44"><svg class="ico"><use href="#i-menu"/></svg>Menu</span></div>
+        <div class="bo-main">
+          <div class="toolbar">
+            <div class="intro"><h1 class="bo-h1">Voirie</h1>
+              <p class="meta">L'état des chemins et des portails, publié sur <a href="#B2">/voirie</a>. Vos modifications y sont visibles immédiatement.</p></div>
+            <div class="actions"><a class="btn btn-outline" href="#F">Gérer les statuts</a><a class="btn btn-default" href="#E1">Ajouter un chemin ou un portail</a></div>
+          </div>
+          <section class="card" aria-labelledby="c2-plan">
+            <h2 class="bo-card-title" id="c2-plan">Plan des voiries</h2>
+            <p>Aucun plan déposé. La page publique n'en montre pas tant que vous n'en avez pas déposé un.</p>
+            <div class="field">
+              <span class="label">Déposer le plan</span>
+              <p class="help">PNG, JPEG ou WebP, 5 Mo au plus. Une image du plan suffit : il n'est pas cliquable sur le site.</p>
+              <div class="drop"><span class="drop-zone meta">Déposez le plan ici, ou</span><span class="btn btn-outline">Choisir un fichier</span></div>
+            </div>
+          </section>
+          <section class="card" aria-labelledby="c2-ch">
+            <h2 class="bo-card-title" id="c2-ch">Chemins (0)</h2>
+            <div class="empty-line"><p>Aucun chemin pour l'instant.</p><a class="btn btn-outline" href="#E1">Ajouter le premier chemin</a></div>
+          </section>
+          <section class="card" aria-labelledby="c2-po">
+            <h2 class="bo-card-title" id="c2-po">Portails (0)</h2>
+            <div class="empty-line"><p>Aucun portail pour l'instant.</p><a class="btn btn-outline" href="#E1">Ajouter le premier portail</a></div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="plate" id="C3">
+  <h2><span class="chip">C3</span> Bureau — chargement, puis erreur de lecture</h2>
+  <p class="note">Chargement : <code>skeleton</code> sur les listes seulement, <code>aria-busy</code> ; le titre et la barre d'outils sont déjà là. Erreur : <code>alert</code> <code>destructive</code> ancrée sous le titre, qui dit ce qui est perdu (rien) et quoi faire.</p>
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="frame-cap">ORDINATEUR · /bureau/voirie — chargement</div>
+      <div class="bo-main">
+        <div class="toolbar">
+          <div class="intro"><h1 class="bo-h1">Voirie</h1></div>
+          <div class="actions"><span class="btn btn-outline">Gérer les statuts</span><span class="btn btn-default">Ajouter un chemin ou un portail</span></div>
+        </div>
+        <section class="card" aria-busy="true"><h2 class="bo-card-title">Chemins</h2><div class="skel"></div><div class="skel"></div><div class="skel"></div></section>
+        <section class="card" aria-busy="true"><h2 class="bo-card-title">Portails</h2><div class="skel"></div><div class="skel"></div></section>
+      </div>
+    </div>
+    <div class="frame desktop">
+      <div class="frame-cap">ORDINATEUR · /bureau/voirie — erreur de lecture</div>
+      <div class="bo-main">
+        <div class="toolbar">
+          <div class="intro"><h1 class="bo-h1">Voirie</h1></div>
+          <div class="actions"><span class="btn btn-outline">Gérer les statuts</span><span class="btn btn-default">Ajouter un chemin ou un portail</span></div>
+        </div>
+        <div class="alert alert-destructive" role="alert"><svg class="ico"><use href="#i-alert"/></svg>
+          <div><strong>La liste des chemins et des portails n'a pas pu être chargée.</strong><p>Rien n'est perdu, et la page publique n'est pas touchée : rechargez la page dans un instant.</p></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="plate" id="C4">
+  <h2><span class="chip">C4</span> Bureau — après un déplacement, après un enregistrement, ordre non enregistré</h2>
+  <p class="note">Déplacement : la liste est réordonnée, le focus suit l'élément, bande d'annulation de 10 s ancrée sous la liste (§2.4), annonce <code>aria-live="polite"</code> avec le rang écrit. Retour après « Ajouter à la liste » ou « Enregistrer les modifications » : <code>alert</code> neutre <code>CircleCheck</code> ancrée sous le titre, pas de toast. Échec d'enregistrement de l'ordre : <code>alert</code> <code>destructive</code> ancrée au-dessus de la liste concernée.</p>
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="frame-cap">ORDINATEUR · /bureau/voirie — trois états</div>
+      <div class="bo-main">
+        <div class="toolbar">
+          <div class="intro"><h1 class="bo-h1">Voirie</h1></div>
+          <div class="actions"><span class="btn btn-outline">Gérer les statuts</span><span class="btn btn-default">Ajouter un chemin ou un portail</span></div>
+        </div>
+        <div class="alert" role="status"><svg class="ico"><use href="#i-check"/></svg>
+          <div><p><strong>« Impasse des Fougères » enregistrée</strong>, statut « À réparer ».</p><p>Visible dès maintenant sur <a href="#B1">/voirie</a>, en position 3 sur 6 des chemins.</p></div></div>
+        <section class="card" aria-labelledby="c4-po">
+          <h2 class="bo-card-title" id="c4-po">Portails (3)</h2>
+          <ol class="sort">
+            <li><span class="grip"><svg class="ico"><use href="#i-grip"/></svg></span><span class="rank">1 sur 3</span>
+              <div class="row-info"><span class="strong">Portail de l'aire de jeux</span><div><span class="badge">Travaux en cours</span></div></div>
+              <div class="row-acts"><span class="btn btn-outline btn-44 btn-disabled" aria-disabled="true"><svg class="ico"><use href="#i-up"/></svg>Monter</span><span class="btn btn-outline btn-44"><svg class="ico"><use href="#i-down"/></svg>Descendre</span><span class="btn btn-outline btn-44">Modifier</span></div></li>
+            <li><span class="grip"><svg class="ico"><use href="#i-grip"/></svg></span><span class="rank">2 sur 3</span>
+              <div class="row-info"><span class="strong">Portail nord — chemin du Moulin-Bas</span><div><span class="badge">À remplacer</span></div></div>
+              <div class="row-acts"><span class="btn btn-outline btn-44"><svg class="ico"><use href="#i-up"/></svg>Monter</span><span class="btn btn-outline btn-44"><svg class="ico"><use href="#i-down"/></svg>Descendre</span><span class="btn btn-outline btn-44">Modifier</span></div></li>
+            <li><span class="grip"><svg class="ico"><use href="#i-grip"/></svg></span><span class="rank">3 sur 3</span>
+              <div class="row-info"><span class="strong">Portails est, deux vantaux — allée des Mésanges</span><div><span class="badge">Bon état</span></div></div>
+              <div class="row-acts"><span class="btn btn-outline btn-44"><svg class="ico"><use href="#i-up"/></svg>Monter</span><span class="btn btn-outline btn-44 btn-disabled" aria-disabled="true"><svg class="ico"><use href="#i-down"/></svg>Descendre</span><span class="btn btn-outline btn-44">Modifier</span></div></li>
+          </ol>
+          <div class="undo" aria-live="polite"><p>« Portail de l'aire de jeux » déplacé en position 1 sur 3. <a href="#C4">Annuler le déplacement</a></p><span class="meta">Possible pendant 10 secondes</span></div>
+        </section>
+        <section class="card" aria-labelledby="c4-ch">
+          <h2 class="bo-card-title" id="c4-ch">Chemins (6)</h2>
+          <div class="alert alert-destructive" role="alert"><svg class="ico"><use href="#i-alert"/></svg>
+            <div><strong>L'ordre des chemins n'a pas pu être enregistré.</strong><p>Les chemins sont restés dans leur ordre précédent, sur le site comme ici. Rien n'est perdu : recommencez le déplacement.</p></div></div>
+          <div class="skel" style="height:24px;width:60%" aria-hidden="true"></div>
+          <p class="meta">… liste des chemins, inchangée (voir C1)</p>
+        </section>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== D — Bureau : le plan ===================== -->
+<section class="plate" id="D">
+  <h2><span class="chip">D</span> Bureau — remplacer le plan : envoi en cours, échec, succès</h2>
+  <p class="note">Carte « Plan des voiries » de C1. Envoi : <code>progress</code> <strong>indéterminée</strong> avec le nom du fichier (§2.1), sans pourcentage, l'aperçu actuel reste visible. Échec : <code>alert</code> <code>destructive</code> ancrée dans la carte, le plan en ligne n'a pas changé. Succès : <code>alert</code> neutre <code>CircleCheck</code>, le nouvel aperçu remplace l'ancien. Au tactile, pas de zone de dépôt : le bouton et les consignes seuls.</p>
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="frame-cap">ORDINATEUR · /bureau/voirie — carte du plan, trois états</div>
+      <div class="bo-main">
+        <section class="card" aria-labelledby="d1">
+          <h2 class="bo-card-title" id="d1">Plan des voiries — envoi en cours</h2>
+          <div class="plan-band"><div class="plan-img small" role="img" aria-label="Plan actuel"><svg><use href="#i-plan"/></svg></div></div>
+          <p class="meta">Déposé le <span class="data">02/12/2026</span> · PNG · <span class="data">1,8 Mo</span></p>
+          <div class="field" aria-live="polite">
+            <span class="meta">Envoi de <span class="data">plan-voiries-2027.png</span></span>
+            <div class="progress" role="progressbar" aria-label="Envoi du plan en cours"></div>
+          </div>
+          <div class="actions"><span class="btn btn-outline btn-disabled" aria-disabled="true" style="min-width:208px">Envoi en cours…</span></div>
+        </section>
+        <section class="card" aria-labelledby="d2">
+          <h2 class="bo-card-title" id="d2">Plan des voiries — échec</h2>
+          <div class="alert alert-destructive" role="alert"><svg class="ico"><use href="#i-alert"/></svg>
+            <div><strong>Le plan n'a pas été remplacé : le fichier pèse 7,2 Mo, au-delà de 5 Mo.</strong><p>Le plan actuel reste en ligne. Rien n'est perdu : réduisez l'image ou exportez-la en JPEG, puis déposez-la de nouveau.</p></div></div>
+          <div class="plan-band"><div class="plan-img small" role="img" aria-label="Plan actuel"><svg><use href="#i-plan"/></svg></div></div>
+          <div class="field">
+            <span class="label">Remplacer le plan</span>
+            <p class="help">PNG, JPEG ou WebP, 5 Mo au plus. Le nouveau plan remplace l'actuel sur le site dès son dépôt.</p>
+            <div class="drop"><span class="drop-zone meta">Déposez le nouveau plan ici, ou</span><span class="btn btn-outline">Choisir un fichier</span></div>
+          </div>
+        </section>
+        <section class="card" aria-labelledby="d3">
+          <h2 class="bo-card-title" id="d3">Plan des voiries — succès</h2>
+          <div class="alert" role="status"><svg class="ico"><use href="#i-check"/></svg>
+            <div><p><strong>Plan remplacé.</strong> Le nouveau plan est visible dès maintenant sur <a href="#B1">/voirie</a> ; l'ancien a été effacé.</p></div></div>
+          <div class="plan-band"><div class="plan-img small" role="img" aria-label="Nouveau plan"><svg><use href="#i-plan"/></svg></div></div>
+          <p class="meta">Déposé le <span class="data">07/12/2026</span> · PNG · <span class="data">2,1 Mo</span></p>
+        </section>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== E — Bureau : formulaire ===================== -->
+<section class="plate" id="E1">
+  <h2><span class="chip">E1</span> Bureau — ajouter un chemin ou un portail <span class="data">/bureau/voirie/nouveau</span></h2>
+  <p class="note">Une page, pas un <code>dialog</code> : quatre champs (limite de deux, §2.1). Une colonne, <code>max-w-[68ch]</code>, libellés au-dessus, « Facultatif » écrit. Type : <code>radio-group</code> (deux options), « Chemin » coché par défaut. Statut : <code>select</code> (plus de trois options). Un nouvel élément prend la dernière place de sa section.</p>
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="frame-cap">ORDINATEUR · /bureau/voirie/nouveau — vierge</div>
+      <div class="bo-main narrow">
+        <nav class="crumb" aria-label="Fil d'Ariane"><a href="#C1">Voirie</a> › Ajouter un chemin ou un portail</nav>
+        <div style="display:flex;flex-direction:column;gap:8px"><h1 class="bo-h1">Ajouter un chemin ou un portail</h1>
+          <p class="meta">Il est visible sur /voirie dès son enregistrement, à la fin de sa liste.</p></div>
+        <form class="card" style="gap:24px">
+          <fieldset><legend>Type</legend>
+            <div class="radios"><span class="radio on">Chemin</span><span class="radio">Portail</span></div>
+            <p class="help">Un chemin s'affiche dans la liste « Chemins », un portail dans « Portails ».</p>
+          </fieldset>
+          <div class="field"><label class="label" for="e1n">Nom</label>
+            <p class="help">Tel qu'il doit se lire sur le site, par exemple « Allée des Mésanges » ou « Portail nord — chemin du Moulin-Bas ».</p>
+            <div class="input" id="e1n"></div><span class="count">0 / 80</span></div>
+          <div class="field"><label class="label" for="e1s">Statut</label>
+            <div class="select" id="e1s"><span class="placeholder">Choisissez…</span><span aria-hidden="true">▾</span></div>
+            <p class="help">Bon état, À réparer, Travaux en cours, À remplacer, Fait. La liste se gère dans <a href="#F">« Statuts de la voirie »</a>.</p></div>
+          <div class="field"><label class="label" for="e1m">Message <span class="opt">— Facultatif</span></label>
+            <p class="help">Ce que les membres et les visiteurs doivent savoir, par exemple « Rénovation prévue le 12 janvier 2027 ». Les retours à la ligne sont conservés.</p>
+            <div class="textarea" id="e1m"></div><span class="count">0 / 500</span></div>
+          <div class="actions"><span class="btn btn-default">Ajouter à la liste</span><a class="btn btn-outline" href="#C1">Annuler</a></div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="plate" id="E2">
+  <h2><span class="chip">E2</span> Bureau — erreurs, puis enregistrement en cours</h2>
+  <p class="note">Résumé <code>destructive</code> 2 px ancré en tête, cible du focus à la soumission, liens d'ancrage ; bordure 2 px et message sous chaque champ fautif (§3.1, §3.9) ; compteur en <code>--destructive-text</code> au dépassement seulement, avec le message écrit. Enregistrement : libellé remplacé, bouton désactivé, largeur conservée.</p>
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="frame-cap">ORDINATEUR · /bureau/voirie/nouveau — erreurs</div>
+      <div class="bo-main narrow">
+        <h1 class="bo-h1">Ajouter un chemin ou un portail</h1>
+        <div class="alert alert-destructive" role="alert" tabindex="-1"><svg class="ico"><use href="#i-alert"/></svg>
+          <div><strong>Le chemin n'a pas été ajouté. Deux champs sont à corriger.</strong>
+            <ul><li><a href="#e2n">Nom : indiquez le nom du chemin.</a></li><li><a href="#e2m">Message : 23 caractères de trop.</a></li></ul></div></div>
+        <form class="card" style="gap:24px">
+          <fieldset><legend>Type</legend><div class="radios"><span class="radio on">Chemin</span><span class="radio">Portail</span></div></fieldset>
+          <div class="field"><label class="label" for="e2n">Nom</label>
+            <div class="input err" id="e2n"></div><span class="err-msg">Indiquez le nom du chemin.</span></div>
+          <div class="field"><label class="label" for="e2s">Statut</label>
+            <div class="select" id="e2s"><span>Travaux en cours</span><span aria-hidden="true">▾</span></div></div>
+          <div class="field"><label class="label" for="e2m">Message <span class="opt">— Facultatif</span></label>
+            <div class="textarea err" id="e2m">Reprise complète de l'enrobé sur toute la longueur du chemin, en trois phases. Phase 1 du n° 1 au n° 12 : du 5 au 16 janvier 2027, circulation alternée. Phase 2 du n° 12 au n° 30 : du 19 au 30 janvier, accès riverains seulement. Phase 3, finitions et marquage : début février selon la météo. Les poubelles sont à sortir en bout de chemin pendant les phases 1 et 2. Merci de stationner hors de la chaussée. Pour toute question, écrivez au bureau depuis la page Contact du site, ou passez à la permanence du samedi matin.</div>
+            <span class="count over">523 / 500</span><span class="err-msg">23 caractères de trop.</span></div>
+          <div class="actions"><span class="btn btn-default">Ajouter à la liste</span><span class="btn btn-outline">Annuler</span></div>
+        </form>
+      </div>
+    </div>
+    <div class="frame desktop">
+      <div class="frame-cap">ORDINATEUR · /bureau/voirie/nouveau — enregistrement en cours (extrait)</div>
+      <div class="bo-main narrow">
+        <div class="actions"><span class="btn btn-default btn-disabled" aria-disabled="true" style="min-width:192px">Enregistrement…</span><span class="btn btn-outline">Annuler</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="plate" id="E3">
+  <h2><span class="chip">E3</span> Bureau — modifier, puis supprimer <span class="data">/bureau/voirie/{id}</span></h2>
+  <p class="note">Même formulaire, rempli. Changer le type déplace l'élément à la fin de l'autre liste, et l'aide le dit. « Supprimer… » en <code>outline</code>, séparé du formulaire par un filet et 32 px, jamais à côté du bouton principal (forme de s09) ; il ouvre un <code>alert-dialog</code> dont le bouton nomme l'acte.</p>
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="frame-cap">ORDINATEUR · /bureau/voirie/{id} — modification</div>
+      <div class="bo-main narrow">
+        <nav class="crumb" aria-label="Fil d'Ariane"><a href="#C1">Voirie</a> › Chemin du Moulin-Bas</nav>
+        <div style="display:flex;flex-direction:column;gap:8px"><h1 class="bo-h1">Modifier « Chemin du Moulin-Bas »</h1>
+          <p class="meta">En ligne sur /voirie, chemin 2 sur 6. Vos modifications y sont visibles dès l'enregistrement.</p></div>
+        <form class="card" style="gap:24px">
+          <fieldset><legend>Type</legend>
+            <div class="radios"><span class="radio on">Chemin</span><span class="radio">Portail</span></div>
+            <p class="help">Passer en « Portail » le place à la fin de la liste des portails.</p>
+          </fieldset>
+          <div class="field"><label class="label" for="e3n">Nom</label><div class="input" id="e3n">Chemin du Moulin-Bas</div><span class="count">20 / 80</span></div>
+          <div class="field"><label class="label" for="e3s">Statut</label><div class="select" id="e3s"><span>Travaux en cours</span><span aria-hidden="true">▾</span></div></div>
+          <div class="field"><label class="label" for="e3m">Message <span class="opt">— Facultatif</span></label>
+            <div class="textarea" id="e3m">Reprise de l'enrobé entre le n° 4 et le n° 12. Circulation alternée jusqu'au 18 décembre 2026.</div><span class="count">96 / 500</span></div>
+          <div class="actions"><span class="btn btn-default">Enregistrer les modifications</span><a class="btn btn-outline" href="#C1">Annuler</a></div>
+        </form>
+        <div class="sep"><div class="actions"><span class="btn btn-outline">Supprimer « Chemin du Moulin-Bas »</span></div></div>
+      </div>
+    </div>
+    <div class="frame desktop">
+      <div class="frame-cap">ORDINATEUR · /bureau/voirie/{id} — suppression</div>
+      <div class="veil">
+        <div class="dialog" role="alertdialog" aria-labelledby="e3t">
+          <h2 id="e3t">Supprimer « Chemin du Moulin-Bas » ?</h2>
+          <p>Il disparaît de la page /voirie avec son statut et son message. Les autres chemins gardent leur ordre. Cette action est définitive.</p>
+          <div class="actions"><span class="btn btn-outline">Annuler</span><span class="btn btn-destructive">Supprimer le chemin</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="plate" id="E4">
+  <h2><span class="chip">E4</span> Bureau — formulaire sans statut disponible</h2>
+  <p class="note">Cas limite : le bureau a supprimé tous les statuts. Le <code>select</code> ne propose rien ; une <code>alert</code> neutre <code>Info</code> fond <code>muted</code> le dit avant le formulaire et mène à l'écran F. Le bouton reste actif ; une soumission sans statut rend l'erreur du champ (forme E2).</p>
+  <div class="frames">
+    <div class="frame desktop">
+      <div class="frame-cap">ORDINATEUR · /bureau/voirie/nouveau — aucun statut</div>
+      <div class="bo-main narrow">
+        <h1 class="bo-h1">Ajouter un chemin ou un portail</h1>
+        <div class="alert alert-muted"><svg class="ico"><use href="#i-info"/></svg>
+          <div><p>Aucun statut n'existe : chaque chemin et chaque portail en porte un. Créez-en au moins un dans <a href="#F">« Statuts de la voirie »</a>, puis revenez ici.</p></div></div>
+        <form class="card" style="gap:24px">
+          <div class="field"><label class="label" for="e4s">Statut</label><div class="select" id="e4s"><span class="placeholder">Aucun statut disponible</span><span aria-hidden="true">▾</span></div></div>
+          <p class="meta">… Type, Nom et Message comme en E1</p>
+          <div class="actions"><span class="btn btn-default">Ajouter à la liste</span><span class="btn btn-outline">Annuler</span></div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== F — Statuts ===================== -->
+<section class="plate" id="F">
+  <h2><span class="chip">F</span> Bureau — statuts de la voirie : écran réutilisé, non redessiné</h2>
+  <div class="note-card">
+    <p class="strong"><span class="data">/bureau/voirie/statuts</span> rend <span class="data">ReportCategoriesManager</span> (s10, repris par s23, s31 et s35a) tel quel, sur le domaine de catégories de la voirie.</p>
+    <ul style="list-style:disc;padding-left:24px">
+      <li>Textes propres (patron <span class="data">BureauClassifiedAdCategoriesPage</span>) : titre « Statuts de la voirie », fil d'Ariane « Voirie › Statuts de la voirie », ajout « Ajouter un statut », vide « Aucun statut. Un chemin ou un portail en porte toujours un : créez-en un, par exemple « Bon état ». »</li>
+      <li><span class="data">showRoutingEmail={false}</span> : aucun envoi, donc ni colonne ni champ d'adresse (§3.18) ; le <span class="data">dialog</span> n'a qu'un champ, « Nom » (40 caractères, compteur).</li>
+      <li><span class="data">showUsageCount</span> : chaque ligne dit combien de chemins et de portails portent ce statut ; « n sur 10 possibles ».</li>
+      <li>11ᵉ statut : bouton actif, refus en <span class="data">alert</span> <span class="data">destructive</span> sous le titre (§3.10). Suppression : <span class="data">alert-dialog</span> qui dit combien d'éléments le portent (conséquence à trancher au plan).</li>
+      <li>Accès : bouton <span class="data">outline</span> « Gérer les statuts » de la barre d'outils de C1, lien d'aide du champ Statut (E1, E4). Pas d'entrée de barre latérale propre.</li>
+    </ul>
+  </div>
+</section>
+</div>
+
+<script>
+  /* Barre latérale du bureau : un seul gabarit, recopié dans chaque cadre qui la porte. */
+  var side = document.getElementById('side');
+  document.querySelectorAll('[data-side]').forEach(function (nav) { nav.appendChild(side.content.cloneNode(true)); });
+  /* Chaque cadre ordinateur est recopié en cadre mobile 390 px : même contenu, mêmes états. */
+  document.querySelectorAll('.frame.desktop').forEach(function (desktop) {
+    var mobile = desktop.cloneNode(true);
+    mobile.className = 'frame mobile';
+    var cap = mobile.querySelector('.frame-cap');
+    if (cap) cap.textContent = cap.textContent.replace(/^ORDINATEUR/, 'MOBILE 390');
+    mobile.querySelectorAll('[id]').forEach(function (el) { el.id = el.id + '-m'; });
+    mobile.querySelectorAll('[for]').forEach(function (el) { el.setAttribute('for', el.getAttribute('for') + '-m'); });
+    mobile.querySelectorAll('[aria-labelledby]').forEach(function (el) { el.setAttribute('aria-labelledby', el.getAttribute('aria-labelledby') + '-m'); });
+    desktop.parentNode.insertBefore(mobile, desktop.nextSibling);
+  });
+</script>
+</body>
+</html>

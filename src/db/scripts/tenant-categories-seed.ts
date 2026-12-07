@@ -23,6 +23,10 @@ import type {CategoryDomain} from '../../services/types/domain/association-categ
  * les categories de depart du module, lues dans `messages/fr.json` (la meme
  * source que l'activation) ; Marketing Pro, module inactif, a la sienne pour
  * prouver l'isolation.
+ *
+ * Les statuts de la voirie (s34, ADR 082) : ceux de TechCorp sont les statuts
+ * de depart du module, lus dans `messages/fr.json` ; Marketing Pro, module
+ * inactif, a le sien pour prouver l'isolation.
  */
 export type TestTenantCategory = {
   organizationSlug: string
@@ -119,5 +123,81 @@ export const TEST_TENANT_CATEGORIES: readonly TestTenantCategory[] = [
     domain: 'classified_ad',
     name: 'Covoiturage',
     routingEmail: null,
+  },
+  ...messages.VoirieStartingStatuses.names.map((name): TestTenantCategory => ({
+    organizationSlug: 'techcorp-solutions',
+    domain: 'voirie_status',
+    name,
+    routingEmail: null,
+  })),
+  {
+    organizationSlug: 'marketing-pro',
+    domain: 'voirie_status',
+    name: "Fermé pour l'hiver",
+    routingEmail: null,
+  },
+]
+
+/**
+ * Chemins et portails des tenants de test (s34, ADR 082, D3). Noms
+ * **inventes**, jamais ceux d'un client : la voirie d'une vraie association est
+ * saisie par son bureau. Identifiants fixes : le seed est rejouable. Le statut
+ * est designe par son nom, resolu parmi les statuts actifs de l'association.
+ */
+export type TestVoirieItem = {
+  id: string
+  organizationSlug: string
+  kind: 'path' | 'gate'
+  name: string
+  statusName: string
+  message: string | null
+  rank: number
+}
+
+export const TEST_VOIRIE_ITEMS: readonly TestVoirieItem[] = [
+  {
+    id: 'a3400000-0000-4000-8000-000000000001',
+    organizationSlug: 'techcorp-solutions',
+    kind: 'path',
+    name: 'Allée des Mésanges',
+    statusName: 'Bon état',
+    message: null,
+    rank: 0,
+  },
+  {
+    id: 'a3400000-0000-4000-8000-000000000002',
+    organizationSlug: 'techcorp-solutions',
+    kind: 'path',
+    name: 'Chemin du Moulin-Bas',
+    statusName: 'Travaux en cours',
+    message: 'Rénovation prévue le 12 janvier 2027.\nAccès riverains maintenu.',
+    rank: 1,
+  },
+  {
+    id: 'a3400000-0000-4000-8000-000000000003',
+    organizationSlug: 'techcorp-solutions',
+    kind: 'path',
+    name: 'Impasse des Fougères',
+    statusName: 'À réparer',
+    message: 'Nids-de-poule signalés à l’entrée.',
+    rank: 2,
+  },
+  {
+    id: 'a3400000-0000-4000-8000-000000000004',
+    organizationSlug: 'techcorp-solutions',
+    kind: 'gate',
+    name: 'Portail de l’aire de jeux',
+    statusName: 'À remplacer',
+    message: 'Portail à remplacer.',
+    rank: 0,
+  },
+  {
+    id: 'a3400000-0000-4000-8000-000000000005',
+    organizationSlug: 'marketing-pro',
+    kind: 'path',
+    name: 'Sentier des Agences',
+    statusName: "Fermé pour l'hiver",
+    message: null,
+    rank: 0,
   },
 ]

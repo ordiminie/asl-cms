@@ -4,7 +4,7 @@
  *
  * Le modele est **generique** : `domain` dit a quel usage une categorie
  * appartient (signalements, questions, documents partages, documents
- * nominatifs, petites annonces). Un nouvel usage ajoute sa valeur ici, sans
+ * nominatifs, petites annonces, statuts de la voirie). Un nouvel usage ajoute sa valeur ici, sans
  * migration.
  */
 
@@ -17,6 +17,8 @@ export const CategoryDomainConst = {
   MEMBER_DOCUMENT: 'member_document',
   /** Categories des petites annonces (s35a, ADR 081). */
   CLASSIFIED_AD: 'classified_ad',
+  /** Statuts des chemins et portails de la voirie (s34, ADR 082). */
+  VOIRIE_STATUS: 'voirie_status',
 } as const
 
 export const CATEGORY_DOMAINS = [
@@ -25,6 +27,7 @@ export const CATEGORY_DOMAINS = [
   CategoryDomainConst.DOCUMENT,
   CategoryDomainConst.MEMBER_DOCUMENT,
   CategoryDomainConst.CLASSIFIED_AD,
+  CategoryDomainConst.VOIRIE_STATUS,
 ] as const
 
 export type CategoryDomain = (typeof CATEGORY_DOMAINS)[number]

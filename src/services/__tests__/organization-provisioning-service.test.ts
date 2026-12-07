@@ -317,6 +317,9 @@ describe('updateOrganizationModulesService', () => {
     vi.mocked(
       organizationRepository.updateOrganizationModulesDao
     ).mockResolvedValue(undefined)
+    vi.mocked(getTranslations).mockResolvedValue(
+      Object.assign((key: string) => key, {raw: () => []}) as never
+    )
   })
 
   it('[SUPER_ADMIN] remplace les drapeaux de modules de l association', async () => {
@@ -378,19 +381,26 @@ describe('updateOrganizationModulesService', () => {
   })
 })
 
-describe('updateOrganizationModulesService — catégories de départ (s35a, ADR 081)', () => {
+describe('updateOrganizationModulesService — données de départ (s35a, s34, ADR 081)', () => {
   const STARTING_NAMES = messages.ClassifiedAdStartingCategories.names
+  const VOIRIE_STATUSES = messages.VoirieStartingStatuses.names
 
   beforeEach(() => {
     vi.mocked(
       organizationRepository.updateOrganizationModulesDao
     ).mockResolvedValue(undefined)
     vi.mocked(createStartingCategoriesIfNoneTxnDao).mockResolvedValue(5)
-    vi.mocked(getTranslations).mockResolvedValue(
+    vi.mocked(getTranslations).mockImplementation((async (options: {
+      namespace: string
+    }) =>
       Object.assign((key: string) => key, {
-        raw: (key: string) => (key === 'names' ? STARTING_NAMES : undefined),
-      }) as never
-    )
+        raw: (key: string) => {
+          if (key !== 'names') return undefined
+          return options.namespace === 'VoirieStartingStatuses'
+            ? VOIRIE_STATUSES
+            : STARTING_NAMES
+        },
+      })) as never)
   })
 
   it('[SUPER_ADMIN] activer annonces crée les cinq catégories de départ, sous le tenant visé, après l écriture des modules', async () => {
@@ -410,15 +420,13 @@ describe('updateOrganizationModulesService — catégories de départ (s35a, ADR
       }
     )
 
-    await updateOrganizationModulesService(ORGANIZATION_ID, [
-      'voirie',
-      'annonces',
-    ])
+    await updateOrganizationModulesService(ORGANIZATION_ID, ['annonces'])
 
     expect(getTranslations).toHaveBeenCalledWith({
       locale: 'fr',
       namespace: 'ClassifiedAdStartingCategories',
     })
+    expect(createStartingCategoriesIfNoneTxnDao).toHaveBeenCalledTimes(1)
     expect(createStartingCategoriesIfNoneTxnDao).toHaveBeenCalledWith(
       ORGANIZATION_ID,
       'classified_ad',
@@ -429,13 +437,69 @@ describe('updateOrganizationModulesService — catégories de départ (s35a, ADR
     expect(order).toEqual(['modules', 'categories'])
   })
 
-  it('[SUPER_ADMIN] un autre module seul ne crée aucune catégorie', async () => {
+  it('[SUPER_ADMIN] activer voirie crée les cinq statuts de départ du domaine voirie_status, sous le tenant visé', async () => {
+    setupAuthUserMocked(userTestSuperAdmin)
+    let createdUnder: string | undefined
+    vi.mocked(createStartingCategoriesIfNoneTxnDao).mockImplementation(
+      async () => {
+        createdUnder = scope.current
+        return 5
+      }
+    )
+
+    await updateOrganizationModulesService(ORGANIZATION_ID, ['voirie'])
+
+    expect(getTranslations).toHaveBeenCalledWith({
+      locale: 'fr',
+      namespace: 'VoirieStartingStatuses',
+    })
+    expect(createStartingCategoriesIfNoneTxnDao).toHaveBeenCalledTimes(1)
+    expect(createStartingCategoriesIfNoneTxnDao).toHaveBeenCalledWith(
+      ORGANIZATION_ID,
+      'voirie_status',
+      VOIRIE_STATUSES
+    )
+    expect(VOIRIE_STATUSES).toEqual([
+      'Bon état',
+      'À réparer',
+      'Travaux en cours',
+      'À remplacer',
+      'Fait',
+    ])
+    expect(createdUnder).toBe(ORGANIZATION_ID)
+  })
+
+  it('[SUPER_ADMIN] activer les deux modules crée les données de chacun, dans son domaine', async () => {
     setupAuthUserMocked(userTestSuperAdmin)
 
-    await updateOrganizationModulesService(ORGANIZATION_ID, ['vote', 'voirie'])
+    await updateOrganizationModulesService(ORGANIZATION_ID, [
+      'voirie',
+      'annonces',
+    ])
 
-    expect(createStartingCategoriesIfNoneTxnDao).not.toHaveBeenCalled()
+    expect(createStartingCategoriesIfNoneTxnDao).toHaveBeenCalledWith(
+      ORGANIZATION_ID,
+      'classified_ad',
+      STARTING_NAMES
+    )
+    expect(createStartingCategoriesIfNoneTxnDao).toHaveBeenCalledWith(
+      ORGANIZATION_ID,
+      'voirie_status',
+      VOIRIE_STATUSES
+    )
+    expect(createStartingCategoriesIfNoneTxnDao).toHaveBeenCalledTimes(2)
   })
+
+  it.each([[['vote']], [[]]] as const)(
+    '[SUPER_ADMIN] sans module à données de départ (%j), rien n est créé',
+    async (modules) => {
+      setupAuthUserMocked(userTestSuperAdmin)
+
+      await updateOrganizationModulesService(ORGANIZATION_ID, [...modules])
+
+      expect(createStartingCategoriesIfNoneTxnDao).not.toHaveBeenCalled()
+    }
+  )
 
   it.each([
     ['[USER]', userTest],
@@ -444,7 +508,7 @@ describe('updateOrganizationModulesService — catégories de départ (s35a, ADR
     setupAuthUserMocked(user)
 
     await expect(
-      updateOrganizationModulesService(ORGANIZATION_ID, ['annonces'])
+      updateOrganizationModulesService(ORGANIZATION_ID, ['annonces', 'voirie'])
     ).rejects.toThrow(AuthorizationError)
 
     expect(

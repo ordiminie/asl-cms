@@ -28,13 +28,48 @@ const PNG_BYTES = new Uint8Array([
 ])
 
 describe('registre des portées de fichiers de contenu (ADR 023)', () => {
-  it("déclare les pages, les actualités, les fiches du bureau et les analyses d'eau", () => {
+  it("déclare les pages, les actualités, les fiches du bureau, les analyses d'eau et la voirie", () => {
     expect(CONTENT_FILE_SCOPES).toEqual([
       'pages',
       'news',
       'board',
       'water-analysis',
+      'voirie',
     ])
+  })
+})
+
+describe('portée de la voirie (s34, ADR 082)', () => {
+  it.each(['png', 'jpeg', 'webp'] as const)(
+    "construit la clé %s du plan sous le préfixe de l'association, acceptée",
+    (format) => {
+      const key = buildContentFileKey(
+        ORG_ID,
+        ContentFileScopeConst.VOIRIE,
+        ORG_ID,
+        'plan',
+        format
+      )
+
+      expect(key).toMatch(
+        new RegExp(
+          `^${ORG_ID}/voirie/${ORG_ID}/plan-[0-9a-f-]{36}\\.${format}$`
+        )
+      )
+      expect(isContentFileKeyAllowed(ORG_ID, key)).toBe(true)
+    }
+  )
+
+  it("refuse la clé du plan d'une autre association", () => {
+    const key = buildContentFileKey(
+      OTHER_ORG_ID,
+      ContentFileScopeConst.VOIRIE,
+      OTHER_ORG_ID,
+      'plan',
+      'png'
+    )
+
+    expect(isContentFileKeyAllowed(ORG_ID, key)).toBe(false)
   })
 })
 

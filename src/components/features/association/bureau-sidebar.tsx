@@ -58,6 +58,12 @@ const NAV_GROUPS: {labelKey: string; items: NavItem[]}[] = [
         actionId: ActionIdConst.WATER_ANALYSIS_MANAGE,
       },
       {
+        href: '/bureau/voirie',
+        labelKey: 'voirie',
+        matchesSubroutes: true,
+        actionId: ActionIdConst.VOIRIE_MANAGE,
+      },
+      {
         href: '/bureau/navigation',
         labelKey: 'navigation',
         actionId: ActionIdConst.SITE_NAVIGATION_MANAGE,

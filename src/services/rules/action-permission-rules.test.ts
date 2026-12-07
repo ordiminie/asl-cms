@@ -250,7 +250,21 @@ describe('buildPermissionMatrix — matrice de production', () => {
     expect(rows.map((row) => row.actionId)).not.toContain(
       ActionIdConst.CLASSIFIED_AD_MANAGE
     )
-    expect(rows).toHaveLength(ACTION_REGISTRY.length - 1)
+    // s34 : voirie.manage est elle aussi rattachée à un module inactif ici.
+    expect(rows).toHaveLength(ACTION_REGISTRY.length - 2)
+  })
+
+  it('masque voirie.manage tant que le module voirie est inactif, la montre actif (s34)', () => {
+    const rowsWith = (enabledModules: string[]) =>
+      buildPermissionMatrix(
+        ACTION_REGISTRY,
+        ACTION_MATRIX,
+        [],
+        enabledModules
+      ).flatMap((group) => group.rows.map((row) => row.actionId))
+
+    expect(rowsWith(['annonces'])).not.toContain(ActionIdConst.VOIRIE_MANAGE)
+    expect(rowsWith(['voirie'])).toContain(ActionIdConst.VOIRIE_MANAGE)
   })
 
   it('marque modifiee une ligne qui differe du defaut', () => {

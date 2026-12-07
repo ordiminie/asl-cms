@@ -22,3 +22,18 @@ export class DuplicateCategoryNameError extends Error {
     this.name = 'DuplicateCategoryNameError'
   }
 }
+
+/**
+ * Un statut de la voirie encore porte par des elements ne se supprime pas
+ * (s34, arbitrage A2) : sur une page publique d'etat, un statut supprime ne
+ * doit pas rester affiche. `usageCount` dit combien d'elements le portent.
+ */
+export class CategoryInUseError extends Error {
+  readonly usageCount: number
+
+  constructor(usageCount: number) {
+    super(`Categorie portee par ${usageCount} element(s)`)
+    this.name = 'CategoryInUseError'
+    this.usageCount = usageCount
+  }
+}

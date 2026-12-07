@@ -236,6 +236,11 @@ type Fixture = {
   sharedDocumentIds: string[]
   documentCategoryIds: string[]
   memberDocumentIds: string[]
+  /** Ligne `voirie_plan` d'origine de chaque association (s34) : `null` sans plan. */
+  voiriePlans: {
+    id: string
+    original: {image_key: string; byte_size: number; uploaded_at: Date} | null
+  }[]
   files: string[]
 }
 
@@ -263,6 +268,7 @@ const seedFixture = async (tenants: string[]): Promise<Fixture> =>
         sharedDocumentIds: [],
         documentCategoryIds: [],
         memberDocumentIds: [],
+        voiriePlans: [],
         files: [],
       }
       const run = randomUUID().slice(0, 8)
@@ -380,6 +386,30 @@ const seedFixture = async (tenants: string[]): Promise<Fixture> =>
           ]
         )
         fixture.memberDocumentIds.push(memberDocumentId)
+
+        // Plan des voiries (s34, ADR 082) : une ligne par association, posée
+        // pour les deux — module actif ou non, la sauvegarde ne connaît pas
+        // les modules. La ligne d'origine éventuelle est gardée pour être
+        // remise après le test.
+        const originalPlan = await client.query<{
+          image_key: string
+          byte_size: number
+          uploaded_at: Date
+        }>(
+          `select image_key, byte_size, uploaded_at from voirie_plan where organization_id = $1`,
+          [tenant]
+        )
+        fixture.voiriePlans.push({
+          id: tenant,
+          original: originalPlan.rows[0] ?? null,
+        })
+        await client.query(
+          `insert into voirie_plan (organization_id, image_key, byte_size)
+           values ($1, $2, 10)
+           on conflict (organization_id) do update
+             set image_key = excluded.image_key, byte_size = excluded.byte_size`,
+          [tenant, file('plan-voiries.png')]
+        )
       }
 
       return fixture
@@ -421,6 +451,20 @@ const removeFixture = async (fixture: Fixture) => {
         `delete from association_category where id = any($1::uuid[])`,
         [fixture.documentCategoryIds]
       )
+      for (const {id, original} of fixture.voiriePlans) {
+        if (original) {
+          await client.query(
+            `update voirie_plan set image_key = $2, byte_size = $3, uploaded_at = $4
+              where organization_id = $1`,
+            [id, original.image_key, original.byte_size, original.uploaded_at]
+          )
+        } else {
+          await client.query(
+            `delete from voirie_plan where organization_id = $1`,
+            [id]
+          )
+        }
+      }
     })
   )
   for (const key of fixture.files) {

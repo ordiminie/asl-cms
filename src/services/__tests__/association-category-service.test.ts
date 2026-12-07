@@ -27,6 +27,9 @@ vi.mock('@/db/repositories/member-document-repository', () => ({
 vi.mock('@/db/repositories/classified-ad-repository', () => ({
   countClassifiedAdsByCategoryDao: vi.fn(),
 }))
+vi.mock('@/db/repositories/voirie-repository', () => ({
+  countVoirieItemsByStatusDao: vi.fn(),
+}))
 vi.mock('@/db/repositories/association-category-repository', () => ({
   createCategoryWithinLimitTxnDao: vi.fn(),
   getCategoryByIdDao: vi.fn(),
@@ -47,6 +50,7 @@ import {countIncidentReportsByCategoryDao} from '@/db/repositories/incident-repo
 import {countMemberDocumentsByCategoryDao} from '@/db/repositories/member-document-repository'
 import {countMemberQuestionsByCategoryDao} from '@/db/repositories/member-question-repository'
 import {countSharedDocumentsByCategoryDao} from '@/db/repositories/shared-document-repository'
+import {countVoirieItemsByStatusDao} from '@/db/repositories/voirie-repository'
 
 import {
   createAssociationCategoryService,
@@ -57,6 +61,7 @@ import {
 } from '../association-category-service'
 import {AuthorizationError} from '../errors/authorization-error'
 import {
+  CategoryInUseError,
   CategoryLimitReachedError,
   DuplicateCategoryNameError,
 } from '../errors/category-errors'
@@ -121,6 +126,7 @@ beforeEach(() => {
   vi.mocked(countIncidentReportsByCategoryDao).mockResolvedValue({})
   vi.mocked(countMemberQuestionsByCategoryDao).mockResolvedValue({})
   vi.mocked(countSharedDocumentsByCategoryDao).mockResolvedValue({})
+  vi.mocked(countVoirieItemsByStatusDao).mockResolvedValue({})
   vi.mocked(getCategoryByIdDao).mockResolvedValue(categoryRow())
   vi.mocked(createCategoryWithinLimitTxnDao).mockResolvedValue({
     status: 'created',
@@ -779,5 +785,139 @@ describe('[s35a] domaine classified_ad — catégories des petites annonces', ()
       CATEGORY_ID,
       CLASSIFIED_AD
     )
+  })
+})
+
+describe('[s34] domaine voirie_status — statuts de la voirie', () => {
+  const VOIRIE_STATUS = CategoryDomainConst.VOIRIE_STATUS
+
+  it('déclare le domaine voirie_status parmi les domaines', () => {
+    expect(VOIRIE_STATUS).toBe('voirie_status')
+  })
+
+  it.each([
+    ['[ORGANIZATION OWNER]', UserOrganizationRoleConst.OWNER],
+    ['[ORGANIZATION ADMIN]', UserOrganizationRoleConst.ADMIN],
+  ])(
+    '%s lists the voirie statuses with how many items carry them',
+    async (_label, role) => {
+      setupAuthUserMocked(withRole(role))
+      vi.mocked(listActiveCategoriesDao).mockResolvedValue([
+        categoryRow({domain: VOIRIE_STATUS, name: 'Bon état'}),
+      ])
+      let countedUnder: string | undefined
+      vi.mocked(countVoirieItemsByStatusDao).mockImplementation(async () => {
+        countedUnder = scope.current
+        return {[CATEGORY_ID]: 6}
+      })
+
+      const list = await listAssociationCategoriesService(ORG_ID, VOIRIE_STATUS)
+
+      expect(listActiveCategoriesDao).toHaveBeenCalledWith(
+        ORG_ID,
+        VOIRIE_STATUS
+      )
+      expect(list.items).toEqual([
+        expect.objectContaining({domain: VOIRIE_STATUS, usageCount: 6}),
+      ])
+      expect(countedUnder).toBe(ORG_ID)
+      expect(countClassifiedAdsByCategoryDao).not.toHaveBeenCalled()
+    }
+  )
+
+  it('[ORGANIZATION MEMBER] should NOT manage the voirie statuses (voirie.manage)', async () => {
+    setupAuthUserMocked(withRole(UserOrganizationRoleConst.MEMBER))
+
+    await expect(
+      listAssociationCategoriesService(ORG_ID, VOIRIE_STATUS)
+    ).rejects.toThrow(AuthorizationError)
+    await expect(
+      createAssociationCategoryService({
+        organizationId: ORG_ID,
+        domain: VOIRIE_STATUS,
+        name: 'Bon état',
+      })
+    ).rejects.toThrow(AuthorizationError)
+    await expect(
+      deleteAssociationCategoryService({
+        organizationId: ORG_ID,
+        domain: VOIRIE_STATUS,
+        categoryId: CATEGORY_ID,
+      })
+    ).rejects.toThrow(AuthorizationError)
+    allDaos().forEach((dao) => expect(dao).not.toHaveBeenCalled())
+    expect(countVoirieItemsByStatusDao).not.toHaveBeenCalled()
+  })
+
+  it('should refuse the 11th voirie status', async () => {
+    setupAuthUserMocked(withRole(UserOrganizationRoleConst.ADMIN))
+    vi.mocked(createCategoryWithinLimitTxnDao).mockResolvedValue({
+      status: 'limit_reached',
+    })
+
+    await expect(
+      createAssociationCategoryService({
+        organizationId: ORG_ID,
+        domain: VOIRIE_STATUS,
+        name: 'Onzième',
+      })
+    ).rejects.toThrow(CategoryLimitReachedError)
+  })
+
+  it('A2 — refuses to delete a status still carried by items, and says how many', async () => {
+    setupAuthUserMocked(withRole(UserOrganizationRoleConst.ADMIN))
+    vi.mocked(countVoirieItemsByStatusDao).mockResolvedValue({
+      [CATEGORY_ID]: 3,
+    })
+
+    const attempt = deleteAssociationCategoryService({
+      organizationId: ORG_ID,
+      domain: VOIRIE_STATUS,
+      categoryId: CATEGORY_ID,
+    })
+
+    await expect(attempt).rejects.toThrow(CategoryInUseError)
+    await expect(attempt).rejects.toMatchObject({usageCount: 3})
+    expect(softDeleteCategoryDao).not.toHaveBeenCalled()
+  })
+
+  it('A2 — deletes a voirie status that no item carries', async () => {
+    setupAuthUserMocked(withRole(UserOrganizationRoleConst.OWNER))
+    vi.mocked(countVoirieItemsByStatusDao).mockResolvedValue({
+      'another-status': 2,
+    })
+
+    await deleteAssociationCategoryService({
+      organizationId: ORG_ID,
+      domain: VOIRIE_STATUS,
+      categoryId: CATEGORY_ID,
+    })
+
+    expect(softDeleteCategoryDao).toHaveBeenCalledWith(
+      CATEGORY_ID,
+      VOIRIE_STATUS
+    )
+  })
+
+  it('A2 — keeps the logical deletion of a carried category in the other domains', async () => {
+    setupAuthUserMocked(withRole(UserOrganizationRoleConst.OWNER))
+    vi.mocked(countClassifiedAdsByCategoryDao).mockResolvedValue({
+      [CATEGORY_ID]: 5,
+    })
+    vi.mocked(countIncidentReportsByCategoryDao).mockResolvedValue({
+      [CATEGORY_ID]: 5,
+    })
+
+    for (const domain of [
+      CategoryDomainConst.CLASSIFIED_AD,
+      CategoryDomainConst.REPORT,
+    ]) {
+      await deleteAssociationCategoryService({
+        organizationId: ORG_ID,
+        domain,
+        categoryId: CATEGORY_ID,
+      })
+      expect(softDeleteCategoryDao).toHaveBeenCalledWith(CATEGORY_ID, domain)
+    }
   })
 })

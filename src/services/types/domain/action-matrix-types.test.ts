@@ -125,3 +125,16 @@ describe('annonce.manage — rattachée au module annonces (s35a, ADR 081)', () 
     })
   })
 })
+
+describe('voirie.manage — rattachée au module voirie (s34, ADR 082)', () => {
+  it('relève du groupe du site et du module voirie, après les analyses d eau', () => {
+    expect(ACTION_MATRIX[ActionIdConst.VOIRIE_MANAGE]).toEqual({
+      group: 'site',
+      module: 'voirie',
+    })
+    const order = Object.keys(ACTION_MATRIX)
+    expect(order.indexOf(ActionIdConst.VOIRIE_MANAGE)).toBe(
+      order.indexOf(ActionIdConst.WATER_ANALYSIS_MANAGE) + 1
+    )
+  })
+})

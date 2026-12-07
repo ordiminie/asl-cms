@@ -12,12 +12,14 @@ import {countIncidentReportsByCategoryDao} from '@/db/repositories/incident-repo
 import {countMemberDocumentsByCategoryDao} from '@/db/repositories/member-document-repository'
 import {countMemberQuestionsByCategoryDao} from '@/db/repositories/member-question-repository'
 import {countSharedDocumentsByCategoryDao} from '@/db/repositories/shared-document-repository'
+import {countVoirieItemsByStatusDao} from '@/db/repositories/voirie-repository'
 import {withTenant} from '@/db/tenant-scope'
 
 import {getAuthUser} from './authentication/auth-service'
 import {canPerformAction} from './authorization/action-registry-authorization'
 import {AuthorizationError} from './errors/authorization-error'
 import {
+  CategoryInUseError,
   CategoryLimitReachedError,
   DuplicateCategoryNameError,
 } from './errors/category-errors'
@@ -50,7 +52,7 @@ import {
  * `question.manage` (s23), les categories de documents partages par
  * `shared.document.manage` (s31), les categories de documents nominatifs par
  * `member.document.manage` (s32), les categories des petites annonces par
- * `annonce.manage` (s35a).
+ * `annonce.manage` (s35a), les statuts de la voirie par `voirie.manage` (s34).
  */
 const MANAGE_ACTION_OF_DOMAIN: Record<CategoryDomain, string> = {
   [CategoryDomainConst.REPORT]: ActionIdConst.REPORT_MANAGE,
@@ -58,6 +60,7 @@ const MANAGE_ACTION_OF_DOMAIN: Record<CategoryDomain, string> = {
   [CategoryDomainConst.DOCUMENT]: ActionIdConst.SHARED_DOCUMENT_MANAGE,
   [CategoryDomainConst.MEMBER_DOCUMENT]: ActionIdConst.MEMBER_DOCUMENT_MANAGE,
   [CategoryDomainConst.CLASSIFIED_AD]: ActionIdConst.CLASSIFIED_AD_MANAGE,
+  [CategoryDomainConst.VOIRIE_STATUS]: ActionIdConst.VOIRIE_MANAGE,
 }
 
 /**
@@ -73,7 +76,17 @@ const USAGE_COUNTS_OF_DOMAIN: Record<
   [CategoryDomainConst.DOCUMENT]: countSharedDocumentsByCategoryDao,
   [CategoryDomainConst.MEMBER_DOCUMENT]: countMemberDocumentsByCategoryDao,
   [CategoryDomainConst.CLASSIFIED_AD]: countClassifiedAdsByCategoryDao,
+  [CategoryDomainConst.VOIRIE_STATUS]: countVoirieItemsByStatusDao,
 }
+
+/**
+ * Domaines ou une categorie encore portee ne se supprime pas (s34, A2) : les
+ * statuts de la voirie s'affichent publiquement, un statut supprime ne doit
+ * pas y rester. Les autres domaines gardent la suppression logique.
+ */
+const DOMAINS_REFUSING_DELETION_IN_USE: ReadonlySet<CategoryDomain> = new Set([
+  CategoryDomainConst.VOIRIE_STATUS,
+])
 
 const MANAGE_DENIED =
   "Seul le bureau de l'association peut administrer les catégories"
@@ -191,7 +204,8 @@ export const updateAssociationCategoryService = async (
 /**
  * Supprime une categorie **logiquement** (critere 5) : elle disparait du
  * formulaire et de l'ecran, libere sa place sous le plafond, et les
- * signalements deja recus gardent son nom.
+ * signalements deja recus gardent son nom. Un statut de la voirie encore
+ * porte est refuse (`CategoryInUseError`, s34 A2).
  */
 export const deleteAssociationCategoryService = async (
   input: DeleteAssociationCategoryInput
@@ -204,9 +218,14 @@ export const deleteAssociationCategoryService = async (
   const {organizationId, domain, categoryId} = parsed.data
   await requireCategoryManager(organizationId, domain)
 
-  const row = await withTenant(organizationId, () =>
-    softDeleteCategoryDao(categoryId, domain)
-  )
+  const row = await withTenant(organizationId, async () => {
+    if (DOMAINS_REFUSING_DELETION_IN_USE.has(domain)) {
+      const usage = await USAGE_COUNTS_OF_DOMAIN[domain](organizationId)
+      const usageCount = usage[categoryId] ?? 0
+      if (usageCount > 0) throw new CategoryInUseError(usageCount)
+    }
+    return softDeleteCategoryDao(categoryId, domain)
+  })
   if (!row) {
     throw new NotFoundError(CATEGORY_NOT_FOUND)
   }
