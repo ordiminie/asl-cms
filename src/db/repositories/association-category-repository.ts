@@ -208,3 +208,21 @@ export const createStartingCategoriesIfNoneTxnDao = async (
     return names.length
   })
 }
+
+/**
+ * Verrouille `FOR UPDATE` une categorie active du domaine (revue M1, s34 A2) :
+ * pose avant le comptage de ses usages et sa suppression logique, dans la meme
+ * transaction, il fait attendre toute ecriture concurrente qui la relit sous
+ * verrou partage. Rend `false` si elle n'est pas (ou plus) active.
+ */
+export const lockActiveCategoryForUpdateDao = async (
+  categoryId: string,
+  domain: string
+): Promise<boolean> => {
+  const [row] = await getDb()
+    .select({id: associationCategory.id})
+    .from(associationCategory)
+    .where(and(eq(associationCategory.id, categoryId), activeInDomain(domain)))
+    .for('update')
+  return row !== undefined
+}

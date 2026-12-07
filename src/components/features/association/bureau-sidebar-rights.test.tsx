@@ -34,7 +34,7 @@ describe('BureauSidebar — entrees filtrees par les droits', () => {
       ).map((action) => action.id)
     )
 
-    expect(screen.getAllByRole('link')).toHaveLength(22)
+    expect(screen.getAllByRole('link')).toHaveLength(23)
     expect(screen.getByText('Le site')).toBeInTheDocument()
     expect(screen.getByText("L'association")).toBeInTheDocument()
   })
@@ -60,6 +60,7 @@ describe('BureauSidebar — entrees filtrees par les droits', () => {
       'site.home.manage',
       'news.manage',
       'water.analysis.manage',
+      'voirie.manage',
       'site.navigation.manage',
       'contact.message.read',
       'report.manage',

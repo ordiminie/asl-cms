@@ -83,8 +83,8 @@ type CategoryFormAction = (
 /**
  * Les espaces de libelles des ecrans de categories : signalements (s10),
  * sujets des questions des membres (s23), categories des documents
- * partages (s31), des documents nominatifs (s32) et des petites annonces
- * (s35a). Memes cles, textes adaptes.
+ * partages (s31), des documents nominatifs (s32), des petites annonces
+ * (s35a) et statuts de la voirie (s34). Memes cles, textes adaptes.
  */
 export type CategoryLabelsNamespace =
   | 'BureauReportCategoriesPage'
@@ -92,6 +92,7 @@ export type CategoryLabelsNamespace =
   | 'BureauDocumentCategoriesPage'
   | 'BureauMemberDocumentCategoriesPage'
   | 'BureauClassifiedAdCategoriesPage'
+  | 'BureauVoirieStatusesPage'
 
 const CategoryLabelsContext = createContext<CategoryLabelsNamespace>(
   'BureauReportCategoriesPage'

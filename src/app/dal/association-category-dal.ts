@@ -61,3 +61,16 @@ export const getClassifiedAdCategoriesForBureauDal = cache(
       CategoryDomainConst.CLASSIFIED_AD
     )
 )
+
+/**
+ * Les statuts de la voirie (s34, ADR 082), pour l'ecran du bureau : lecture
+ * par utilisateur, jamais en `'use cache'`. Le service verifie
+ * `voirie.manage` et ouvre le scope du tenant.
+ */
+export const getVoirieStatusesForBureauDal = cache(
+  async (organizationId: string): Promise<AssociationCategoryListDTO> =>
+    listAssociationCategoriesService(
+      organizationId,
+      CategoryDomainConst.VOIRIE_STATUS
+    )
+)

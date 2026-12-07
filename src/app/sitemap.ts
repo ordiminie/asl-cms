@@ -4,10 +4,13 @@ import {getPublicHomePageDal} from '@/app/dal/home-page-dal'
 import {getPublishedSitemapEntriesDal} from '@/app/dal/sitemap-dal'
 import {getCurrentTenantDal} from '@/app/dal/tenant-dal'
 import {associationOriginOf} from '@/lib/better-auth/association-origin'
+import {publicPathsOfEnabledModules} from '@/services/rules/module-public-path-rules'
 
 /**
  * Pages a adresse fixe du site public d'une association. Aucune n'est
  * rattachee a un module activable (ADR 010) : elles sont servies a toutes.
+ * Les pages publiques d'un module (`/voirie`) viennent de
+ * `MODULE_PUBLIC_PATHS` et ne sont listees que module actif (ADR 083).
  */
 const FIXED_PUBLIC_PATHS = [
   '/actualites',
@@ -46,6 +49,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ? {url: `${origin}/`, lastModified: homePage.updatedAt}
       : {url: `${origin}/`},
     ...FIXED_PUBLIC_PATHS.map((path) => ({url: `${origin}${path}`})),
+    ...publicPathsOfEnabledModules(tenant.enabledModules).map((path) => ({
+      url: `${origin}${path}`,
+    })),
     ...pages
       .filter((page) => page.slug !== homePage?.slug)
       .map((page) => ({

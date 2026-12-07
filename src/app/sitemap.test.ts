@@ -174,3 +174,39 @@ describe('sitemap.ts — la page d accueil une seule fois, sous / (s44, critere 
     )
   })
 })
+
+describe('sitemap.ts — adresses des modules actifs (s34, ADR 083)', () => {
+  const withModules = (enabledModules: string[]) => ({
+    ...tenantOf(ORG_A, 'lesamisdeletang.fr'),
+    enabledModules,
+  })
+
+  it('ajoute /voirie quand le module voirie est actif, après les pages fixes', async () => {
+    vi.mocked(getCurrentTenantDal).mockResolvedValue(
+      withModules(['voirie']) as never
+    )
+
+    const urls = await urlsOf()
+
+    expect(urls.slice(0, 7)).toEqual([
+      'https://lesamisdeletang.fr/',
+      'https://lesamisdeletang.fr/actualites',
+      'https://lesamisdeletang.fr/analyses-eau',
+      'https://lesamisdeletang.fr/le-bureau',
+      'https://lesamisdeletang.fr/contact',
+      'https://lesamisdeletang.fr/signaler',
+      'https://lesamisdeletang.fr/voirie',
+    ])
+  })
+
+  it('ne liste pas /voirie quand le module est inactif, chemins fixes inchangés', async () => {
+    vi.mocked(getCurrentTenantDal).mockResolvedValue(
+      withModules(['annonces']) as never
+    )
+
+    const urls = await urlsOf()
+
+    expect(urls).not.toContain('https://lesamisdeletang.fr/voirie')
+    expect(urls).toContain('https://lesamisdeletang.fr/signaler')
+  })
+})

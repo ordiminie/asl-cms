@@ -202,6 +202,12 @@ export const ActionIdConst = {
    * la possession d'une fiche accessible.
    */
   CLASSIFIED_AD_MANAGE: 'annonce.manage',
+  /**
+   * Gerer la voirie (s34, ADR 082) : chemins et portails, leur ordre, le plan
+   * des voiries et les statuts du domaine `voirie_status`. Rattachee au module
+   * `voirie`. La page publique ne passe par aucune action.
+   */
+  VOIRIE_MANAGE: 'voirie.manage',
 } as const
 
 /** Identifiant d'une action declaree au registre de production. */
@@ -310,6 +316,10 @@ export const ACTION_REGISTRY: ActionRegistry = [
   },
   {
     id: ActionIdConst.CLASSIFIED_AD_MANAGE,
+    defaultRoles: ['owner', 'board'],
+  },
+  {
+    id: ActionIdConst.VOIRIE_MANAGE,
     defaultRoles: ['owner', 'board'],
   },
 ]

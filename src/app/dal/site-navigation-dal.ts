@@ -10,6 +10,7 @@ import {
   getPublicSiteNavigationService,
   getSiteFooterService,
 } from '@/services/facades/site-navigation-service-facade'
+import {isPublicPathInEnabledModules} from '@/services/rules/module-public-path-rules'
 import {
   MenuItemDTO,
   SiteNavigationDTO,
@@ -57,11 +58,24 @@ export const getPublicSiteNavigationDal = async (
   organizationId: string
 ): Promise<SiteNavigationDTO> => readPublicSiteNavigationCached(organizationId)
 
-/** La navigation de l'association du domaine appele, pour le layout public. */
+/**
+ * La navigation de l'association du domaine appele, pour le layout public.
+ *
+ * Les entrees qui visent la page d'un module inactif sont retirees **apres**
+ * la lecture cachee (ADR 083), avec `tenant.enabledModules`, deja resolu par
+ * domaine et invalide par l'activation d'un module : le cache de navigation
+ * ne connait pas les modules.
+ */
 export const getCurrentPublicSiteNavigationDal = cache(
   async (): Promise<SiteNavigationDTO> => {
     const tenant = await requireCurrentTenantDal()
-    return getPublicSiteNavigationDal(tenant.id)
+    const navigation = await getPublicSiteNavigationDal(tenant.id)
+    return {
+      ...navigation,
+      menu: navigation.menu.filter((entry) =>
+        isPublicPathInEnabledModules(entry.href, tenant.enabledModules)
+      ),
+    }
   }
 )
 

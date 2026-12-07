@@ -335,3 +335,26 @@ describe('ACTION_REGISTRY — petites annonces (s35a, ADR 081)', () => {
     expect(Object.values(ActionIdConst)).not.toContain('annonce.submit')
   })
 })
+
+describe('ACTION_REGISTRY — voirie (s34, ADR 082)', () => {
+  it('voirie.manage autorise la Présidente et le bureau, refuse un membre simple', () => {
+    expect(ActionIdConst.VOIRIE_MANAGE).toBe('voirie.manage')
+    for (const role of ['owner', 'board'] as const) {
+      expect(
+        isActionAllowedForRole(
+          ACTION_REGISTRY,
+          ActionIdConst.VOIRIE_MANAGE,
+          role
+        ),
+        role
+      ).toBe(true)
+    }
+    expect(
+      isActionAllowedForRole(
+        ACTION_REGISTRY,
+        ActionIdConst.VOIRIE_MANAGE,
+        'member'
+      )
+    ).toBe(false)
+  })
+})

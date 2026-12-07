@@ -424,6 +424,10 @@ badges sur une ligne. Les jumelles sombres des couleurs d'email sont en §5.2.
 « un groupe n'apparaît qu'avec sa première page » : une entrée de `sidebar` (« Petites annonces »,
 sans icône, après « Questions des membres ») ou une carte de l'espace membre rattachée à un module
 activable **n'existe pas** quand le module est inactif. Ni entrée ni carte grisée, ni carte vide.
+s34 (ADR 083, manque 5 du design) l'étend au groupe « Le site » — entrée « Voirie », sans icône, après
+« Analyses d'eau », active sur ses sous-routes — **et au site public** : une entrée libre du menu qui
+vise la page d'un module inactif (`/voirie`, une sous-adresse, requête et ancre ignorées) n'est pas
+rendue, et l'adresse sort du sitemap. L'entrée reste en base et reparaît à la réactivation.
 
 ### 2.2 Les cinq à construire
 
@@ -548,6 +552,10 @@ en permanence, **jamais révélés au survol**. Les boutons sont la voie recomma
   toast, pas un `Ctrl+Z` à deviner.
 - Annonces en `aria-live="polite"` : « Image + légende, position 2 sur 4 ». Le rang est **écrit
   dans la pastille**, jamais porté par la seule position.
+- **Deux listes sur une page** (s34, manque 4 du design) — chaque liste est sa propre instance :
+  un élément ne se déplace que dans sa liste, la bande d'annulation est ancrée sous **la liste
+  concernée**, l'annonce `aria-live` est propre à chaque liste, et un échec d'enregistrement de
+  l'ordre s'écrit en `alert` `destructive` au-dessus de cette liste seule.
 
 ### 2.5 `<BlockPicker />` — comprendre « Encart » sans l'avoir essayé
 
@@ -1133,6 +1141,33 @@ l'existant.
   (« Annonce acceptée : « … ». Elle est visible … dans « … ». » / « Annonce rejetée : … »), pas de
   toast ; une annonce déjà traitée ou supprimée entre-temps : `alert` `destructive` « Cette annonce
   n'est plus à modérer … Rien n'a été modifié. ».
+
+### 3.22 Formes retenues par s34 — la voirie
+
+Les cinq manques du design `docs/designs/s34-module-voirie.md`, versés ici par le plan de s34 (choix
+16). Aucun ne crée de token ni de composant : ils composent l'existant.
+
+- **Statut administrable** (manque 1) — un statut d'**état** d'un objet dont les libellés sont
+  administrés par l'association (statuts de la voirie, ADR 082) n'a **qu'une seule forme** pour
+  toutes ses valeurs : `badge` `outline`, texte `foreground`, sans point ni couleur. Aucune sémantique
+  n'est attachée à un libellé que le bureau peut renommer. Les statuts de workflow (§3.10) gardent
+  leurs formes par étape.
+- **Image de contenu plus haute que 520 px** (manque 2, arbitrage A1) — sous l'image plafonnée à
+  520 px, un **lien texte** « Ouvrir le plan en taille réelle (PNG, 1,8 Mo) » vers le fichier
+  lui-même, dans le même onglet, format et poids écrits. Ni `dialog` d'agrandissement (la
+  « visionneuse » reste un manque, §9), ni carte interactive, ni plan cliquable.
+- **Liste publique en sections ordonnées à la main** (manque 3) — sur la colonne de lecture, un `h2`
+  serif 26 px par section (« Chemins », puis « Portails »), éléments séparés par un filet, sans carte,
+  dans l'ordre du bureau : nom 18 px / 600, badge sur la même ligne (dessous si la place manque), puis
+  le message en `body-lg`, retours à la ligne conservés. Sans message, l'élément s'arrête au badge.
+  Une section vide n'est pas rendue ; rien de publié : une phrase sans action.
+- **Deux `<SortableList />` sur une page** (manque 4) — voir §2.4.
+- **Entrée de barre et entrée libre du menu filtrées par module** (manque 5) — voir §2.1.
+- **Plan dans la carte du bureau** (écran D) — aperçu réduit contenu sur bandeau `muted`, `meta`
+  « Déposé le jj/mm/aaaa · PNG · 1,8 Mo », la description lue par les lecteurs d'écran déduite du nom
+  de l'association (rien à saisir, forme s06), puis `file-upload` avec consignes **avant** l'échec et
+  la limite réellement appliquée (5 Mo). Envoi : `progress` indéterminée et nom du fichier, l'aperçu
+  actuel reste visible ; échec et succès en `alert` **dans la carte**.
 
 ---
 

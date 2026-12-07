@@ -618,7 +618,10 @@ import {PRODUCT_LOCALE} from '@/lib/helper/locale-helper'
 import {isModuleEnabled} from '@/lib/helper/tenant-helper'
 
 import {canProvisionOrganization} from './authorization/organization-authorization'
-import {CategoryDomainConst} from './types/domain/association-category-types'
+import {
+  CategoryDomain,
+  CategoryDomainConst,
+} from './types/domain/association-category-types'
 import {CONTACT_EMAIL_SETTING_KEY} from './types/domain/association-settings-types'
 import {
   Organization,
@@ -780,29 +783,51 @@ export const updateOrganizationModulesService = async (
 }
 
 /**
+ * Donnees de depart des modules qui en declarent (ADR 081 §2) : le domaine de
+ * categories qu'elles peuplent, et le namespace de `messages/fr.json` qui en
+ * porte les noms (ADR 008, ADR 010).
+ */
+const MODULE_STARTING_CATEGORIES: Partial<
+  Record<OrganizationModule, {domain: CategoryDomain; namespace: string}>
+> = {
+  annonces: {
+    domain: CategoryDomainConst.CLASSIFIED_AD,
+    namespace: 'ClassifiedAdStartingCategories',
+  },
+  voirie: {
+    domain: CategoryDomainConst.VOIRIE_STATUS,
+    namespace: 'VoirieStartingStatuses',
+  },
+}
+
+/**
  * Donnees de depart des modules actifs (ADR 081) : les categories des petites
- * annonces, creees seulement si le domaine n'en a aucune active. Les noms
- * viennent de `messages/fr.json` (ADR 008, ADR 010), l'ecriture passe par le
- * tenant vise, jamais par `withRlsBypass`.
+ * annonces (s35a) et les statuts de la voirie (s34), creees seulement si le
+ * domaine n'en a aucune active. L'ecriture passe par le tenant vise, jamais
+ * par `withRlsBypass`.
  */
 const createModuleStartingDataIfNone = async (
   organizationId: string,
   enabledModules: readonly OrganizationModule[]
 ): Promise<void> => {
-  if (!isModuleEnabled(enabledModules, 'annonces')) return
+  for (const [moduleKey, starting] of Object.entries(
+    MODULE_STARTING_CATEGORIES
+  )) {
+    if (!starting || !isModuleEnabled(enabledModules, moduleKey)) continue
 
-  const t = await getTranslations({
-    locale: PRODUCT_LOCALE,
-    namespace: 'ClassifiedAdStartingCategories',
-  })
-  const names = t.raw('names') as string[]
-  await withTenant(organizationId, () =>
-    createStartingCategoriesIfNoneTxnDao(
-      organizationId,
-      CategoryDomainConst.CLASSIFIED_AD,
-      names
+    const t = await getTranslations({
+      locale: PRODUCT_LOCALE,
+      namespace: starting.namespace,
+    })
+    const names = t.raw('names') as string[]
+    await withTenant(organizationId, () =>
+      createStartingCategoriesIfNoneTxnDao(
+        organizationId,
+        starting.domain,
+        names
+      )
     )
-  )
+  }
 }
 
 // ========================================

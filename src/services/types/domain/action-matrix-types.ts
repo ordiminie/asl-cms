@@ -62,6 +62,7 @@ export const ACTION_MATRIX: Readonly<Record<ActionId, ActionMatrixEntry>> = {
   [ActionIdConst.HOME_PAGE_MANAGE]: {group: 'site'},
   [ActionIdConst.NEWS_MANAGE]: {group: 'site'},
   [ActionIdConst.WATER_ANALYSIS_MANAGE]: {group: 'site'},
+  [ActionIdConst.VOIRIE_MANAGE]: {group: 'site', module: 'voirie'},
   [ActionIdConst.SITE_NAVIGATION_MANAGE]: {group: 'site'},
   [ActionIdConst.CONTACT_MESSAGE_READ]: {group: 'site'},
   [ActionIdConst.REPORT_MANAGE]: {group: 'site'},

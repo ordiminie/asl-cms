@@ -1674,7 +1674,7 @@
       },
       "descriptions": {
         "vote": "Consultations et votes en ligne des membres.",
-        "voirie": "Signalements et suivi de la voirie du lotissement.",
+        "voirie": "État des chemins et des portails, et plan des voiries.",
         "annonces": "Petites annonces entre membres."
       }
     }
@@ -2064,6 +2064,7 @@
       "navigation": "Navigation",
       "news": "Actualités",
       "waterAnalysis": "Analyses d'eau",
+      "voirie": "Voirie",
       "board": "Membres du bureau",
       "alert": "Bandeau d’alerte",
       "messages": "Messages reçus",
@@ -2512,6 +2513,9 @@
       "question_manage": {"label": "Répondre aux questions des membres"},
       "annonce_manage": {
         "label": "Modérer les petites annonces et gérer leurs catégories"
+      },
+      "voirie_manage": {
+        "label": "Gérer la voirie : chemins, portails, plan et statuts"
       },
       "shared_document_manage": {"label": "Déposer les documents partagés"},
       "member_document_manage": {"label": "Déposer les documents nominatifs"},
@@ -3059,6 +3063,204 @@
     "newsEmpty": "Aucune actualité pour l’instant.",
     "allNews": "Toutes les actualités"
   },
+  "BureauVoiriePage": {
+    "metadata": {"title": "Voirie"},
+    "title": "Voirie",
+    "lead": "L'état des chemins et des portails, publié sur /voirie. Vos modifications y sont visibles immédiatement.",
+    "manageStatuses": "Gérer les statuts",
+    "add": "Ajouter un chemin ou un portail",
+    "notice": {
+      "saved": "« {name} » enregistré, statut « {status} ».",
+      "savedPosition": "Visible dès maintenant sur /voirie, en position {position} sur {total} des {list}.",
+      "lists": {"path": "chemins", "gate": "portails"},
+      "deleted": "L'élément a été supprimé de /voirie. Les autres gardent leur ordre.",
+      "notFound": "Ce chemin ou ce portail n'existe plus.",
+      "notFoundHelp": "Il a peut-être été supprimé entre-temps. Rien d'autre n'a changé."
+    },
+    "plan": {
+      "title": "Plan des voiries",
+      "meta": "Déposé le {date} · {format} · {weight}",
+      "alt": "Plan des voiries de {association}",
+      "altNotice": "Description pour les lecteurs d'écran : « {alt} ». Elle est déduite du nom de l'association : il n'y a rien à saisir.",
+      "empty": "Aucun plan déposé. La page publique n'en montre pas tant que vous n'en avez pas déposé un.",
+      "replace": "Remplacer le plan",
+      "upload": "Déposer le plan",
+      "choose": "Choisir un fichier",
+      "uploading": "Envoi en cours…",
+      "progress": "Envoi de {fileName}",
+      "guidelinesReplace": "PNG, JPEG ou WebP, {limit} au plus. Le nouveau plan remplace l'actuel sur le site dès son dépôt.",
+      "guidelinesFirst": "PNG, JPEG ou WebP, {limit} au plus. Une image du plan suffit : il n'est pas cliquable sur le site.",
+      "replaced": "Plan remplacé. Le nouveau plan est visible dès maintenant sur /voirie ; l'ancien a été effacé.",
+      "uploaded": "Plan déposé. Il est visible dès maintenant sur /voirie.",
+      "notReplaced": "Le plan n'a pas été remplacé : {reason}",
+      "notUploaded": "Le plan n'a pas été déposé : {reason}",
+      "kept": "Le plan actuel reste en ligne.",
+      "nextStep": "Rien n'est perdu : réduisez l'image ou exportez-la en JPEG, puis déposez-la de nouveau."
+    },
+    "lists": {
+      "path": {
+        "title": "Chemins ({count})",
+        "empty": "Aucun chemin pour l'instant.",
+        "emptyAction": "Ajouter le premier chemin"
+      },
+      "gate": {
+        "title": "Portails ({count})",
+        "empty": "Aucun portail pour l'instant.",
+        "emptyAction": "Ajouter le premier portail"
+      },
+      "edit": "Modifier",
+      "editLabel": "Modifier « {name} »"
+    },
+    "errors": {
+      "title": "Une erreur est survenue",
+      "forbidden": "Vous n'avez pas le droit de gérer la voirie.",
+      "reorderFailed": "L'ordre n'a pas pu être enregistré.",
+      "reorderTitle": "L'ordre des {list} n'a pas pu être enregistré.",
+      "reorderHelp": "Les éléments sont restés dans leur ordre précédent, sur le site comme ici. Rien n'est perdu : recommencez le déplacement.",
+      "tooLarge": "le fichier pèse {size}, au-delà de {limit}.",
+      "format": "ce n'est pas une image PNG, JPEG ou WebP.",
+      "missingFile": "aucun fichier n'a été reçu.",
+      "uploadFailed": "l'envoi a échoué."
+    }
+  },
+  "BureauVoirieStatusesPage": {
+    "metadata": {"title": "Statuts de la voirie"},
+    "breadcrumb": {
+      "label": "Fil d’Ariane",
+      "parent": "Voirie",
+      "categories": "Statuts de la voirie"
+    },
+    "title": "Statuts de la voirie",
+    "count": "{count, plural, =0 {0 statut} one {# statut} other {# statuts}} sur {max} possibles.",
+    "add": "Ajouter un statut",
+    "columns": {
+      "name": "Statut",
+      "routingEmail": "Adresse de routage",
+      "usage": "Chemins et portails",
+      "action": "Action"
+    },
+    "none": "Aucune",
+    "usage": "{count, plural, =0 {0 élément} one {# élément} other {# éléments}}",
+    "edit": "Modifier",
+    "empty": "Aucun statut. Un chemin ou un portail en porte toujours un : créez-en un, par exemple « Bon état ».",
+    "limitReached": "Vous avez déjà {max} statuts, le maximum. Supprimez-en un avant d’en ajouter un autre.",
+    "saved": "Statut « {name} » enregistré. La page /voirie est à jour.",
+    "deleted": "Statut « {name} » supprimé.",
+    "dialog": {
+      "addTitle": "Ajouter un statut",
+      "editTitle": "Modifier le statut",
+      "summary": "Le statut n’a pas été enregistré.",
+      "optional": "Facultatif",
+      "counter": "{count} / {max}",
+      "fields": {
+        "name": {"label": "Nom du statut"},
+        "routingEmail": {"label": "Adresse de routage", "help": ""}
+      },
+      "cancel": "Annuler",
+      "save": "Enregistrer le statut",
+      "saving": "Enregistrement…",
+      "delete": "Supprimer le statut"
+    },
+    "deleteDialog": {
+      "title": "Supprimer le statut « {name} » ?",
+      "description": "{count, plural, =0 {Aucun chemin ni portail ne le porte : il disparaît de la liste des statuts.} one {Un chemin ou un portail le porte encore : changez d’abord son statut, puis supprimez celui-ci.} other {# chemins et portails le portent encore : changez d’abord leur statut, puis supprimez celui-ci.}}",
+      "cancel": "Annuler",
+      "confirm": "Supprimer le statut"
+    },
+    "validation": {
+      "nameRequired": "Donnez un nom au statut.",
+      "nameMax": "Le nom ne doit pas dépasser 40 caractères.",
+      "emailInvalid": "Cette adresse semble incomplète. Corrigez-la, ou laissez le champ vide.",
+      "duplicate": "Un statut porte déjà ce nom."
+    },
+    "errors": {
+      "forbidden": "Seul le bureau de l’association peut gérer les statuts de la voirie.",
+      "failed": "Le changement n’a pas été enregistré. Rien n’est perdu : réessayez.",
+      "inUse": "Ce statut n’a pas été supprimé : {count, plural, one {un chemin ou un portail le porte encore} other {# chemins et portails le portent encore}}. Changez d’abord leur statut, puis supprimez-le."
+    }
+  },
+  "BureauVoirieFormPage": {
+    "metadata": {
+      "createTitle": "Ajouter un chemin ou un portail",
+      "editTitle": "Modifier un chemin ou un portail"
+    },
+    "breadcrumb": {"label": "Fil d’Ariane", "parent": "Voirie"},
+    "create": {
+      "title": "Ajouter un chemin ou un portail",
+      "lead": "Il est visible sur /voirie dès son enregistrement, à la fin de sa liste.",
+      "idle": "Ajouter à la liste",
+      "pending": "Enregistrement…"
+    },
+    "edit": {
+      "title": "Modifier « {name} »",
+      "lead": "En ligne sur /voirie, {kind} {position} sur {total}. Vos modifications y sont visibles dès l'enregistrement.",
+      "kinds": {"path": "chemin", "gate": "portail"},
+      "idle": "Enregistrer les modifications",
+      "pending": "Enregistrement…"
+    },
+    "fields": {
+      "kind": {
+        "label": "Type",
+        "options": {"path": "Chemin", "gate": "Portail"},
+        "help": "Un chemin s'affiche dans la liste « Chemins », un portail dans « Portails ».",
+        "moveHelp": {
+          "path": "Passer en « Portail » le place à la fin de la liste des portails.",
+          "gate": "Passer en « Chemin » le place à la fin de la liste des chemins."
+        }
+      },
+      "name": {
+        "label": "Nom",
+        "help": "Tel qu'il doit se lire sur le site, par exemple « Allée des Mésanges » ou « Portail nord — chemin du Moulin-Bas »."
+      },
+      "statusId": {
+        "label": "Statut",
+        "placeholder": "Choisissez…",
+        "empty": "Aucun statut disponible",
+        "help": "{names}. La liste se gère dans",
+        "helpLink": "« Statuts de la voirie »"
+      },
+      "message": {
+        "label": "Message",
+        "optional": "Facultatif",
+        "help": "Ce que les membres et les visiteurs doivent savoir, par exemple « Rénovation prévue le 12 janvier 2027 ». Les retours à la ligne sont conservés."
+      },
+      "counter": "{count} / {max}",
+      "over": "{count, plural, one {# caractère de trop.} other {# caractères de trop.}}"
+    },
+    "noStatus": {
+      "before": "Aucun statut n'existe : chaque chemin et chaque portail en porte un. Créez-en au moins un dans",
+      "link": "« Statuts de la voirie »",
+      "after": ", puis revenez ici."
+    },
+    "summary": {
+      "title": "L'élément n'a pas été enregistré. {count, plural, one {Un champ est à corriger.} other {# champs sont à corriger.}}"
+    },
+    "validation": {
+      "kindRequired": "Choisissez Chemin ou Portail.",
+      "nameRequired": "Indiquez le nom du chemin ou du portail.",
+      "nameMax": "Le nom ne doit pas dépasser {max} caractères.",
+      "statusRequired": "Choisissez un statut.",
+      "messageOver": "{count, plural, one {# caractère de trop.} other {# caractères de trop.}}"
+    },
+    "cancel": "Annuler",
+    "errors": {
+      "generic": "L'élément n'a pas été enregistré. Rien n'est perdu : réessayez.",
+      "deleteFailed": "La suppression a échoué. Rien n'est perdu : réessayez."
+    },
+    "delete": {
+      "trigger": "Supprimer « {name} »",
+      "title": "Supprimer « {name} » ?",
+      "description": {
+        "path": "Il disparaît de la page /voirie avec son statut et son message. Les autres chemins gardent leur ordre. Cette action est définitive.",
+        "gate": "Il disparaît de la page /voirie avec son statut et son message. Les autres portails gardent leur ordre. Cette action est définitive."
+      },
+      "confirm": {
+        "path": "Supprimer le chemin",
+        "gate": "Supprimer le portail"
+      },
+      "cancel": "Annuler"
+    }
+  },
   "BureauWaterAnalysisPage": {
     "metadata": {
       "title": "Analyses d'eau"
@@ -3147,6 +3349,20 @@
       "failed": "L'enregistrement a échoué et rien n'a été publié. Réessayez.",
       "deleteFailed": "La suppression a échoué : l'analyse est toujours en ligne. Réessayez."
     }
+  },
+  "VoiriePage": {
+    "metadata": {"title": "Voirie"},
+    "title": "Voirie",
+    "intro": "L'état des chemins et des portails du domaine, tenu à jour par le bureau de l'association.",
+    "empty": "L'état des chemins et des portails n'est pas encore publié.",
+    "plan": {
+      "title": "Plan des voiries",
+      "alt": "Plan des voiries de {association}",
+      "open": "Ouvrir le plan en taille réelle",
+      "openMeta": "({format}, {weight})"
+    },
+    "paths": {"title": "Chemins"},
+    "gates": {"title": "Portails"}
   },
   "PublicWaterAnalysisPage": {
     "metadata": {
@@ -4697,6 +4913,15 @@
       "Recherche de matériel",
       "Services",
       "Divers"
+    ]
+  },
+  "VoirieStartingStatuses": {
+    "names": [
+      "Bon état",
+      "À réparer",
+      "Travaux en cours",
+      "À remplacer",
+      "Fait"
     ]
   },
   "MemberSpaceLayout": {

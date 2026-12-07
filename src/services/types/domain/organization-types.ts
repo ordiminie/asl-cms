@@ -94,3 +94,17 @@ export type OrganizationModule = OrganizationModuleEnumModel
 /** Les cles connues. Une cle absente de cette liste est inactive, par regle. */
 export const ORGANIZATION_MODULES: readonly OrganizationModule[] =
   organizationModuleValues
+
+/**
+ * Adresses publiques qui appartiennent a un module (ADR 083) : des routes du
+ * produit, pas des valeurs d'association. Module inactif, le menu public et
+ * le sitemap ne les offrent pas. Chaque nouvelle page publique de module
+ * ajoute la sienne ici.
+ */
+export const MODULE_PUBLIC_PATHS: Readonly<
+  Record<OrganizationModule, readonly string[]>
+> = {
+  vote: [],
+  voirie: ['/voirie'],
+  annonces: [],
+}

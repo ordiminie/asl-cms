@@ -42,6 +42,8 @@ import * as subscription from './subscription-model'
 import * as unpaidReminder from './unpaid-reminder-model'
 import * as user from './user-model'
 import * as userSubmission from './user-submission-model'
+import * as voirieItem from './voirie-item-model'
+import * as voiriePlan from './voirie-plan-model'
 import * as waterAnalysis from './water-analysis-model'
 import * as waterReading from './water-reading-model'
 
@@ -100,6 +102,8 @@ const db = drizzle(pool, {
     ...parcel,
     ...waterReading,
     ...userSubmission,
+    ...voirieItem,
+    ...voiriePlan,
   },
 })
 

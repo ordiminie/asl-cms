@@ -142,7 +142,9 @@ describe("BureauSidebar — « Analyses d'eau » (s09)", () => {
       .map((link) => link.getAttribute('href'))
     const position = siteLinks.indexOf('/bureau/analyses-eau')
     expect(siteLinks[position - 1]).toBe('/bureau/actualites')
-    expect(siteLinks[position + 1]).toBe('/bureau/navigation')
+    // s34 : « Voirie » s'insère entre « Analyses d'eau » et « Navigation ».
+    expect(siteLinks[position + 1]).toBe('/bureau/voirie')
+    expect(siteLinks[position + 2]).toBe('/bureau/navigation')
   })
 })
 
@@ -528,5 +530,65 @@ describe('BureauSidebar — « Petites annonces » (s35a, ADR 081 ; cible s35b)'
       screen.queryByRole('link', {name: 'Petites annonces'})
     ).not.toBeInTheDocument()
     expect(screen.queryByText('Petites annonces')).not.toBeInTheDocument()
+  })
+})
+
+describe('BureauSidebar — « Voirie » (s34, ADR 081, ADR 082)', () => {
+  const renderWithActions = (
+    allowedActions: string[],
+    pathname = '/bureau/voirie'
+  ) => {
+    navigation.pathname = pathname
+    render(
+      <SidebarProvider>
+        <BureauSidebar
+          associationName="ASL Les Pins"
+          allowedActions={allowedActions}
+        />
+      </SidebarProvider>
+    )
+  }
+
+  it('présente l’entrée avec voirie.manage, après « Analyses d’eau », avant « Navigation », sans icône', () => {
+    renderWithActions([
+      'water.analysis.manage',
+      'voirie.manage',
+      'site.navigation.manage',
+    ])
+
+    const entry = screen.getByRole('link', {name: 'Voirie'})
+    expect(entry).toHaveAttribute('href', '/bureau/voirie')
+    expect(entry).toHaveAttribute('aria-current', 'page')
+    expect(entry.querySelector('svg')).toBeNull()
+
+    const links = screen
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('href'))
+    expect(links.indexOf('/bureau/voirie')).toBe(
+      links.indexOf('/bureau/analyses-eau') + 1
+    )
+    expect(links.indexOf('/bureau/navigation')).toBe(
+      links.indexOf('/bureau/voirie') + 1
+    )
+  })
+
+  it.each([
+    '/bureau/voirie/nouveau',
+    '/bureau/voirie/statuts',
+    '/bureau/voirie/v1',
+  ])('reste active sur %s', (pathname) => {
+    renderWithActions(['voirie.manage'], pathname)
+
+    expect(screen.getByRole('link', {name: 'Voirie'})).toHaveAttribute(
+      'aria-current',
+      'page'
+    )
+  })
+
+  it('n’a aucune entrée, ni grisée ni vide, sans voirie.manage (module inactif)', () => {
+    renderWithActions(['water.analysis.manage'])
+
+    expect(screen.queryByRole('link', {name: 'Voirie'})).not.toBeInTheDocument()
+    expect(screen.queryByText('Voirie')).not.toBeInTheDocument()
   })
 })

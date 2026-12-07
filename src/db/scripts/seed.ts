@@ -6,7 +6,10 @@ import pg from 'pg'
 import {allowServerOnly} from './allow-server-only'
 import {resolveMigrationUrl} from './db-url'
 import initDotEnv, {maskDbUrl} from './env'
-import {TEST_TENANT_CATEGORIES} from './tenant-categories-seed'
+import {
+  TEST_TENANT_CATEGORIES,
+  TEST_VOIRIE_ITEMS,
+} from './tenant-categories-seed'
 import {
   TEST_INVOICE_DEMO_SETTINGS,
   TEST_INVOICE_STATUS_ALERTS,
@@ -588,6 +591,45 @@ const seed = async () => {
         category.domain,
         category.name,
         category.routingEmail,
+      ]
+    )
+  }
+
+  // 14.5. Chemins et portails fictifs de la voirie (s34, ADR 082)
+  //
+  // `voirie_item` est sous RLS forcee : meme porte que ci-dessus. Le statut
+  // est resolu par son nom parmi les statuts actifs de l'association, poses a
+  // l'etape 14. Identifiants fixes : un nouveau seed remet chaque element a
+  // ses valeurs declarees sans le dupliquer. Aucun plan : pas de fichier.
+  for (const item of TEST_VOIRIE_ITEMS) {
+    await client.query(
+      `
+      INSERT INTO "voirie_item" (id, organization_id, kind, name, status_id, message, rank)
+      SELECT $2, o.id, $3, $4, c.id, $6, $7
+      FROM "organization" o
+      JOIN "association_category" c
+        ON c.organization_id = o.id
+        AND c.domain = 'voirie_status'
+        AND c.name = $5
+        AND c.deleted_at IS NULL
+      WHERE o.slug = $1
+      ON CONFLICT (id)
+      DO UPDATE SET
+        kind = EXCLUDED.kind,
+        name = EXCLUDED.name,
+        status_id = EXCLUDED.status_id,
+        message = EXCLUDED.message,
+        rank = EXCLUDED.rank,
+        updated_at = NOW();
+    `,
+      [
+        item.organizationSlug,
+        item.id,
+        item.kind,
+        item.name,
+        item.statusName,
+        item.message,
+        item.rank,
       ]
     )
   }
