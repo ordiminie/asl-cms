@@ -58,6 +58,7 @@ next-env.d.ts
 .scratch/
 # Stockage local des fichiers d'identite en developpement (LOCAL_STORAGE_ROOT)
 /.storage/
+/.exports/
 # Divers
 *.swp
 Thumbs.db

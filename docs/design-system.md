@@ -1169,6 +1169,24 @@ Les cinq manques du design `docs/designs/s34-module-voirie.md`, versés ici par 
   la limite réellement appliquée (5 Mo). Envoi : `progress` indéterminée et nom du fichier, l'aperçu
   actuel reste visible ; échec et succès en `alert` **dans la carte**.
 
+### 3.23 Formes retenues par s38 — l'export des données
+
+Les trois manques du design `docs/designs/s38-export-donnees.md`, versés ici par le plan de s38
+(tâche 11). Aucun ne crée de token ni de composant : ils composent l'existant.
+
+- **État d'une tâche de fond** (manque 1) — la composition « États d'un envoi » de §3.13 devient la
+  forme générale de l'état d'un traitement en arrière-plan, hors envoi d'email : `badge`
+  `secondary` « En préparation » (en cours), `outline` texte `muted-foreground` « Prête » (terminé),
+  `destructive` « En échec » ; `outline` « Expirée » pour un résultat supprimé à échéance. Paires
+  libellé / valeur en `dl` (forme « Compteur »), aucune barre de progression quand la source ne
+  compte rien (§2.1). Pas de rafraîchissement automatique : un rechargement relit l'état.
+- **`skeleton` sur une carte d'état** (manque 2) — exception à §2.1 : une carte qui attend une
+  lecture derrière `<Suspense>` rend son titre et des lignes `skeleton`, `aria-busy="true"`, **aucun
+  bouton** tant que l'état n'est pas lu ; le reste de la page est rendu d'emblée.
+- **Entrée « Export des données »** (manque 3) — item sans icône du groupe « L'association » de la
+  barre du bureau, après « Droits par rôle », filtré par l'action `association.data.export` comme
+  les autres entrées (s37a).
+
 ---
 
 ## 4 · Le contenu — rendu public des cinq blocs

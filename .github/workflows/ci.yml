@@ -37,6 +37,8 @@ env:
   EMAIL_TO: admin@example.com
   # Répertoire jetable du runner pour le stockage disque (ADR 015).
   LOCAL_STORAGE_ROOT: /tmp/asl-cms-storage
+  # Répertoire jetable des archives d'export (s38, ADR 085).
+  DATA_EXPORT_ROOT: /tmp/asl-cms-exports
   STRIPE_SECRET_KEY: sk_test_factice_ci
   STRIPE_WEBHOOK_SECRET: whsec_factice_ci
   NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: pk_test_factice_ci

@@ -62,6 +62,7 @@ export const env = createEnv({
     LOG_LEVEL: process.env.LOG_LEVEL,
     STORAGE_TYPE: process.env.STORAGE_TYPE,
     LOCAL_STORAGE_ROOT: process.env.LOCAL_STORAGE_ROOT,
+    DATA_EXPORT_ROOT: process.env.DATA_EXPORT_ROOT,
     BACKUP_DIR: process.env.BACKUP_DIR,
     BACKUP_RETENTION_DAYS: process.env.BACKUP_RETENTION_DAYS,
     BACKUP_DATABASE_URL: process.env.BACKUP_DATABASE_URL,

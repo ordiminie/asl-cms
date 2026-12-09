@@ -1019,7 +1019,8 @@ describe('AssociationSettingsForm — carte « Invitation des membres » (s42a, 
     const headings = screen
       .getAllByRole('heading', {level: 3})
       .map((heading) => heading.textContent)
-    expect(headings.at(-2)).toBe('Invitation des membres')
+    expect(headings.at(-3)).toBe('Invitation des membres')
+    expect(headings.at(-2)).toBe('Accès à l’espace membre')
     const card = invitationCard()
     expect(
       within(card).getByLabelText(/Texte de l’invitation/)
@@ -1090,9 +1091,10 @@ describe('AssociationSettingsForm — carte « Accès à l’espace membre » (s
     const headings = screen
       .getAllByRole('heading', {level: 3})
       .map((heading) => heading.textContent)
-    expect(headings.slice(-2)).toEqual([
+    expect(headings.slice(-3)).toEqual([
       'Invitation des membres',
       'Accès à l’espace membre',
+      'Export des données',
     ])
     expect(accessCard()).toHaveTextContent('mois')
     expect(accessCard()).toHaveTextContent(

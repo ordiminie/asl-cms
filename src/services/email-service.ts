@@ -51,6 +51,10 @@ import ContactMessageMail, {
   fitSubjectToLength,
   fitToLength,
 } from '@/lib/emails/contact-message-email'
+import DataExportReadyMail, {
+  DATA_EXPORT_READY_SUBJECT_MAX_LENGTH,
+  type DataExportReadyEmailAssociation,
+} from '@/lib/emails/data-export-ready-email'
 import EmailChangeEmailVerification from '@/lib/emails/email-change-email-verification'
 import IncidentReportMail, {
   INCIDENT_REPORT_SUBJECT_MAX_LENGTH,
@@ -1508,6 +1512,12 @@ const composedOfDeferred = (row: ClaimedDeferredEmail): ComposedEmail => ({
   ...(row.senderName ? {senderName: row.senderName} : {}),
 })
 
+/**
+ * L'archive d'export (s38) n'a pas de temoin d'echec de notification :
+ * l'ecran d'export montre l'etat « Prete » au demandeur (ADR 086 §5).
+ */
+const noSourceNotificationWitness = async (): Promise<void> => undefined
+
 /** Le DAO qui pose le temoin d'echec, par type d'objet designe. */
 const MARK_SOURCE_NOTIFICATION_FAILED = new Map<
   string,
@@ -1518,6 +1528,7 @@ const MARK_SOURCE_NOTIFICATION_FAILED = new Map<
     incident_report: markIncidentReportNotificationFailedDao,
     member_question: markMemberQuestionNotificationFailedDao,
     invoice_status: releaseStatusAlertByIdDao,
+    data_export: noSourceNotificationWitness,
   } satisfies Record<EmailSendReferenceType, (id: string) => Promise<void>>)
 )
 
@@ -2096,4 +2107,57 @@ export const sendWaterReadingsReportEmailService = async ({
     )
   }
   return results
+}
+
+/**
+ * Archive d'export prête (s38, ADR 086 §5) : au **demandeur seul**, nature
+ * `board_notification` (décompte du budget, report possible au lendemain).
+ * Le lien mène à l'écran d'export, session requise, jamais au fichier.
+ */
+export const sendDataExportReadyEmailService = async ({
+  organizationId,
+  generationId,
+  to,
+  locale,
+  association,
+  exportUrl,
+  expiresAt,
+}: {
+  organizationId: string
+  /** La génération, désignée au bureau si l'envoi est reporté. */
+  generationId: string
+  to: string
+  locale: SupportedLocale
+  association: DataExportReadyEmailAssociation
+  exportUrl: string
+  expiresAt: Date
+}): Promise<EmailSendResult> => {
+  const t = await getTranslations({locale, namespace: 'email.dataExport.ready'})
+  const text = [
+    t('title'),
+    t('intro'),
+    t('availability', {date: receivedAtPartsOf(expiresAt, locale).date}),
+    t('howTo'),
+    `${t('urlIntro')}\n${exportUrl}`,
+    t('footer', {name: association.name}),
+  ].join('\n\n')
+
+  return sendEmailService(
+    {
+      to,
+      subject: fitToLength(
+        t('subject', {name: association.name}),
+        DATA_EXPORT_READY_SUBJECT_MAX_LENGTH
+      ),
+      text,
+      react: DataExportReadyMail({association, exportUrl, expiresAt, locale}),
+    },
+    {
+      scope: 'tenant',
+      organizationId,
+      nature: 'board_notification',
+      reference: {type: 'data_export', id: generationId},
+    },
+    {recipientType: 'system'}
+  )
 }

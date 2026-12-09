@@ -9,7 +9,7 @@ vi.mock('@/lib/logger', () => ({
   logger: {error: vi.fn(), info: vi.fn(), warn: vi.fn(), debug: vi.fn()},
 }))
 
-import {createLocalStorage} from './local-storage'
+import {createLocalStorage, openLocalStorageReadStream} from './local-storage'
 import {StorageConfig} from './types'
 
 const ORG_A = '11111111-1111-4111-8111-111111111111'
@@ -168,5 +168,40 @@ describe('createLocalStorage — ecriture atomique', () => {
     expect(await readdir(path.join(rootDir, ORG_A, 'identity'))).toEqual([
       'logo.png',
     ])
+  })
+})
+
+describe('openLocalStorageReadStream — lecture en flux pour l’export (s38, ADR 085 §5)', () => {
+  const streamText = async (stream: NodeJS.ReadableStream) => {
+    const chunks: Buffer[] = []
+    for await (const chunk of stream) chunks.push(Buffer.from(chunk as Buffer))
+    return Buffer.concat(chunks).toString('utf8')
+  }
+
+  it('ouvre un fichier stocké en flux, sans le charger d’un bloc', async () => {
+    const storage = createLocalStorage(config, rootDir)
+    const key = `${ORG_A}/shared-documents/doc/file-1.pdf`
+    await storage.upload(pngFile('contenu-flux'), key)
+
+    const stream = await openLocalStorageReadStream(rootDir, key)
+
+    if (!stream) throw new Error('flux attendu')
+    expect(await streamText(stream)).toBe('contenu-flux')
+  })
+
+  it('rend null pour un fichier absent du disque', async () => {
+    await expect(
+      openLocalStorageReadStream(rootDir, `${ORG_A}/absent.pdf`)
+    ).resolves.toBeNull()
+  })
+
+  it.each([
+    ['', 'vide'],
+    ['../outside.pdf', 'remontée'],
+    [`${ORG_A}/../${ORG_B}/x.pdf`, 'remontée interne'],
+    ['/etc/passwd', 'absolu'],
+    ['a\u0000b', 'octet nul'],
+  ])('refuse une clé forgée (%j, %s)', async (key) => {
+    await expect(openLocalStorageReadStream(rootDir, key)).rejects.toThrow()
   })
 })

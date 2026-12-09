@@ -99,6 +99,7 @@ export const ACTION_MATRIX: Readonly<Record<ActionId, ActionMatrixEntry>> = {
   [ActionIdConst.ASSOCIATION_IDENTITY_UPDATE]: {group: 'association'},
   [ActionIdConst.ASSOCIATION_SETTINGS_UPDATE]: {group: 'association'},
   [ActionIdConst.ASSOCIATION_PERMISSIONS_MANAGE]: {group: 'association'},
+  [ActionIdConst.DATA_EXPORT]: {group: 'association'},
   [ActionIdConst.SHARED_DOCUMENT_READ]: {group: 'memberSpace'},
 }
 

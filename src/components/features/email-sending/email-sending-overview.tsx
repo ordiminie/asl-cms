@@ -245,6 +245,16 @@ function usePendingTexts() {
         },
       }
     }
+    if (reference?.type === 'data_export') {
+      return {
+        title: t('titles.data_export'),
+        detail: null,
+        action: {
+          href: '/bureau/export',
+          label: t('actions.data_export'),
+        },
+      }
+    }
     if (reference?.type === 'invoice_status') {
       return {
         title: t('titles.invoice_status'),

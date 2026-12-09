@@ -194,6 +194,7 @@ describe('BureauSidebar — « Propriétaires » (s12)', () => {
       'Identité',
       'Réglages',
       'Droits par rôle',
+      'Export des données',
     ])
   })
 })
@@ -590,5 +591,46 @@ describe('BureauSidebar — « Voirie » (s34, ADR 081, ADR 082)', () => {
 
     expect(screen.queryByRole('link', {name: 'Voirie'})).not.toBeInTheDocument()
     expect(screen.queryByText('Voirie')).not.toBeInTheDocument()
+  })
+})
+
+describe('BureauSidebar — « Export des données » (s38)', () => {
+  const renderWithActions = (allowedActions: string[]) => {
+    navigation.pathname = '/bureau/export'
+    render(
+      <SidebarProvider>
+        <BureauSidebar
+          associationName="ASL Les Pins"
+          allowedActions={allowedActions}
+        />
+      </SidebarProvider>
+    )
+  }
+
+  it('présente l’entrée avec association.data.export, après « Droits par rôle », sans icône', () => {
+    renderWithActions([
+      'association.permissions.manage',
+      'association.data.export',
+    ])
+
+    const entry = screen.getByRole('link', {name: 'Export des données'})
+    expect(entry).toHaveAttribute('href', '/bureau/export')
+    expect(entry).toHaveAttribute('aria-current', 'page')
+    expect(entry.querySelector('svg')).toBeNull()
+
+    const links = screen
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('href'))
+    expect(links.indexOf('/bureau/export')).toBe(
+      links.indexOf('/bureau/droits') + 1
+    )
+  })
+
+  it('n’a aucune entrée sans le droit', () => {
+    renderWithActions(['association.permissions.manage'])
+
+    expect(
+      screen.queryByRole('link', {name: 'Export des données'})
+    ).not.toBeInTheDocument()
   })
 })

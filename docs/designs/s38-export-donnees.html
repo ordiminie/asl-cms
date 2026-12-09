@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>s38 — Export des données (maquette de référence)</title>
+<style>
+  /* Tokens copiés de docs/design-system.md §1.1 et §1.9 — clair seul (ADR 033). Rien d'autre. */
+  :root {
+    --radius: 0.5rem;
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.22 0.015 250);
+    --card: oklch(1 0 0);
+    --muted: oklch(0.972 0.005 240);
+    --muted-foreground: oklch(0.45 0.02 245);
+    --border: oklch(0.9 0.008 245);
+    --input: oklch(0.66 0.014 245);
+    --ring: oklch(0.55 0.11 235);
+    --primary: oklch(0.35 0.06 240);
+    --primary-foreground: oklch(0.985 0.003 240);
+    --secondary: oklch(0.965 0.006 240);
+    --secondary-foreground: oklch(0.3 0.02 245);
+    --destructive: oklch(0.48 0.17 27);
+    --destructive-foreground: oklch(0.99 0.01 27);
+    --destructive-text: oklch(0.48 0.17 27);
+    --link: oklch(0.45 0.13 250);
+    --accent-hue: 195;
+    --accent-solid: oklch(0.55 0.1 var(--accent-hue));
+    --sidebar: oklch(0.985 0.004 250);
+    --sidebar-foreground: oklch(0.26 0.015 250);
+    --sidebar-accent: oklch(0.93 0.012 245);
+    --sidebar-border: oklch(0.91 0.008 245);
+    --font-sans: 'Public Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--muted); color: var(--foreground); font-family: var(--font-sans); font-size: 17px; line-height: 1.6; }
+  p { margin: 0; }
+  .doc { max-width: 1232px; margin: 0 auto; padding: 32px 16px 64px; }
+  .doc > header h1 { font-family: var(--font-serif); font-size: 34px; line-height: 1.15; font-weight: 600; margin: 0 0 8px; text-wrap: pretty; }
+  .doc > header p { margin: 0 0 8px; max-width: 68ch; }
+  .state { margin-top: 48px; }
+  .state-label { font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted-foreground); margin: 0 0 4px; }
+  .state h2.state-title { font-family: var(--font-serif); font-size: 26px; line-height: 1.2; font-weight: 600; margin: 0 0 8px; text-wrap: pretty; }
+  .state .note { font-size: 15px; color: var(--muted-foreground); max-width: 68ch; margin: 0 0 16px; }
+  .frames { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+  .frame { container-type: inline-size; background: var(--background); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; position: relative; }
+  .frame.desktop { flex: 1 1 100%; max-width: 1232px; min-width: 0; }
+  .frame.mobile { flex: 0 1 390px; width: 390px; max-width: 100%; }
+  .frame-cap { font-size: 15px; color: var(--muted-foreground); padding: 4px 16px; border-bottom: 1px solid var(--border); background: var(--muted); overflow-wrap: anywhere; }
+  .data { font-family: var(--font-mono); font-size: 15px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .tbd { border-bottom: 2px dotted var(--muted-foreground); }
+
+  .mark { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .mono-square { width: 34px; height: 34px; border-radius: 8px; background: var(--accent-solid); color: var(--primary-foreground); font-family: var(--font-serif); font-weight: 600; font-size: 15px; display: grid; place-items: center; flex-shrink: 0; }
+  .mark-name { font-family: var(--font-serif); font-weight: 600; }
+  .btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 16px; border-radius: 8px; font-size: 16px; font-weight: 600; font-family: var(--font-sans); border: 1px solid transparent; white-space: nowrap; flex-shrink: 0; }
+  .btn-default { background: var(--primary); color: var(--primary-foreground); }
+  .btn-outline { background: var(--background); color: var(--foreground); border-color: var(--input); }
+  .btn[aria-disabled="true"] { opacity: 0.5; }
+  .btn-menu { height: 44px; padding: 0 12px; }
+  .ico { width: 20px; height: 20px; flex-shrink: 0; }
+
+  /* Back-office — barre latérale 248 px → tiroir (sheet) sous lg */
+  .bo { display: flex; min-height: 480px; position: relative; }
+  .bo-side { width: 248px; flex-shrink: 0; background: var(--sidebar); color: var(--sidebar-foreground); border-right: 1px solid var(--sidebar-border); padding: 24px 16px; font-size: 16px; }
+  .bo-side .mark { margin-bottom: 24px; padding: 0 4px; }
+  .bo-side .grp { font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted-foreground); margin: 16px 12px 4px; }
+  .bo-side .item { padding: 0 12px; height: 44px; display: flex; align-items: center; border-radius: 8px; }
+  .bo-side .item.active { background: var(--sidebar-accent); font-weight: 600; }
+  .bo-wrap { flex: 1 1 auto; min-width: 0; }
+  .bo-top { display: none; align-items: center; justify-content: space-between; gap: 12px; height: 64px; padding: 0 16px; background: var(--sidebar); border-bottom: 1px solid var(--border); }
+
+  /* La page */
+  .page { width: 100%; max-width: 1040px; padding: 32px 32px 48px; display: flex; flex-direction: column; gap: 32px; }
+  .head { display: flex; flex-direction: column; gap: 12px; }
+  .crumb { font-size: 15px; color: var(--muted-foreground); }
+  .crumb b { color: var(--foreground); font-weight: 400; }
+  .head h1 { font-family: var(--font-serif); font-size: 34px; line-height: 1.15; font-weight: 600; margin: 0; text-wrap: pretty; }
+  .head p { color: var(--muted-foreground); max-width: 68ch; }
+
+  .card { border: 1px solid var(--border); border-radius: 8px; background: var(--card); padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+  .card-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .card h3 { font-size: 20px; line-height: 1.3; font-weight: 600; margin: 0; }
+  .meta { font-size: 15px; line-height: 1.5; color: var(--muted-foreground); }
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+
+  .badge { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 15px; font-weight: 500; white-space: nowrap; border: 1px solid transparent; }
+  .badge-secondary { background: var(--secondary); color: var(--secondary-foreground); border-color: var(--border); }
+  .badge-outline { background: var(--background); color: var(--muted-foreground); border-color: var(--input); }
+  .badge-destructive { background: var(--destructive); color: var(--destructive-foreground); }
+
+  /* Compteur de s26 (§3.13) : dl de paires libellé meta / valeur data */
+  dl.pairs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 24px; margin: 0; }
+  dl.pairs div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  dl.pairs dt { font-size: 15px; color: var(--muted-foreground); }
+  dl.pairs dd { margin: 0; font-family: var(--font-mono); font-size: 17px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  dl.pairs dd.txt { font-family: var(--font-sans); }
+
+  .alert { display: flex; gap: 12px; border-radius: 8px; padding: 16px; border: 1px solid var(--border); background: var(--background); }
+  .alert .ico { color: var(--primary); margin-top: 4px; }
+  .alert.err { border: 2px solid var(--destructive); }
+  .alert.err .ico { color: var(--destructive-text); }
+  .alert.muted { background: var(--muted); }
+  .alert strong { font-weight: 700; display: block; }
+  .alert .body { display: flex; flex-direction: column; gap: 4px; }
+
+  ul.families { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; }
+  ul.families li { padding-left: 12px; border-left: 2px solid var(--border); }
+  ul.families b { font-weight: 600; display: block; }
+  ul.files { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+
+  .sk { background: var(--muted); border-radius: 4px; height: 20px; }
+
+  /* Le refus — forme de BureauAccessDenied (s59) */
+  .denied { margin: 0 auto; width: 100%; max-width: 760px; padding: 48px 32px; display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+  .denied h1 { font-family: var(--font-serif); font-size: 34px; line-height: 1.15; font-weight: 600; margin: 0; text-wrap: pretty; }
+  .denied p { color: var(--muted-foreground); }
+
+  @container (max-width: 1023px) {
+    .bo-side { display: none; }
+    .bo-top { display: flex; }
+    dl.pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @container (max-width: 640px) {
+    .page { padding: 24px 16px 48px; gap: 24px; }
+    .card { padding: 16px; }
+    .actions { flex-direction: column; align-items: stretch; }
+    .actions .btn, .denied .btn { width: 100%; height: 56px; font-size: 17px; }
+    .denied { padding: 48px 16px; }
+    dl.pairs { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-circle-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+</svg>
+
+<div class="doc">
+<header>
+  <p class="state-label">Maquette de référence — ne pas copier en production</p>
+  <h1>s38 — Export des données de l’association</h1>
+  <p>Association fictive « Rives Vertes » (RV, teinte 195). Un écran du back-office, groupe « L’association », entrée « Export des données » après « Droits par rôle ». Route proposée <span class="data">/bureau/export</span> (à fixer au plan). Une carte d’état de l’export, puis une carte qui décrit l’archive.</p>
+  <p style="font-size:15px;color:var(--muted-foreground)">Chaque planche : cadre ordinateur, puis le même contenu en cadre mobile 390 px (copie automatique, mise en page par requête de conteneur ; sous 1 024 px la barre passe en tiroir). Clair seul (ADR 033). Les valeurs <span class="tbd">soulignées en pointillé</span> dépendent d’une règle à confirmer au plan (durée de conservation, canal de notification) : elles sont représentées, pas tranchées.</p>
+</header>
+
+<section class="state">
+  <p class="state-label">Planche A · vide — jamais exporté</p>
+  <h2 class="state-title">La présidente ouvre l’écran pour la première fois</h2>
+  <p class="note">Ce qui manque et l’action pour le combler (§3.2) : « Aucun export pour l’instant » et le seul bouton default de l’écran, « Lancer un export ». La phrase dit d’avance que la préparation se fait en arrière-plan et qu’on peut partir. Au clic : libellé remplacé par « Lancement… », bouton désactivé, largeur conservée (§2.1), puis planche B.</p>
+  <div class="frames"><div class="frame desktop" data-plate="A"></div></div>
+</section>
+
+<section class="state">
+  <p class="state-label">Planche B · chargement — export en préparation</p>
+  <h2 class="state-title">Juste après le clic : l’export est demandé, l’archive se prépare</h2>
+  <p class="note">alert neutre CircleCheck (succès, §3.2), role="status", ancrée en tête : ce qui a eu lieu et la suite. La carte porte le badge secondary « En préparation » (forme « en cours » de §3.13) et les paires de §3.13. Aucune barre de progression : la source ne compte rien (§2.1). En revenant plus tard, même carte sans l’alert de succès. Le bouton reste visible et désactivé : un second export pendant la préparation est une règle à confirmer au plan.</p>
+  <div class="frames"><div class="frame desktop" data-plate="B"></div></div>
+</section>
+
+<section class="state">
+  <p class="state-label">Planche C · nominal — archive prête</p>
+  <h2 class="state-title">L’archive est prête à télécharger</h2>
+  <p class="note">Badge outline « Prête » (forme « terminé » de §3.13), date, taille, nom du fichier sans donnée nominative. « Télécharger l’archive » devient le bouton default ; « Lancer un nouvel export » passe en outline. La ligne « Disponible jusqu’au » n’existe que si une durée de conservation est décidée.</p>
+  <div class="frames"><div class="frame desktop" data-plate="C"></div></div>
+</section>
+
+<section class="state">
+  <p class="state-label">Planche D · erreur — l’export a échoué</p>
+  <h2 class="state-title">La préparation a échoué en arrière-plan</h2>
+  <p class="note">alert destructive 2 px, role="alert", dans la carte : ce qui s’est passé, ce qui est perdu (rien), l’action suivante. Badge destructive « En échec ». « Relancer un export » est le bouton default. Variante au lancement (l’action serveur échoue) : même alert en tête de page, « L’export n’a pas pu être lancé. Aucun export n’a été demandé. Réessayez dans un instant. », et la carte reste dans son état précédent.</p>
+  <div class="frames"><div class="frame desktop" data-plate="D"></div></div>
+</section>
+
+<section class="state">
+  <p class="state-label">Planche E · chargement de la page</p>
+  <h2 class="state-title">Ouverture de l’écran — l’état de l’export se lit</h2>
+  <p class="note">Le titre, l’introduction et la carte « Ce que contient l’archive » sont rendus d’emblée ; seule la carte d’état attend la lecture, derrière un Suspense, aria-busy="true". Aucun bouton tant que l’état n’est pas lu. Skeleton hors liste et tableau : voir les manques.</p>
+  <div class="frames"><div class="frame desktop" data-plate="E"></div></div>
+</section>
+
+<section class="state">
+  <p class="state-label">Planche F · refus — membre du Bureau sans le droit</p>
+  <h2 class="state-title">Le Bureau ouvre l’adresse de l’export sans le droit « Exporter les données »</h2>
+  <p class="note">Forme et texte de s59 (BureauActionDenied), inchangés : l’entrée « Export des données » n’est pas dans la barre (filtrage s37a), aucune donnée de l’écran n’est rendue, retour vers l’accueil du site.</p>
+  <div class="frames"><div class="frame desktop" data-plate="F"></div></div>
+</section>
+</div>
+
+<script>
+  var SITE = ['Pages', 'Page d’accueil', 'Actualités', 'Analyses d’eau', 'Navigation', 'Messages reçus', 'Signalements', 'Membres du bureau', 'Bandeau d’alerte'];
+  var ASSO = ['Propriétaires', 'Questions des membres', 'Documents', 'Documents nominatifs', 'Modèles de documents', 'Groupes', 'Campagnes', 'Relances', 'Invitations', 'Envois', 'Identité', 'Réglages', 'Droits par rôle', 'Export des données'];
+  var MARK = '<div class="mark"><div class="mono-square" role="img" aria-label="Monogramme de l’association Rives Vertes">RV</div><span class="mark-name">Rives Vertes</span></div>';
+
+  function navItems(without, active) {
+    var site = SITE.filter(function (x) { return without.indexOf(x) < 0; });
+    var asso = ASSO.filter(function (x) { return without.indexOf(x) < 0; });
+    function item(x) {
+      var icon = x === 'Bandeau d’alerte' ? '<svg class="ico" style="margin-right:8px"><use href="#i-alert"/></svg>' : '';
+      return '<div class="item' + (x === active ? ' active" aria-current="page' : '') + '">' + icon + x + '</div>';
+    }
+    return '<div class="grp">Le site</div>' + site.map(item).join('') + '<div class="grp">L’association</div>' + asso.map(item).join('');
+  }
+
+  function shell(cap, nav, inner) {
+    return '<div class="frame-cap">' + cap + '</div><div class="bo">' +
+      '<nav class="bo-side" aria-label="Menu du bureau">' + MARK + nav + '</nav>' +
+      '<div class="bo-wrap"><div class="bo-top">' + MARK + '<span class="btn btn-outline btn-menu"><svg class="ico"><use href="#i-menu"/></svg>Menu</span></div>' +
+      '<main>' + inner + '</main></div></div>';
+  }
+
+  var HEAD = '<div class="head"><nav class="crumb" aria-label="Fil d’Ariane">Association › <b aria-current="page">Export des données</b></nav>' +
+    '<h1>Export des données</h1>' +
+    '<p>Téléchargez une archive de toutes les données de votre association : pour en garder une copie, changer d’outil ou répondre à une demande de portabilité. Son contenu est détaillé plus bas.</p></div>';
+
+  var CONTENTS = '<section class="card" aria-labelledby="c-h"><h3 id="c-h">Ce que contient l’archive</h3>' +
+    '<p>Un fichier ZIP qui contient :</p>' +
+    '<ul class="files">' +
+      '<li>un tableau au format CSV par type de donnée, encodé en UTF-8, qui s’ouvre dans un tableur ;</li>' +
+      '<li>un fichier JSON pour les contenus structurés (pages et leurs blocs, menu) ;</li>' +
+      '<li>les fichiers d’origine des documents, du logo et du favicon ;</li>' +
+      '<li>un fichier README qui décrit chaque fichier et chacune de ses colonnes.</li>' +
+    '</ul>' +
+    '<ul class="families">' +
+      '<li><b>Propriétaires</b>Fiches et coordonnées, parcelles et périodes de propriété, relevés d’eau, factures, notes internes et échanges, invitations et connexions à l’espace membre, historique des rôles.</li>' +
+      '<li><b>Contenus du site</b>Pages, actualités, membres du bureau, analyses d’eau, bandeau d’alerte, menu et pied de page.</li>' +
+      '<li><b>Documents</b>Documents partagés et nominatifs avec leurs fichiers, modèles de documents.</li>' +
+      '<li><b>Campagnes</b>Campagnes, ouvertures et clics, envois programmés, relances, groupes de destinataires.</li>' +
+      '<li><b>Messages reçus</b>Signalements, messages de contact, questions des membres.</li>' +
+      '<li><b>Configuration</b>Réglages, droits par rôle, identité de l’association.</li>' +
+    '</ul>' +
+    '<p>S’y ajoutent les données des modules de votre association, comme la voirie ou les petites annonces.</p>' +
+    '<p class="meta">L’archive contient les données personnelles de tous les propriétaires. Conservez-la dans un endroit sûr et ne la transmettez qu’à qui en a besoin.</p>' +
+    '</section>';
+
+  function stateCard(badge, body) {
+    return '<section class="card" aria-labelledby="s-h"><div class="card-head"><h3 id="s-h">Votre export</h3>' + (badge || '') + '</div>' + body + '</section>';
+  }
+  function pairs(list) {
+    return '<dl class="pairs">' + list.map(function (p) { return '<div><dt>' + p[0] + '</dt><dd' + (p[2] ? ' class="txt"' : '') + '>' + p[1] + '</dd></div>'; }).join('') + '</dl>';
+  }
+  function page(top, card) { return '<div class="page">' + HEAD + (top || '') + card + CONTENTS + '</div>'; }
+
+  var NOTIFY = '<span class="tbd">nous vous préviendrons</span>';
+
+  var plates = {
+    A: function () {
+      return shell('Ordinateur · /bureau/export · présidente, aucun export', navItems([], 'Export des données'), page('', stateCard('',
+        '<p>Aucun export pour l’instant.</p>' +
+        '<p class="meta">La préparation se fait en arrière-plan et peut prendre plusieurs minutes. Vous pourrez quitter cette page : ' + NOTIFY + ' quand l’archive sera prête.</p>' +
+        '<div class="actions"><span class="btn btn-default">Lancer un export</span></div>')));
+    },
+    B: function () {
+      return shell('Ordinateur · /bureau/export · présidente, juste après le lancement', navItems([], 'Export des données'), page(
+        '<div class="alert" role="status"><svg class="ico"><use href="#i-circle-check"/></svg><div class="body"><strong>Export demandé.</strong><p>Vous pouvez quitter cette page ou continuer à travailler : ' + NOTIFY + ' quand l’archive sera prête.</p></div></div>',
+        stateCard('<span class="badge badge-secondary">En préparation</span>',
+          pairs([['Demandé le', '09/12/2026 à 14:32'], ['Par', 'Claire Martin', true]]) +
+          '<p>L’archive se prépare en arrière-plan. Le site reste disponible pendant ce temps.</p>' +
+          '<div class="actions"><span class="btn btn-default" aria-disabled="true">Lancer un export</span><span class="meta">Un export est déjà en préparation.</span></div>')));
+    },
+    C: function () {
+      return shell('Ordinateur · /bureau/export · présidente, archive prête', navItems([], 'Export des données'), page('', stateCard('<span class="badge badge-outline">Prête</span>',
+        pairs([['Demandé le', '09/12/2026 à 14:32'], ['Prête le', '09/12/2026 à 14:51'], ['Taille', '248 Mo'], ['Disponible jusqu’au', '<span class="tbd">16/12/2026</span>']]) +
+        '<p class="meta">Fichier <span class="data">export-donnees-2026-12-09.zip</span></p>' +
+        '<div class="actions"><span class="btn btn-default"><svg class="ico"><use href="#i-download"/></svg>Télécharger l’archive</span><span class="btn btn-outline">Lancer un nouvel export</span></div>')));
+    },
+    D: function () {
+      return shell('Ordinateur · /bureau/export · présidente, échec de la préparation', navItems([], 'Export des données'), page('', stateCard('<span class="badge badge-destructive">En échec</span>',
+        pairs([['Demandé le', '09/12/2026 à 14:32'], ['Échec le', '09/12/2026 à 14:40']]) +
+        '<div class="alert err" role="alert"><svg class="ico"><use href="#i-alert"/></svg><div class="body"><strong>L’export n’a pas pu être préparé.</strong><p>Aucune archive n’a été produite. Vos données n’ont pas été modifiées : rien n’est perdu. Relancez l’export ; si l’échec se répète, prévenez l’équipe technique de la plateforme.</p></div></div>' +
+        '<div class="actions"><span class="btn btn-default">Relancer un export</span></div>')));
+    },
+    E: function () {
+      return shell('Ordinateur · /bureau/export · lecture de l’état en cours', navItems([], 'Export des données'), page('',
+        '<section class="card" aria-busy="true" aria-label="Chargement de l’état de l’export"><h3>Votre export</h3><div class="sk" style="width:60%"></div><div class="sk" style="width:85%"></div><div class="sk" style="width:40%;height:48px;border-radius:8px"></div></section>'));
+    },
+    F: function () {
+      return shell('Ordinateur · /bureau/export · membre du Bureau sans le droit', navItems(['Export des données'], ''),
+        '<div class="denied"><h1>Cette page ne vous est pas accessible</h1><p>Cette page relève d’un droit qui n’est pas ouvert à votre rôle. Pour qu’il vous soit ouvert, adressez-vous à la présidence de l’association.</p><span class="btn btn-outline">Revenir à l’accueil du site</span></div>');
+    }
+  };
+
+  document.querySelectorAll('.frame[data-plate]').forEach(function (f) { f.innerHTML = plates[f.getAttribute('data-plate')](); });
+
+  /* Chaque cadre ordinateur est recopié en cadre mobile 390 px : même contenu, mêmes états. */
+  document.querySelectorAll('.frame.desktop').forEach(function (desktop) {
+    var mobile = desktop.cloneNode(true);
+    mobile.className = 'frame mobile';
+    var cap = mobile.querySelector('.frame-cap');
+    if (cap) cap.textContent = cap.textContent.replace(/^[^·]+/, 'Mobile 390 px ');
+    desktop.parentNode.appendChild(mobile);
+  });
+</script>
+</body>
+</html>

@@ -40,6 +40,7 @@ export type AssociationSettingSection =
   | 'letter'
   | 'invitation'
   | 'member_access'
+  | 'data_export'
 
 /** Defaut constant (valeur brute, comme en base) ou reference a une autre cle. */
 export type AssociationSettingDefault = {value: string} | {fromKey: string}
@@ -293,6 +294,13 @@ export const INVITATION_LINK_DAYS_SETTING_KEY = 'invitation.link_days'
  */
 export const MEMBER_ACCESS_AFTER_SALE_MONTHS_SETTING_KEY =
   'member.access_after_sale_months'
+/**
+ * Jours de conservation de l'archive d'export (s38, ADR 086 §5) : l'échéance
+ * est figée sur la ligne `data_export` quand l'archive est prête ; la purge
+ * planifiée l'efface ensuite.
+ */
+export const DATA_EXPORT_RETENTION_DAYS_SETTING_KEY =
+  'export.archive_retention_days'
 /**
  * Code postal et commune du terrain par defaut (s55, ADR 058) : l'import les
  * ecrit au terrain d'une fiche **creee** sans adresse de terrain. **Sans
@@ -877,6 +885,25 @@ export const ASSOCIATION_SETTINGS_REGISTRY: AssociationSettingsRegistry = [
     section: 'member_access',
     editableBy: 'super_admin',
   },
+  {
+    key: DATA_EXPORT_RETENTION_DAYS_SETTING_KEY,
+    type: 'number',
+    required: false,
+    default: {value: '7'},
+    min: 1,
+    max: 30,
+    integer: true,
+    unitKey: 'units.days',
+    labelKey: 'fields.dataExportRetentionDays.label',
+    helpKey: 'fields.dataExportRetentionDays.help',
+    errorMessageKeys: {
+      invalidNumber: 'fields.dataExportRetentionDays.errors.outOfRange',
+      belowMin: 'fields.dataExportRetentionDays.errors.outOfRange',
+      aboveMax: 'fields.dataExportRetentionDays.errors.outOfRange',
+    },
+    page: 'settings',
+    section: 'data_export',
+  },
 ]
 
 const emailSchema = z.email()
@@ -1429,3 +1456,11 @@ export const getMemberAccessAfterSaleMonths = (
   settings: ResolvedAssociationSettings
 ): number =>
   numberSettingOf(settings, MEMBER_ACCESS_AFTER_SALE_MONTHS_SETTING_KEY)
+
+/**
+ * Jours de conservation de l'archive d'export (s38, ADR 086 §5) : valeur du
+ * bureau, sinon défaut du registre.
+ */
+export const getDataExportRetentionDays = (
+  settings: ResolvedAssociationSettings
+): number => numberSettingOf(settings, DATA_EXPORT_RETENTION_DAYS_SETTING_KEY)

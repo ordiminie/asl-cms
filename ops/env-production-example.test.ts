@@ -77,6 +77,16 @@ describe('ops/env.production.example — gabarit de l’environnement de product
     )
   })
 
+  it('place les archives d’export dans shared/, hors des fichiers et des sauvegardes (s38, ADR 085)', () => {
+    const exports = entries.get('DATA_EXPORT_ROOT') ?? ''
+    expect(exports).toBe('/srv/asl-cms/shared/exports')
+    for (const other of ['LOCAL_STORAGE_ROOT', 'BACKUP_DIR']) {
+      const root = entries.get(other) ?? ''
+      expect(exports.startsWith(`${root}/`), other).toBe(false)
+      expect(root.startsWith(`${exports}/`), other).toBe(false)
+    }
+  })
+
   it('conserve les sauvegardes 15 jours par défaut (s12c)', () => {
     expect(entries.get('BACKUP_RETENTION_DAYS')).toBe('15')
   })

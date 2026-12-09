@@ -673,6 +673,20 @@
       "when": 1796656636155,
       "tag": "0095_voirie_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1796802561181,
+      "tag": "0096_blue_skullbuster",
+      "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1796802580941,
+      "tag": "0097_data_export_rls",
+      "breakpoints": true
     }
   ]
 }

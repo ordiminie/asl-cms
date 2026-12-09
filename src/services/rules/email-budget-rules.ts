@@ -53,6 +53,7 @@ const REFERENCE_TYPES = new Set<string>([
   'incident_report',
   'member_question',
   'invoice_status',
+  'data_export',
 ] satisfies EmailSendReferenceType[])
 
 const referenceOf = (row: PendingDeferredEmail): PendingSendDTO['reference'] =>

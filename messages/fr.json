@@ -1009,6 +1009,18 @@
         "footer": "Cet email vous est envoyé parce qu’une facture du site de {name} porte un statut inconnu, et que cette adresse est celle que l’association a choisie pour ces signalements."
       }
     },
+    "dataExport": {
+      "ready": {
+        "subject": "ASL {name} — l’export des données est prêt",
+        "preview": "L’archive des données de l’association est prête à être téléchargée",
+        "title": "L’export des données est prêt",
+        "intro": "L’archive que vous avez demandée, avec toutes les données de l’association, est prête.",
+        "availability": "Elle reste disponible jusqu’au {date} ; elle sera ensuite supprimée. Vous pourrez toujours lancer un nouvel export.",
+        "howTo": "Pour la télécharger, ouvrez l’écran « Export des données » de l’espace bureau : une connexion vous sera demandée. L’archive contient les données personnelles de tous les propriétaires : conservez-la dans un endroit sûr.",
+        "urlIntro": "Ouvrir l’écran d’export :",
+        "footer": "Cet email vous est envoyé parce que vous avez demandé l’export des données de {name}."
+      }
+    },
     "waterReadings": {
       "report": {
         "subject": "{rejected, plural, =0 {Relevés d’eau importés : aucune ligne mise de côté} one {Relevés d’eau importés : # ligne mise de côté} other {Relevés d’eau importés : # lignes mises de côté}}",
@@ -2080,7 +2092,8 @@
       "memberInvitations": "Invitations",
       "sends": "Envois",
       "documentTemplates": "Modèles de documents",
-      "permissions": "Droits par rôle"
+      "permissions": "Droits par rôle",
+      "dataExport": "Export des données"
     },
     "cards": {
       "logo": {
@@ -2354,6 +2367,13 @@
         "errors": {
           "invalid": "Saisissez un nombre entier de mois supérieur à 0."
         }
+      },
+      "dataExportRetentionDays": {
+        "label": "Conservation de l’archive d’export",
+        "help": "Nombre de jours pendant lesquels l’archive d’export reste téléchargeable une fois prête ; elle est ensuite supprimée. Un nouvel export la remplace aussitôt. Par défaut : 7.",
+        "errors": {
+          "outOfRange": "Indiquez un nombre de jours entre 1 et 30."
+        }
       }
     },
     "hues": {
@@ -2530,7 +2550,107 @@
         "label": "Modifier les droits par rôle",
         "hint": "La présidence garde toujours ce droit : sans lui, plus personne dans l’association ne pourrait corriger les droits."
       },
+      "association_data_export": {
+        "label": "Exporter les données de l’association"
+      },
       "shared_document_read": {"label": "Consulter les documents partagés"}
+    }
+  },
+  "BureauDataExportPage": {
+    "metadata": {
+      "title": "Export des données"
+    },
+    "breadcrumb": {
+      "association": "Association",
+      "dataExport": "Export des données"
+    },
+    "title": "Export des données",
+    "intro": "Téléchargez une archive de toutes les données de votre association : pour en garder une copie, changer d’outil ou répondre à une demande de portabilité. Son contenu est détaillé plus bas.",
+    "status": {
+      "title": "Votre export",
+      "loading": "Chargement de l’état de l’export",
+      "badges": {
+        "requested": "En préparation",
+        "running": "En préparation",
+        "ready": "Prête",
+        "failed": "En échec",
+        "expired": "Expirée"
+      },
+      "labels": {
+        "requestedAt": "Demandé le",
+        "requestedBy": "Par",
+        "readyAt": "Prête le",
+        "size": "Taille",
+        "expiresAt": "Disponible jusqu’au",
+        "failedAt": "Échec le"
+      },
+      "dateTime": "{date} à {hour}:{minute}",
+      "unknownRequester": "Compte supprimé",
+      "sizeMegabytes": "{size} Mo",
+      "sizeGigabytes": "{size} Go",
+      "empty": "Aucun export pour l’instant.",
+      "emptyHelp": "La préparation se fait en arrière-plan et peut prendre plusieurs minutes. Vous pourrez quitter cette page : nous vous enverrons un email quand l’archive sera prête.",
+      "running": "L’archive se prépare en arrière-plan. Le site reste disponible pendant ce temps.",
+      "alreadyRunning": "Un export est déjà en préparation.",
+      "file": "Fichier",
+      "expired": "L’archive du {date} a été supprimée.",
+      "failedTitle": "L’export n’a pas pu être préparé.",
+      "failedDescription": "Aucune archive n’a été produite. Vos données n’ont pas été modifiées : rien n’est perdu. Relancez l’export ; si l’échec se répète, prévenez l’équipe technique de la plateforme."
+    },
+    "launch": {
+      "launch": "Lancer un export",
+      "relaunch": "Relancer un export",
+      "newExport": "Lancer un nouvel export",
+      "launching": "Lancement…",
+      "download": "Télécharger l’archive",
+      "replaceNotice": "L’archive actuelle sera supprimée au lancement."
+    },
+    "requested": {
+      "title": "Export demandé.",
+      "description": "Vous pouvez quitter cette page ou continuer à travailler : nous vous enverrons un email quand l’archive sera prête."
+    },
+    "errors": {
+      "forbidden": "Vous n’avez pas le droit de lancer un export.",
+      "alreadyRunning": "Un export est déjà en préparation.",
+      "failed": "L’export n’a pas pu être lancé. Aucun export n’a été demandé. Réessayez dans un instant."
+    },
+    "contents": {
+      "title": "Ce que contient l’archive",
+      "intro": "Un fichier ZIP qui contient :",
+      "files": {
+        "csv": "un tableau au format CSV par type de donnée, encodé en UTF-8, qui s’ouvre dans un tableur ;",
+        "json": "un fichier JSON pour les contenus structurés (pages et leurs blocs, menu) ;",
+        "originals": "les fichiers d’origine des documents, du logo et du favicon ;",
+        "readme": "un fichier README qui décrit chaque fichier et chacune de ses colonnes."
+      },
+      "families": {
+        "owners": {
+          "title": "Propriétaires",
+          "description": "Fiches et coordonnées, parcelles et périodes de propriété, relevés d’eau, factures, notes internes et échanges, invitations et connexions à l’espace membre, historique des rôles."
+        },
+        "site": {
+          "title": "Contenus du site",
+          "description": "Pages, actualités, membres du bureau, analyses d’eau, bandeau d’alerte, menu et pied de page."
+        },
+        "documents": {
+          "title": "Documents",
+          "description": "Documents partagés et nominatifs avec leurs fichiers, modèles de documents."
+        },
+        "campaigns": {
+          "title": "Campagnes",
+          "description": "Campagnes, ouvertures et clics, envois programmés, relances, groupes de destinataires."
+        },
+        "messages": {
+          "title": "Messages reçus",
+          "description": "Signalements, messages de contact, questions des membres."
+        },
+        "configuration": {
+          "title": "Configuration",
+          "description": "Réglages, droits par rôle, identité de l’association."
+        }
+      },
+      "modules": "S’y ajoutent les données des modules de votre association, comme la voirie ou les petites annonces.",
+      "privacy": "L’archive contient les données personnelles de tous les propriétaires. Conservez-la dans un endroit sûr et ne la transmettez qu’à qui en a besoin."
     }
   },
   "BureauSettingsPage": {
@@ -2582,6 +2702,10 @@
       "member_access": {
         "title": "Accès à l’espace membre",
         "description": "Ce qui arrive à l’espace d’un membre qui n’est plus propriétaire d’aucune parcelle de sa fiche."
+      },
+      "data_export": {
+        "title": "Export des données",
+        "description": "La durée pendant laquelle l’archive des données de l’association reste disponible au téléchargement."
       }
     },
     "submit": "Enregistrer les réglages",
@@ -6048,6 +6172,7 @@
         "member_question": "Question d’un membre",
         "member_email_confirmation": "Lien de confirmation d’une adresse",
         "invoice_status": "Statut de facture à classer",
+        "data_export": "Archive d’export prête",
         "other": "Notification au bureau"
       },
       "details": {
@@ -6061,7 +6186,8 @@
         "contact_message": "Voir le message",
         "incident_report": "Voir le signalement",
         "member_question": "Voir la question",
-        "invoice_status": "Voir les réglages"
+        "invoice_status": "Voir les réglages",
+        "data_export": "Voir l’export"
       }
     },
     "pagination": {
@@ -6878,6 +7004,78 @@
       "pageError": "Le rapport ne s’affiche pas.",
       "pageErrorNext": "L’import, lui, est terminé et le rapport est parti par email. Relancez le même fichier pour l’afficher : rien ne sera enregistré deux fois.",
       "retryFile": "Relancer le même fichier"
+    }
+  },
+  "DataExport": {
+    "readme": {
+      "title": "Export des données de l’association {name}",
+      "intro": "Cette archive contient toutes les données de l’association, telles qu’enregistrées dans la plateforme, pour en garder une copie, changer d’outil ou répondre à une demande de portabilité. Elle contient les données personnelles de tous les propriétaires : conservez-la dans un endroit sûr.",
+      "notAtomic": "L’archive a été préparée entre le {startedAt} et le {finishedAt} (heure UTC). Elle n’est pas un instantané : une donnée modifiée pendant la préparation peut y figurer dans son ancien ou son nouvel état.",
+      "conventionsTitle": "Conventions des fichiers CSV",
+      "conventions": "Encodage UTF-8 avec BOM ; séparateur point-virgule (;) ; fins de ligne CRLF ; un champ qui contient un point-virgule, un guillemet ou un retour à la ligne est entouré de guillemets, ses guillemets doublés ; chaque ligne a le même nombre de colonnes que l’en-tête.",
+      "valuesConventions": "Valeurs : une cellule vide signifie une valeur absente ; les dates et heures sont en ISO 8601 : un horodatage est écrit en UTC, AAAA-MM-JJTHH:MM:SS.ffffffZ (microsecondes, Z pour UTC) ; dans tables/, une colonne de type timestamp without time zone est écrite AAAA-MM-JJTHH:MM:SS.ffffff, sans décalage ; une date seule est écrite AAAA-MM-JJ ; les booléens valent true ou false ; les données structurées (JSON) et les listes sont écrites en JSON compact. Une cellule de texte qui commencerait une formule de tableur (=, +, -, @) est précédée d’une apostrophe.",
+      "filesTitle": "Fichiers de l’archive",
+      "columnsTitle": "Colonnes :",
+      "columnLine": "{name} ({type}, {requirement})",
+      "required": "obligatoire",
+      "optional": "facultatif",
+      "excludedTablesTitle": "Tables non exportées, et pourquoi",
+      "excludedColumnsTitle": "Colonnes non exportées, et pourquoi",
+      "undeclaredColumnReason": "nom évoquant un secret, retirée par précaution",
+      "none": "Aucune.",
+      "documentTemplatesNoFile": "Les modèles de documents (tables/document_template.csv) n’ont pas de fichier d’origine : leur texte est entièrement dans le tableau.",
+      "originalFilesTitle": "Fichiers d’origine",
+      "originalFiles": "Le dossier fichiers/ contient les fichiers d’origine des documents, des images, du logo et du favicon, rangés comme dans la plateforme. Les colonnes qui se terminent par _key, et les propriétés fileKey des blocs de page, donnent leur chemin, à préfixer par fichiers/ après en avoir retiré l’identifiant de l’association.",
+      "missingFilesTitle": "Fichiers introuvables au moment de l’export",
+      "noMissingFiles": "Aucun : tous les fichiers référencés ont été trouvés.",
+      "tableFallback": "Données de la table {table}.",
+      "files": {
+        "accounts": "Comptes de connexion rattachés à l’association : identifiant, nom, email et rôle courant (vide pour un compte lié à une fiche sans rôle).",
+        "invitations": "Invitations à rejoindre l’association envoyées par la plateforme.",
+        "structuredContent": "Contenus structurés : identité de l’association, pages et leurs blocs dans l’ordre, menu, pied de page, bandeau d’alerte, paramètres en vigueur (valeurs par défaut comprises) et droits effectifs de chaque rôle.",
+        "originalFiles": "Fichiers d’origine (voir plus bas)."
+      },
+      "tables": {
+        "user_submissions": "Formulaires soumis par les visiteurs et les membres (écran hérité des soumissions).",
+        "organization_setting": "Paramètres de l’association modifiés par le bureau (valeurs brutes ; une valeur absente vaut le défaut, voir contenus-structures.json pour les valeurs résolues).",
+        "page": "Pages du site de l’association.",
+        "content_block": "Blocs de contenu des pages, dans l’ordre de leur rang (aussi rangés par page dans contenus-structures.json).",
+        "menu_item": "Entrées du menu du site, dans l’ordre de leur rang.",
+        "news": "Actualités publiées ou en brouillon.",
+        "board_member": "Fiches des membres du bureau affichées sur le site.",
+        "contact_message": "Messages reçus par le formulaire de contact du site.",
+        "water_analysis": "Analyses d’eau publiées (affiche et rapport).",
+        "association_category": "Catégories de l’association, tous domaines confondus (signalements, annonces, état des voiries…).",
+        "incident_report": "Signalements déposés par les membres.",
+        "incident_report_event": "Historique des étapes de chaque signalement.",
+        "member_profile": "Fiches des membres (propriétaires) : identité, coordonnées, adresses.",
+        "parcel": "Parcelles de l’association.",
+        "parcel_ownership": "Périodes de propriété d’une parcelle par une fiche (début inclus, fin exclue).",
+        "member_role_event": "Historique des attributions et retraits de rôle.",
+        "impersonation_event": "Journal des connexions du support de la plateforme à la place d’un compte de l’association.",
+        "member_note": "Notes internes du bureau et échanges avec les membres, par fiche.",
+        "campaign": "Campagnes d’envoi aux membres, avec leurs statistiques d’ouverture et de clic.",
+        "campaign_recipient": "Destinataires de chaque campagne et état de leur envoi.",
+        "campaign_recipient_profile": "Fiches visées par chaque destinataire d’une campagne.",
+        "campaign_letter_profile": "Fiches destinataires d’un courrier postal d’une campagne.",
+        "campaign_part": "Planification des campagnes : parts envoyées jour par jour et leur état.",
+        "member_question": "Questions posées au bureau par les membres, et leurs réponses.",
+        "member_profile_account": "Liens entre les fiches et les comptes de connexion (voir comptes/comptes.csv).",
+        "member_profile_email": "Adresses email des fiches et leur état de confirmation.",
+        "member_invoice": "Factures des membres, telles que relevées chez le logiciel de facturation.",
+        "recipient_group": "Groupes de destinataires définis par le bureau.",
+        "recipient_group_member": "Fiches membres de chaque groupe de destinataires.",
+        "shared_document": "Documents partagés avec les membres (fichiers sous fichiers/shared-documents/).",
+        "unpaid_reminder": "Historique des relances envoyées pour les factures impayées.",
+        "member_invitation_state": "État d’invitation et d’adoption de l’espace membre, par fiche.",
+        "member_document": "Documents nominatifs déposés sur les fiches (fichiers sous fichiers/member-documents/).",
+        "document_template": "Modèles de documents (texte seul, sans fichier d’origine).",
+        "water_reading": "Relevés des compteurs d’eau.",
+        "action_permission_override": "Droits ouverts ou fermés par rôle par la présidence (voir contenus-structures.json pour les droits effectifs).",
+        "classified_ad": "Petites annonces des membres.",
+        "voirie_item": "Éléments de voirie (chemins, portails) et leur état.",
+        "voirie_plan": "Plan des voiries (image sous fichiers/)."
+      }
     }
   }
 }
