@@ -65,6 +65,14 @@ describe('buildReadme — README.txt (ADR 084 §8)', () => {
     expect(text).toContain('UTF-8')
   })
 
+  it('documente le format exact des dates et heures écrites dans les CSV', () => {
+    const text = buildReadme(input())
+
+    expect(text).toContain('AAAA-MM-JJTHH:MM:SS.ffffffZ')
+    expect(text).toContain('AAAA-MM-JJTHH:MM:SS.ffffff')
+    expect(text).toContain('AAAA-MM-JJ')
+  })
+
   it('liste chaque fichier et chaque colonne, avec son type et son caractère obligatoire', () => {
     const text = buildReadme(input())
 

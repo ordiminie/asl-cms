@@ -153,7 +153,69 @@ describe('readTablePageDao — une page par clé primaire (ADR 086 §4)', () => 
       limit: 500,
     })
 
-    expect(sent[0].sql).toContain('"starts_on"::text as "starts_on"')
+    expect(sent[0].sql).toContain(
+      `to_char("starts_on", 'YYYY-MM-DD') as "starts_on"`
+    )
+  })
+
+  it('écrit un horodatage avec fuseau en ISO 8601 UTC, quel que soit le fuseau de la session', async () => {
+    await readTablePageDao({
+      table: 'member_profile',
+      columns: [
+        {name: 'id', type: 'uuid', notNull: true},
+        {name: 'created_at', type: 'timestamp with time zone', notNull: true},
+        {
+          name: 'sent_at',
+          type: 'timestamp(3) with time zone',
+          notNull: false,
+        },
+      ],
+      primaryKey: ['id'],
+      after: null,
+      limit: 500,
+    })
+
+    const [{sql}] = sent
+    expect(sql).toContain(
+      `to_char("created_at" at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as "created_at"`
+    )
+    expect(sql).toContain(
+      `to_char("sent_at" at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as "sent_at"`
+    )
+  })
+
+  it('écrit un horodatage sans fuseau en ISO 8601, sans décalage inventé', async () => {
+    await readTablePageDao({
+      table: 'legacy_log',
+      columns: [
+        {name: 'id', type: 'uuid', notNull: true},
+        {
+          name: 'logged_at',
+          type: 'timestamp without time zone',
+          notNull: true,
+        },
+      ],
+      primaryKey: ['id'],
+      after: null,
+      limit: 500,
+    })
+
+    expect(sent[0].sql).toContain(
+      `to_char("logged_at", 'YYYY-MM-DD"T"HH24:MI:SS.US') as "logged_at"`
+    )
+  })
+
+  it('laisse les autres colonnes telles quelles', async () => {
+    await readTablePageDao({
+      table: 'parcel_ownership',
+      columns,
+      primaryKey: ['id'],
+      after: null,
+      limit: 500,
+    })
+
+    expect(sent[0].sql).toMatch(/^select "id", to_char\(/)
+    expect(sent[0].sql).toContain(`as "starts_on", "title" from`)
   })
 
   it('reprend après la dernière clé par comparaison de tuple', async () => {

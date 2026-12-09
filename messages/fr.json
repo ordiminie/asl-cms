@@ -7013,7 +7013,7 @@
       "notAtomic": "L’archive a été préparée entre le {startedAt} et le {finishedAt} (heure UTC). Elle n’est pas un instantané : une donnée modifiée pendant la préparation peut y figurer dans son ancien ou son nouvel état.",
       "conventionsTitle": "Conventions des fichiers CSV",
       "conventions": "Encodage UTF-8 avec BOM ; séparateur point-virgule (;) ; fins de ligne CRLF ; un champ qui contient un point-virgule, un guillemet ou un retour à la ligne est entouré de guillemets, ses guillemets doublés ; chaque ligne a le même nombre de colonnes que l’en-tête.",
-      "valuesConventions": "Valeurs : une cellule vide signifie une valeur absente ; les dates et heures sont en ISO 8601, en UTC ; les booléens valent true ou false ; les données structurées (JSON) et les listes sont écrites en JSON compact. Une cellule de texte qui commencerait une formule de tableur (=, +, -, @) est précédée d’une apostrophe.",
+      "valuesConventions": "Valeurs : une cellule vide signifie une valeur absente ; les dates et heures sont en ISO 8601 : un horodatage est écrit en UTC, AAAA-MM-JJTHH:MM:SS.ffffffZ (microsecondes, Z pour UTC) ; dans tables/, une colonne de type timestamp without time zone est écrite AAAA-MM-JJTHH:MM:SS.ffffff, sans décalage ; une date seule est écrite AAAA-MM-JJ ; les booléens valent true ou false ; les données structurées (JSON) et les listes sont écrites en JSON compact. Une cellule de texte qui commencerait une formule de tableur (=, +, -, @) est précédée d’une apostrophe.",
       "filesTitle": "Fichiers de l’archive",
       "columnsTitle": "Colonnes :",
       "columnLine": "{name} ({type}, {requirement})",

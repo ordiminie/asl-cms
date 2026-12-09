@@ -429,3 +429,20 @@ vérifiable seule et le moteur (2 à 5) n'a de valeur livrable qu'avec l'écran 
 9). Scission possible si la revue du plan l'exige : **s38a** « moteur et archive » (tâches 1 à 5 + une
 commande d'exploitation qui produit l'archive pour une association) et **s38b** « export en
 libre-service » (tâches 6 à 10), au prix d'une s38a sans surface pour la présidente.
+
+## Correctifs de revue — tour 1 (arbitrage du 2026-12-09)
+
+La revue du tour 1 (`docs/reviews/s38-export-donnees.md`) autorise la livraison avec un constat
+majeur. Arbitrage de l'utilisatrice : **corriger avant de livrer**. Les mineurs 2 à 6 restent dans
+le rapport pour le tour final des mineurs ; ils ne sont pas traités ici.
+
+12. [x] Constat majeur 1 — dates des CSV `tables/*.csv` en ISO 8601 UTC (ADR 084 §7, D7, README).
+    `getDb().execute(sql…)` rend `timestamptz`, `timestamp` et `date` en texte brut Postgres
+    (`2026-12-09 09:40:44.286151+00`). Normaliser selon le type de colonne lu au catalogue :
+    `timestamp with time zone` → `YYYY-MM-DDTHH:MM:SS.ffffffZ` en UTC, quel que soit le `TimeZone`
+    de la session ; `timestamp without time zone` et `date` → format ISO documenté au README (sans
+    décalage inventé). Le format doit être identique entre `tables/*.csv` et `comptes/*.csv`.
+    Tests d'abord : un test qui fixe la normalisation (SQL émis par le DAO ou moteur alimenté avec
+    des valeurs au format texte de Postgres), un test de l'écrivain CSV avec des chaînes, une
+    assertion e2e sur une colonne `created_at` d'un CSV de table. Corriger le commentaire erroné de
+    `selectedColumnOf`.

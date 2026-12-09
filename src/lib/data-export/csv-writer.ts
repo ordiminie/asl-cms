@@ -29,13 +29,20 @@ const neutralizeFormula = (text: string): string => {
 }
 
 /**
+ * Un `Date` au format des horodatages lus en base (microsecondes) : un même
+ * format dans `tables/` et `comptes/`.
+ */
+const isoUtcOf = (date: Date): string =>
+  date.toISOString().replace(/Z$/, '000Z')
+
+/**
  * La valeur d'une cellule, avant mise entre guillemets : vide pour une valeur
  * absente, ISO 8601 UTC pour une date, `true`/`false`, JSON compact pour un
  * objet ou un tableau.
  */
 export const serializeCsvValue = (value: unknown): string => {
   if (value === null || value === undefined) return ''
-  if (value instanceof Date) return value.toISOString()
+  if (value instanceof Date) return isoUtcOf(value)
   if (typeof value === 'string') return neutralizeFormula(value)
   if (
     typeof value === 'number' ||

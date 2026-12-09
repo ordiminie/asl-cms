@@ -54,11 +54,24 @@ describe('serializeCsvValue — une valeur, une cellule (ADR 084 §7)', () => {
   })
 
   it('écrit les dates en ISO 8601 UTC, les booléens en true/false', () => {
-    expect(serializeCsvValue(new Date('2026-12-09T07:30:00.000Z'))).toBe(
-      '2026-12-09T07:30:00.000Z'
+    expect(serializeCsvValue(new Date('2026-12-09T07:30:00.123Z'))).toBe(
+      '2026-12-09T07:30:00.123000Z'
     )
     expect(serializeCsvValue(true)).toBe('true')
     expect(serializeCsvValue(false)).toBe('false')
+  })
+
+  it('écrit une date déjà normalisée par la base telle quelle, au même format qu’un Date', () => {
+    expect(serializeCsvValue('2026-12-09T09:40:44.286151Z')).toBe(
+      '2026-12-09T09:40:44.286151Z'
+    )
+    expect(serializeCsvValue('2026-12-09T09:40:44.286151')).toBe(
+      '2026-12-09T09:40:44.286151'
+    )
+    expect(serializeCsvValue('2026-12-09')).toBe('2026-12-09')
+    expect(serializeCsvValue(new Date('2026-12-09T09:40:44.286Z'))).toMatch(
+      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/
+    )
   })
 
   it('écrit jsonb et tableaux en JSON compact, les nombres tels quels', () => {

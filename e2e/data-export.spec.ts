@@ -180,8 +180,8 @@ const profileNamesOf = (slug: string) =>
     return result.rows.map((row) => row.name)
   })
 
-/** Chaque ligne d'un CSV a le nombre de colonnes de son en-tête. */
-const expectConstantColumns = (csv: string) => {
+/** Les lignes d'un CSV de l'archive, en-tête compris, champs décotés. */
+const parseCsv = (csv: string): string[][] => {
   const rows: string[][] = []
   let field = ''
   let row: string[] = []
@@ -207,6 +207,24 @@ const expectConstantColumns = (csv: string) => {
       index += 1
     } else field += char
   }
+  return rows
+}
+
+const ISO_UTC_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/
+
+/** Chaque valeur non vide d'une colonne est un horodatage ISO 8601 UTC. */
+const expectIsoUtcColumn = (csv: string, column: string) => {
+  const [header, ...rows] = parseCsv(csv)
+  const index = header.indexOf(column)
+  expect(index, column).toBeGreaterThanOrEqual(0)
+  const values = rows.map((row) => row[index]).filter((value) => value !== '')
+  for (const value of values) expect(value, column).toMatch(ISO_UTC_TIMESTAMP)
+  return values
+}
+
+/** Chaque ligne d'un CSV a le nombre de colonnes de son en-tête. */
+const expectConstantColumns = (csv: string) => {
+  const rows = parseCsv(csv)
   const width = rows[0]?.length ?? 0
   expect(width).toBeGreaterThan(0)
   for (const line of rows) expect(line).toHaveLength(width)
@@ -312,6 +330,13 @@ test.describe('Export des données — /bureau/export (s38)', () => {
     expect(archive.names).toEqual(
       expect.arrayContaining(['comptes/comptes.csv', 'comptes/invitations.csv'])
     )
+    expect(
+      expectIsoUtcColumn(
+        archive.text('tables/member_profile.csv'),
+        'created_at'
+      ).length
+    ).toBeGreaterThan(0)
+    expectIsoUtcColumn(archive.text('comptes/invitations.csv'), 'created_at')
 
     const logoKey = await withClient(async (client) => {
       const result = await client.query<{identity_logo_key: string | null}>(

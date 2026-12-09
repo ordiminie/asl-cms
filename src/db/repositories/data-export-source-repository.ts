@@ -88,14 +88,34 @@ export type ReadTablePageInput = {
   limit: number
 }
 
+const TIMESTAMP_WITH_TIME_ZONE = /^timestamp(\(\d+\))? with time zone$/
+const TIMESTAMP_WITHOUT_TIME_ZONE = /^timestamp(\(\d+\))? without time zone$/
+
 /**
- * `pg` rend une colonne `date` comme un `Date` à minuit **local** : relue en
- * texte, elle reste le jour écrit en base.
+ * `execute` rend `timestamptz`, `timestamp` et `date` en texte brut
+ * Postgres (`2026-12-09 09:40:44.286151+00`, décalage selon le `TimeZone` de
+ * la session). Ces colonnes sont formatées en SQL, au format ISO 8601 du
+ * README (ADR 084 §7) : en UTC avec `Z` pour un horodatage avec fuseau, sans
+ * décalage pour un horodatage sans fuseau, le jour seul pour une `date`.
  */
-const selectedColumnOf = (column: ExportCatalogColumn): SQL =>
-  column.type === 'date'
-    ? sql`${sql.identifier(column.name)}::text as ${sql.identifier(column.name)}`
+const normalizedColumnOf = (column: ExportCatalogColumn): SQL | null => {
+  const name = sql.identifier(column.name)
+  if (TIMESTAMP_WITH_TIME_ZONE.test(column.type)) {
+    return sql`to_char(${name} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`
+  }
+  if (TIMESTAMP_WITHOUT_TIME_ZONE.test(column.type)) {
+    return sql`to_char(${name}, 'YYYY-MM-DD"T"HH24:MI:SS.US')`
+  }
+  if (column.type === 'date') return sql`to_char(${name}, 'YYYY-MM-DD')`
+  return null
+}
+
+const selectedColumnOf = (column: ExportCatalogColumn): SQL => {
+  const normalized = normalizedColumnOf(column)
+  return normalized
+    ? sql`${normalized} as ${sql.identifier(column.name)}`
     : sql`${sql.identifier(column.name)}`
+}
 
 /**
  * Une page de lignes d'une table, en pagination par clé primaire
