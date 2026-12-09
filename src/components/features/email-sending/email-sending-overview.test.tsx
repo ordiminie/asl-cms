@@ -363,3 +363,28 @@ describe('EmailSendingOverview — lien de confirmation d’une adresse reporté
     expect(row).not.toHaveTextContent('@')
   })
 })
+
+describe('EmailSendingOverview — archive d’export prête (s38)', () => {
+  it('« Archive d’export prête », action « Voir l’export » vers l’écran d’export', () => {
+    const GENERATION = '88888888-8888-4888-8888-888888888888'
+    const exportReady: PendingSendDTO = {
+      ...contactNotification,
+      key: `data_export:${GENERATION}:2026-12-10`,
+      reference: {type: 'data_export', id: GENERATION},
+    }
+    render(
+      <EmailSendingOverview
+        overview={overviewOf({pending: [exportReady]})}
+        page={1}
+      />
+    )
+
+    const [row] = within(within(card('En attente')).getByRole('table'))
+      .getAllByRole('row')
+      .slice(1)
+    expect(row).toHaveTextContent('Archive d’export prête')
+    expect(
+      within(row).getByRole('link', {name: /Voir l’export/})
+    ).toHaveAttribute('href', '/bureau/export')
+  })
+})

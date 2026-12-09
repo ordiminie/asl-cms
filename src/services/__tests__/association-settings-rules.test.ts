@@ -2,6 +2,10 @@ import {describe, expect, it} from 'vitest'
 
 import fr from '../../../messages/fr.json'
 import {
+  DATA_EXPORT_RETENTION_DAYS_SETTING_KEY,
+  getDataExportRetentionDays,
+} from '../types/domain/association-settings-types'
+import {
   ACCENT_HUE_SETTING_KEY,
   ACCENT_HUES,
   ASSOCIATION_DESCRIPTION_SETTING_KEY,
@@ -303,6 +307,12 @@ describe('registre de production', () => {
       },
       {
         key: MEMBER_ACCESS_AFTER_SALE_MONTHS_SETTING_KEY,
+        type: 'number',
+        required: false,
+        page: 'settings',
+      },
+      {
+        key: DATA_EXPORT_RETENTION_DAYS_SETTING_KEY,
         type: 'number',
         required: false,
         page: 'settings',
@@ -943,6 +953,7 @@ describe('registre de production', () => {
       INVITATION_LETTER_TEXT_SETTING_KEY,
       INVITATION_LINK_DAYS_SETTING_KEY,
       MEMBER_ACCESS_AFTER_SALE_MONTHS_SETTING_KEY,
+      DATA_EXPORT_RETENTION_DAYS_SETTING_KEY,
     ])
     expect(
       getSettingsForPage(ASSOCIATION_SETTINGS_REGISTRY, 'identity').map(
@@ -1335,6 +1346,7 @@ describe('registre — carte « Referencement » (s11)', () => {
       INVITATION_LETTER_TEXT_SETTING_KEY,
       INVITATION_LINK_DAYS_SETTING_KEY,
       MEMBER_ACCESS_AFTER_SALE_MONTHS_SETTING_KEY,
+      DATA_EXPORT_RETENTION_DAYS_SETTING_KEY,
     ])
   })
 
@@ -2328,5 +2340,77 @@ describe('accès après la vente — réglage (s57, ADR 075)', () => {
         ])
       )
     ).toBe(12)
+  })
+})
+
+describe('conservation de l’archive d’export — réglage (s38, ADR 086 §5)', () => {
+  const days = definitionOf(
+    ASSOCIATION_SETTINGS_REGISTRY,
+    DATA_EXPORT_RETENTION_DAYS_SETTING_KEY
+  )
+
+  it('un entier de 1 à 30 jours, 7 par défaut, carte « Export des données » modifiable par le bureau', () => {
+    expect(DATA_EXPORT_RETENTION_DAYS_SETTING_KEY).toBe(
+      'export.archive_retention_days'
+    )
+    expect(days).toMatchObject({
+      type: 'number',
+      required: false,
+      integer: true,
+      min: 1,
+      max: 30,
+      default: {value: '7'},
+      unitKey: 'units.days',
+      page: 'settings',
+      section: 'data_export',
+    })
+    expect(isSuperAdminOnlySetting(days)).toBe(false)
+  })
+
+  it('refuse 0, un décimal, du texte et plus de 30 ; accepte 1 et 30', () => {
+    for (const raw of ['0', '-1', '1.5', 'sept']) {
+      expect(parseSettingValue(days, raw), raw).toMatchObject({valid: false})
+    }
+    expect(parseSettingValue(days, '31')).toMatchObject({
+      valid: false,
+      error: {code: 'aboveMax', max: 30},
+    })
+    expect(parseSettingValue(days, '1')).toMatchObject({valid: true})
+    expect(parseSettingValue(days, '30')).toMatchObject({valid: true})
+  })
+
+  it('porte ses libellés et sa carte de section', () => {
+    const fields = fr.AssociationSettings.fields as unknown as Record<
+      string,
+      {label: string; help: string; errors?: Record<string, string>}
+    >
+    expect(fields.dataExportRetentionDays.label).toBe(
+      'Conservation de l’archive d’export'
+    )
+    expect(fields.dataExportRetentionDays.help).toContain('Par défaut : 7.')
+    expect(fields.dataExportRetentionDays.errors?.outOfRange).toBe(
+      'Indiquez un nombre de jours entre 1 et 30.'
+    )
+    const cards = fr.BureauSettingsPage.cards as unknown as Record<
+      string,
+      {title: string; description: string}
+    >
+    expect(cards.data_export.title).toBe('Export des données')
+    expect(cards.data_export.description).toEqual(expect.any(String))
+  })
+
+  it('accesseur : absent → 7, valeur enregistrée sinon', () => {
+    expect(
+      getDataExportRetentionDays(
+        resolveSettings(ASSOCIATION_SETTINGS_REGISTRY, [])
+      )
+    ).toBe(7)
+    expect(
+      getDataExportRetentionDays(
+        resolveSettings(ASSOCIATION_SETTINGS_REGISTRY, [
+          {key: DATA_EXPORT_RETENTION_DAYS_SETTING_KEY, value: '14'},
+        ])
+      )
+    ).toBe(14)
   })
 })

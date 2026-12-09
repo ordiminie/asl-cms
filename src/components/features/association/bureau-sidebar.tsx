@@ -172,6 +172,11 @@ const NAV_GROUPS: {labelKey: string; items: NavItem[]}[] = [
         labelKey: 'permissions',
         actionId: ActionIdConst.ASSOCIATION_PERMISSIONS_MANAGE,
       },
+      {
+        href: '/bureau/export',
+        labelKey: 'dataExport',
+        actionId: ActionIdConst.DATA_EXPORT,
+      },
     ],
   },
 ]

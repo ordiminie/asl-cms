@@ -46,6 +46,8 @@ export type EmailSendReferenceType =
   | 'member_question'
   /** Un statut de facture a classer, signale une fois (s19, ADR 059 §5). */
   | 'invoice_status'
+  /** Une archive d'export prete, par generation (s38, ADR 086 §5). */
+  | 'data_export'
 
 export type EmailSendReference = {type: EmailSendReferenceType; id: string}
 

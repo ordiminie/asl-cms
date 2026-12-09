@@ -1,6 +1,14 @@
 import {randomUUID} from 'node:crypto'
 import {createWriteStream} from 'node:fs'
-import {mkdir, readdir, readFile, rename, rm, stat} from 'node:fs/promises'
+import {
+  mkdir,
+  open,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  stat,
+} from 'node:fs/promises'
 import path from 'node:path'
 import {Readable} from 'node:stream'
 import {pipeline} from 'node:stream/promises'
@@ -117,5 +125,26 @@ export const createLocalStorage = (
     download,
     delete: deleteFile,
     list,
+  }
+}
+
+/**
+ * Ouvre un fichier stocké **en flux**, pour l'export des données (s38,
+ * ADR 085 §5) : même garde que l'adaptateur (clé vide, octet nul, chemin
+ * absolu, `..`, sortie de racine). Rend `null` pour un fichier absent du
+ * disque ; le contrat `StorageOperations` n'est pas élargi.
+ */
+export const openLocalStorageReadStream = async (
+  rootDir: string,
+  key: string
+): Promise<Readable | null> => {
+  const target = resolveInsideRoot(path.resolve(rootDir), key)
+
+  try {
+    const handle = await open(target, 'r')
+    return handle.createReadStream()
+  } catch (error) {
+    if (isMissing(error)) return null
+    throw FileErrors.DOWNLOAD_FAILED((error as Error).message)
   }
 }

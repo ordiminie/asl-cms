@@ -96,7 +96,7 @@ describe('getPermissionMatrixService (s37b, critere 1)', () => {
 
     const view = await getPermissionMatrixService(ORG_ID)
 
-    expect(view.groups.flatMap((group) => group.rows)).toHaveLength(25)
+    expect(view.groups.flatMap((group) => group.rows)).toHaveLength(26)
     expect(rowOf(view.groups, 'news.manage')?.cells.board.value).toBe(false)
     expect(rowOf(view.groups, 'news.manage')?.modified).toBe(true)
     expect(view.viewerRole).toBe('owner')

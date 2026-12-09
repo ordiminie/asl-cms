@@ -138,3 +138,24 @@ describe('voirie.manage — rattachée au module voirie (s34, ADR 082)', () => {
     )
   })
 })
+
+describe('association.data.export — exporter les données (s38)', () => {
+  it('relève du groupe « L’association », juste après les droits par rôle', () => {
+    expect(ACTION_MATRIX[ActionIdConst.DATA_EXPORT]).toEqual({
+      group: 'association',
+    })
+    const order = Object.keys(ACTION_MATRIX)
+    expect(order.indexOf(ActionIdConst.DATA_EXPORT)).toBe(
+      order.indexOf(ActionIdConst.ASSOCIATION_PERMISSIONS_MANAGE) + 1
+    )
+  })
+
+  it('porte son libellé', () => {
+    expect(
+      messageAt(
+        permissionsMessages,
+        actionLabelKeyOf(ActionIdConst.DATA_EXPORT)
+      )
+    ).toBe('Exporter les données de l’association')
+  })
+})

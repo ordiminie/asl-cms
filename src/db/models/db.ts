@@ -13,6 +13,7 @@ import * as campaign from './campaign-model'
 import * as classifiedAd from './classified-ad-model'
 import * as contactMessage from './contact-message-model'
 import * as contentBlock from './content-block-model'
+import * as dataExport from './data-export-model'
 import * as deferredEmail from './deferred-email-model'
 import * as documentTemplate from './document-template-model'
 import * as emailSendBudget from './email-send-budget-model'
@@ -104,6 +105,7 @@ const db = drizzle(pool, {
     ...userSubmission,
     ...voirieItem,
     ...voiriePlan,
+    ...dataExport,
   },
 })
 

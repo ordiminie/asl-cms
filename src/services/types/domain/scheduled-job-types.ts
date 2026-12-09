@@ -89,3 +89,15 @@ export const BILLING_SYNC_PENNYLANE_JOB_KIND = 'billing.sync_pennylane'
  * jour. Chaque passage active programme le jour suivant.
  */
 export const BILLING_UNPAID_REMINDERS_JOB_KIND = 'billing.unpaid_reminders'
+
+/**
+ * La génération de l'archive d'export d'une association (s38, ADR 086). Clé
+ * et `payload` : l'identifiant de génération, jamais un contenu.
+ */
+export const DATA_EXPORT_BUILD_JOB_KIND = 'data_export.build'
+
+/**
+ * La purge de l'archive d'export à son échéance (s38, ADR 086 §6). Clé et
+ * `payload` : l'identifiant de génération.
+ */
+export const DATA_EXPORT_PURGE_JOB_KIND = 'data_export.purge'

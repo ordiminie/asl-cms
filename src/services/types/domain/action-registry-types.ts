@@ -208,6 +208,12 @@ export const ActionIdConst = {
    * `voirie`. La page publique ne passe par aucune action.
    */
   VOIRIE_MANAGE: 'voirie.manage',
+  /**
+   * Exporter les données de l'association (s38, ADR 086 §2) : reservee a la
+   * presidence par defaut, ouvrable au Bureau par la matrice ; le SuperAdmin
+   * passe toujours.
+   */
+  DATA_EXPORT: 'association.data.export',
 } as const
 
 /** Identifiant d'une action declaree au registre de production. */
@@ -321,5 +327,9 @@ export const ACTION_REGISTRY: ActionRegistry = [
   {
     id: ActionIdConst.VOIRIE_MANAGE,
     defaultRoles: ['owner', 'board'],
+  },
+  {
+    id: ActionIdConst.DATA_EXPORT,
+    defaultRoles: ['owner'],
   },
 ]

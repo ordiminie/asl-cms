@@ -102,6 +102,12 @@ export const serverSchema = {
   // ecriture ; sa sauvegarde releve de la mise en ligne.
   LOCAL_STORAGE_ROOT: z.string().min(1),
 
+  // Racine des archives d'export des donnees (s38, ADR 085) : hors de
+  // `LOCAL_STORAGE_ROOT` (une archive purgee n'a rien a faire dans les
+  // sauvegardes) et hors de `BACKUP_DIR`. Chemin d'une archive deduit,
+  // jamais stocke : `{racine}/{organisation}/{generation}.zip`.
+  DATA_EXPORT_ROOT: z.string().min(1),
+
   // Sauvegarde (s12c, ADR 045) : lues par `scripts/ops/backup.ts` et
   // `restore.ts` seulement, jamais par l'application, d'ou leur caractere
   // optionnel ici. Le script de sauvegarde refuse de tourner sans

@@ -358,3 +358,26 @@ describe('ACTION_REGISTRY — voirie (s34, ADR 082)', () => {
     ).toBe(false)
   })
 })
+
+describe('ACTION_REGISTRY — export des données (s38, ADR 086 §2)', () => {
+  it('association.data.export autorise la Présidente seule par défaut', () => {
+    expect(ActionIdConst.DATA_EXPORT).toBe('association.data.export')
+    expect(
+      isActionAllowedForRole(
+        ACTION_REGISTRY,
+        ActionIdConst.DATA_EXPORT,
+        'owner'
+      )
+    ).toBe(true)
+    for (const role of ['board', 'member'] as const) {
+      expect(
+        isActionAllowedForRole(
+          ACTION_REGISTRY,
+          ActionIdConst.DATA_EXPORT,
+          role
+        ),
+        role
+      ).toBe(false)
+    }
+  })
+})

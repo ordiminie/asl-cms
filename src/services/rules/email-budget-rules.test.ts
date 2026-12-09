@@ -381,3 +381,26 @@ describe('nature de l’invitation d’un membre (s42a, ADR 071 §4)', () => {
     })
   })
 })
+
+describe('groupPendingSends — archive d’export prête (s38)', () => {
+  const GENERATION = '88888888-8888-4888-8888-888888888888'
+
+  it('désigne l’export reporté, pour mener vers l’écran d’export', () => {
+    const [group] = groupPendingSends(
+      [
+        {
+          id: 'd1',
+          nature: 'board_notification',
+          referenceType: 'data_export',
+          referenceId: GENERATION,
+          sendOn: '2026-12-10',
+          status: 'pending',
+        },
+      ],
+      []
+    )
+
+    expect(group.key).toBe(`data_export:${GENERATION}:2026-12-10`)
+    expect(group.reference).toEqual({type: 'data_export', id: GENERATION})
+  })
+})

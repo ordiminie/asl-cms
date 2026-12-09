@@ -100,7 +100,7 @@ describe('/bureau/droits (s37b)', () => {
       screen.getByRole('heading', {level: 1, name: 'Droits par rôle'})
     ).toBeInTheDocument()
     expect(getPermissionMatrixDal).toHaveBeenCalledWith(TENANT_ID)
-    expect(screen.getAllByRole('rowheader')).toHaveLength(25)
+    expect(screen.getAllByRole('rowheader')).toHaveLength(26)
     expect(
       screen.getByRole('button', {name: 'Enregistrer les droits'})
     ).toBeDisabled()

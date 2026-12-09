@@ -22,6 +22,12 @@ vi.mock('../unpaid-reminder-service', () => ({
     'billing.unpaid_reminders': vi.fn(),
   },
 }))
+vi.mock('../data-export-service', () => ({
+  dataExportScheduledJobHandlers: {
+    'data_export.build': vi.fn(),
+    'data_export.purge': vi.fn(),
+  },
+}))
 vi.mock('../campaign-service', () => ({
   deliverCampaignPartService: vi.fn(),
   campaignScheduledJobHandlers: {
@@ -30,6 +36,7 @@ vi.mock('../campaign-service', () => ({
 }))
 
 import {campaignScheduledJobHandlers} from '../campaign-service'
+import {dataExportScheduledJobHandlers} from '../data-export-service'
 import {emailScheduledJobHandlers} from '../email-service'
 import * as scheduledJobFacade from '../facades/scheduled-job-service-facade'
 import {pennylaneSyncScheduledJobHandlers} from '../pennylane-sync-service'
@@ -96,6 +103,21 @@ describe('façade du planificateur (s26, ADR 052)', () => {
         handlers: expect.objectContaining({
           'billing.sync_pennylane':
             pennylaneSyncScheduledJobHandlers['billing.sync_pennylane'],
+        }),
+      })
+    )
+  })
+
+  it('enregistre la génération et la purge de l’export : sans elles, l’archive ne serait jamais prête ni purgée (s38)', async () => {
+    await scheduledJobFacade.runDueScheduledJobsService(NOW)
+
+    expect(runDueScheduledJobsService).toHaveBeenCalledWith(
+      expect.objectContaining({
+        handlers: expect.objectContaining({
+          'data_export.build':
+            dataExportScheduledJobHandlers['data_export.build'],
+          'data_export.purge':
+            dataExportScheduledJobHandlers['data_export.purge'],
         }),
       })
     )
