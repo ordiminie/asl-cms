@@ -4,7 +4,10 @@ import type {ExportCatalogTable} from '../types/domain/data-export-types'
 import {
   EXPORT_EXCLUDED_COLUMNS,
   EXPORT_EXCLUDED_TABLES,
+  EXPORT_EXPLICIT_SOURCES,
   exportFileNameOf,
+  findUncoveredScopedTables,
+  formatUncoveredTablesReport,
   planExportTables,
   SENSITIVE_COLUMN_PATTERN,
 } from './data-export-inventory-rules'
@@ -171,5 +174,152 @@ describe('planExportTables — l’inventaire d’exécution devient un plan (AD
         excludedColumns: [{table: 'news', column: 'secret_code', reason: ''}],
       })
     ).toThrow('news.secret_code')
+  })
+})
+
+describe('findUncoveredScopedTables — complétude de l’export (s39, ADR 087)', () => {
+  const noCoverage = {
+    exportedTables: [],
+    excludedTables: [],
+    explicitSources: [],
+  }
+
+  it('tient pour couverte une table exportée par le plan', () => {
+    expect(
+      findUncoveredScopedTables({
+        ...noCoverage,
+        scopedTables: ['news'],
+        exportedTables: ['news'],
+      })
+    ).toEqual([])
+  })
+
+  it('tient pour couverte une table exclue avec son motif', () => {
+    expect(
+      findUncoveredScopedTables({
+        ...noCoverage,
+        scopedTables: ['scheduled_job'],
+        excludedTables: [{table: 'scheduled_job', reason: 'Technique.'}],
+      })
+    ).toEqual([])
+  })
+
+  it('tient pour couverte une table exportée par une source explicite', () => {
+    expect(
+      findUncoveredScopedTables({
+        ...noCoverage,
+        scopedTables: ['member'],
+        explicitSources: [
+          {
+            table: 'member',
+            fileName: 'comptes/comptes.csv',
+            reason: 'Plan identité.',
+          },
+        ],
+      })
+    ).toEqual([])
+  })
+
+  it('renvoie une table scopée ni exportée ni exclue', () => {
+    expect(
+      findUncoveredScopedTables({
+        ...noCoverage,
+        scopedTables: ['news', 'controle_s39'],
+        exportedTables: ['news'],
+      })
+    ).toEqual(['controle_s39'])
+  })
+
+  it('renvoie les fautives triées et dédoublonnées', () => {
+    expect(
+      findUncoveredScopedTables({
+        ...noCoverage,
+        scopedTables: ['zeta', 'alpha', 'zeta', 'news'],
+        exportedTables: ['news'],
+      })
+    ).toEqual(['alpha', 'zeta'])
+  })
+
+  it('refuse une exclusion sans motif, en nommant la table', () => {
+    expect(() =>
+      findUncoveredScopedTables({
+        ...noCoverage,
+        scopedTables: ['scheduled_job'],
+        excludedTables: [{table: 'scheduled_job', reason: ' '}],
+      })
+    ).toThrow('scheduled_job')
+  })
+
+  it('refuse une source explicite sans motif ou sans fichier, en nommant la table', () => {
+    expect(() =>
+      findUncoveredScopedTables({
+        ...noCoverage,
+        scopedTables: ['member'],
+        explicitSources: [
+          {table: 'member', fileName: 'comptes/comptes.csv', reason: ''},
+        ],
+      })
+    ).toThrow('member')
+    expect(() =>
+      findUncoveredScopedTables({
+        ...noCoverage,
+        scopedTables: ['invitation'],
+        explicitSources: [
+          {table: 'invitation', fileName: '  ', reason: 'Plan identité.'},
+        ],
+      })
+    ).toThrow('invitation')
+  })
+})
+
+describe('EXPORT_EXPLICIT_SOURCES — le plan identité exporté sous comptes/ (s39, ADR 087)', () => {
+  it('rattache member et invitation à leurs fichiers, et elles seules', () => {
+    expect(
+      EXPORT_EXPLICIT_SOURCES.map(({table: t, fileName}) => [t, fileName])
+    ).toEqual([
+      ['member', 'comptes/comptes.csv'],
+      ['invitation', 'comptes/invitations.csv'],
+    ])
+  })
+
+  it('porte un motif non vide pour chaque source', () => {
+    for (const entry of EXPORT_EXPLICIT_SOURCES) {
+      expect(entry.reason.trim(), entry.table).not.toBe('')
+    }
+  })
+})
+
+describe('formatUncoveredTablesReport — un rapport qui nomme la story (s39, ADR 087)', () => {
+  const classification =
+    '| `voirie_item` | Chemins et portails de la voirie (s34, ADR 082 §1). |'
+
+  it('nomme chaque table, son fichier de modèle et sa ligne de classement', () => {
+    const report = formatUncoveredTablesReport(['voirie_item'], (table) =>
+      table === 'voirie_item'
+        ? {
+            modelFile: 'src/db/models/voirie-item-model.ts',
+            classificationLine: classification,
+          }
+        : {}
+    )
+
+    expect(report).toContain(
+      `voirie_item — src/db/models/voirie-item-model.ts — ${classification}`
+    )
+  })
+
+  it('dit quoi faire : exporter, déclarer une source explicite ou exclure avec motif', () => {
+    const report = formatUncoveredTablesReport(['voirie_item'], () => ({}))
+
+    expect(report).toContain('RLS forcée')
+    expect(report).toContain('EXPORT_EXPLICIT_SOURCES')
+    expect(report).toContain('EXPORT_EXCLUDED_TABLES')
+  })
+
+  it('dit qu’une table est absente du classement au lieu de planter', () => {
+    const report = formatUncoveredTablesReport(['controle_s39'], () => ({}))
+
+    expect(report).toContain('controle_s39 — fichier de modèle introuvable')
+    expect(report).toContain('absente du classement de docs/architecture.md')
   })
 })

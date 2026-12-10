@@ -493,6 +493,12 @@ Entités ajoutées par ASL-CMS, par domaine :
   (`data_export`, une ligne par association) ; durée en paramètre `export.archive_retention_days`
   (défaut 7) ; email `board_notification` au demandeur seul, lien vers `/bureau/export`, jamais vers
   le fichier.
+- **Complétude de l'export (s39, ADR 087)** — `src/db/data-export-completeness.test.ts` compare
+  l'inventaire scopé (**union** : colonne `organization_id` des modèles ∪ RLS forcée des
+  migrations) au plan d'export, à `EXPORT_EXPLICIT_SOURCES` (`member`, `invitation` → `comptes/`,
+  registre lu par le moteur) et à `EXPORT_EXCLUDED_TABLES` ; le rapport d'échec nomme la table, son
+  modèle et sa ligne du classement ci-dessous. Toute story qui ajoute une table scopée (s40, s41 :
+  traces) l'exporte (RLS forcée, ou source explicite déclarée) ou l'exclut avec son motif.
 
 ### Classement RLS des 65 tables du schéma
 

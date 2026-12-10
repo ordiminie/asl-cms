@@ -189,3 +189,103 @@ export const planExportTables = (
 
   return plan
 }
+
+/**
+ * Une table exportée hors de `tables/`, par une source explicite du moteur
+ * (s39, ADR 087) : le plan identité n'est pas sous RLS forcée, le catalogue
+ * ne la voit pas.
+ */
+export type ExportExplicitSource = {
+  table: string
+  fileName: string
+  reason: string
+}
+
+type ExportCompletenessInput = {
+  scopedTables: readonly string[]
+  exportedTables: readonly string[]
+  excludedTables: readonly ExportExcludedTable[]
+  explicitSources: readonly ExportExplicitSource[]
+}
+
+const assertExplicitSources = (
+  explicitSources: readonly ExportExplicitSource[]
+): void => {
+  for (const entry of explicitSources) {
+    if (!entry.reason.trim() || !entry.fileName.trim()) {
+      throw new Error(
+        `Source explicite sans motif ou sans fichier pour la table ${entry.table}`
+      )
+    }
+  }
+}
+
+/**
+ * Les tables scopées que l'export ne couvre pas (s39, ADR 087) : ni dans le
+ * plan, ni exclues avec motif, ni écrites par une source explicite. Triées et
+ * dédoublonnées. Un motif ou un fichier vide fait échouer en nommant la table.
+ */
+export const findUncoveredScopedTables = (
+  input: ExportCompletenessInput
+): string[] => {
+  assertReasons({excludedTables: input.excludedTables, excludedColumns: []})
+  assertExplicitSources(input.explicitSources)
+  const covered = new Set([
+    ...input.exportedTables,
+    ...input.excludedTables.map((entry) => entry.table),
+    ...input.explicitSources.map((entry) => entry.table),
+  ])
+  return [...new Set(input.scopedTables)]
+    .filter((table) => !covered.has(table))
+    .sort()
+}
+
+/**
+ * Registre des sources explicites (s39, ADR 087 ; fichiers d'ADR 084 §5) :
+ * le moteur y lit les noms de ses fichiers `comptes/`, le test de complétude
+ * y lit leur couverture.
+ */
+export const EXPORT_EXPLICIT_SOURCES: readonly ExportExplicitSource[] = [
+  {
+    table: 'member',
+    fileName: 'comptes/comptes.csv',
+    reason:
+      'Plan identité (ADR 014), hors RLS forcée : les comptes de l’association sont écrits par le moteur, sans colonne secrète.',
+  },
+  {
+    table: 'invitation',
+    fileName: 'comptes/invitations.csv',
+    reason:
+      'Plan identité (ADR 014), hors RLS forcée : les invitations de l’association sont écrites par le moteur, sans jeton.',
+  },
+]
+
+/** Ce que l'on sait d'une table fautive pour la rattacher à sa story. */
+export type UncoveredTableContext = {
+  modelFile?: string
+  classificationLine?: string
+}
+
+/**
+ * Le message d'échec du test de complétude (s39, critère 4) : par table, son
+ * fichier de modèle et sa ligne du classement de `docs/architecture.md`, qui
+ * porte la story ; puis la consigne de correction.
+ */
+export const formatUncoveredTablesReport = (
+  uncovered: readonly string[],
+  lookup: (table: string) => UncoveredTableContext
+): string => {
+  const lines = uncovered.map((table) => {
+    const context = lookup(table)
+    const modelFile = context.modelFile ?? 'fichier de modèle introuvable'
+    const classification =
+      context.classificationLine?.trim() ??
+      'absente du classement de docs/architecture.md'
+    return `- ${table} — ${modelFile} — ${classification}`
+  })
+  return [
+    `Tables scopées ni exportées ni exclues (${uncovered.length}) :`,
+    ...lines,
+    'Pour chacune : la passer sous RLS forcée (elle entre dans tables/), la déclarer dans EXPORT_EXPLICIT_SOURCES si le moteur l’écrit ailleurs, ou l’ajouter à EXPORT_EXCLUDED_TABLES avec son motif (src/services/rules/data-export-inventory-rules.ts, ADR 087).',
+  ].join('\n')
+}
