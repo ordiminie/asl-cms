@@ -37,6 +37,7 @@ import {logger} from '@/lib/logger'
 
 import {getAssociationSettingsService} from './association-settings-service'
 import {
+  EXPORT_EXPLICIT_SOURCES,
   type ExportPlan,
   planExportTables,
   type PlannedExportTable,
@@ -72,8 +73,18 @@ export type BuildDataExportResult = {byteSize: number}
 
 const STRUCTURED_FILE = 'contenus-structures.json'
 const README_FILE = 'README.txt'
-const ACCOUNTS_FILE = 'comptes/comptes.csv'
-const INVITATIONS_FILE = 'comptes/invitations.csv'
+
+/** Le fichier d'une source explicite, lu du registre (s39, ADR 087). */
+const explicitSourceFileOf = (table: string): string => {
+  const source = EXPORT_EXPLICIT_SOURCES.find((entry) => entry.table === table)
+  if (!source) {
+    throw new Error(`Source explicite non déclarée pour la table ${table}`)
+  }
+  return source.fileName
+}
+
+const ACCOUNTS_FILE = explicitSourceFileOf('member')
+const INVITATIONS_FILE = explicitSourceFileOf('invitation')
 const FILES_DIRECTORY = 'fichiers/'
 
 /** Tables relues pour le JSON structuré (ADR 084 §6), en plus de leur CSV. */
