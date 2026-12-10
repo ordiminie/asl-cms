@@ -5,6 +5,10 @@ import {Suspense} from 'react'
 
 import {getAssociationSettingsDal} from '@/app/dal/association-settings-dal'
 import {canManageCurrentDocumentTemplatesDal} from '@/app/dal/document-template-dal'
+import {
+  canProduceMemberDataCopyDal,
+  getMemberDataCopyPanelDal,
+} from '@/app/dal/member-data-copy-dal'
 import {getMemberDocumentsOfProfileForBureauDal} from '@/app/dal/member-document-dal'
 import {getMemberInvoicesForBureauDal} from '@/app/dal/member-invoice-dal'
 import {
@@ -49,6 +53,11 @@ import {
   updateMemberProfileEmailAction,
   updateMemberProfilePennylaneIdAction,
 } from './actions'
+import {
+  recordMemberDataCopyDeliveryAction,
+  requestMemberDataCopyAction,
+  retryMemberDataCopyAction,
+} from './data-copy-actions'
 
 type MemberProfilePageProps = {
   params: Promise<{locale: string; id: string}>
@@ -59,10 +68,18 @@ type MemberProfilePageProps = {
     facture?: string
     documents?: string
     document?: string
+    copies?: string
   }>
 }
 
-/** La page du fil des notes lue dans `?notes=` : un entier, au moins 1. */
+/** Les actions de la carte « Copie des donnees » (s40). */
+const DATA_COPY_ACTIONS = {
+  requestAction: requestMemberDataCopyAction,
+  retryAction: retryMemberDataCopyAction,
+  deliveryAction: recordMemberDataCopyDeliveryAction,
+}
+
+/** Une page lue dans `?notes=` ou `?copies=` : un entier, au moins 1. */
 const notesPageOf = (value?: string): number => {
   const page = Number(value)
   return Number.isInteger(page) && page >= 1 ? page : 1
@@ -92,7 +109,8 @@ export default async function BureauMemberProfilePage({
 }: MemberProfilePageProps) {
   const {locale, id} = await params
   setRequestLocale(locale)
-  const {cree, vente, notes, facture, documents, document} = await searchParams
+  const {cree, vente, notes, facture, documents, document, copies} =
+    await searchParams
 
   return (
     <Suspense fallback={<ProfileSkeleton />}>
@@ -101,6 +119,7 @@ export default async function BureauMemberProfilePage({
         created={cree === '1'}
         soldParcelId={vente}
         notesPage={notesPageOf(notes)}
+        copiesPage={notesPageOf(copies)}
         invoiceSaved={facture === INVOICE_SAVED}
         documentNotice={memberDocumentNoticeOf(documents, document)}
       />
@@ -113,6 +132,7 @@ async function MemberProfileSection({
   created,
   soldParcelId,
   notesPage,
+  copiesPage,
   invoiceSaved,
   documentNotice,
 }: {
@@ -120,6 +140,7 @@ async function MemberProfileSection({
   created: boolean
   soldParcelId?: string
   notesPage: number
+  copiesPage: number
   invoiceSaved: boolean
   documentNotice?: MemberDocumentNotice
 }) {
@@ -142,6 +163,11 @@ async function MemberProfileSection({
   // `member.note.manage` (s37a), il n'est ni lu ni rendu.
   const notesPromise = (await canManageCurrentMemberNotesDal())
     ? getMemberNotesForBureauDal(tenant.id, memberProfileId, notesPage)
+    : undefined
+  // La copie des donnees (s40), lue a part et sans l'attendre ; sans
+  // `member.data.copy`, elle n'est ni lue ni rendue.
+  const dataCopyPromise = (await canProduceMemberDataCopyDal())
+    ? getMemberDataCopyPanelDal(tenant.id, memberProfileId, copiesPage)
     : undefined
   // Le refus des campagnes (s25), lu a part de la fiche et sans l'attendre.
   const unsubscribePromise = getMemberUnsubscribeForBureauDal(
@@ -183,6 +209,8 @@ async function MemberProfileSection({
       inviteAction={inviteMemberProfileAction}
       invitationLinkDays={getInvitationLinkDays(settings)}
       notesPromise={notesPromise}
+      dataCopyPromise={dataCopyPromise}
+      dataCopyActions={DATA_COPY_ACTIONS}
       unsubscribePromise={unsubscribePromise}
       invoicesPromise={invoicesPromise}
       invoiceSaved={invoiceSaved}

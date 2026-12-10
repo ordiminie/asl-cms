@@ -1009,6 +1009,38 @@
         "footer": "Cet email vous est envoyé parce qu’une facture du site de {name} porte un statut inconnu, et que cette adresse est celle que l’association a choisie pour ces signalements."
       }
     },
+    "memberDataCopy": {
+      "ready": {
+        "member": {
+          "subject": "ASL {name} — votre copie de données est prête",
+          "preview": "Elle se télécharge depuis votre espace membre jusqu’au {date}",
+          "title": "Votre copie de données est prête",
+          "intro": "La copie des données que l’association conserve sur vous, demandée le {date}, est prête.",
+          "howTo": "Pour la télécharger, ouvrez votre espace membre, carte « Copie de mes données » : une connexion vous sera demandée.",
+          "availability": "Elle reste disponible jusqu’au {date} ; elle sera ensuite supprimée. Vous pourrez toujours en demander une nouvelle.",
+          "boardThread": "Les notes et échanges que le bureau consigne sur votre fiche n’y figurent pas : pour les obtenir, adressez-vous au bureau.",
+          "action": "Ouvrir mon espace",
+          "urlIntro": "Ou copiez cette adresse dans votre navigateur :",
+          "footer": "Cet email vous est envoyé parce que vous avez demandé une copie de vos données sur le site de {name}."
+        },
+        "bureau": {
+          "subject": "ASL {name} — copie des données de {member} prête",
+          "preview": "Elle se télécharge depuis la fiche jusqu’au {date}",
+          "title": "La copie des données de {member} est prête",
+          "intro": "La copie complète demandée le {date} {channel} est prête.",
+          "channels": {
+            "mail": "par courrier",
+            "in_person": "en personne",
+            "online": "en ligne"
+          },
+          "howTo": "Elle se télécharge depuis la fiche du membre, carte « Copie des données », jusqu’au {expires} : une connexion vous sera demandée.",
+          "delivery": "Le délai légal court jusqu’à la remise au membre : une fois la copie remise, par courrier ou en main propre, enregistrez-en la date sur la fiche.",
+          "action": "Ouvrir la fiche",
+          "urlIntro": "Ou copiez cette adresse dans votre navigateur :",
+          "footer": "Cet email vous est envoyé parce que vous avez produit une copie des données d’un membre sur le site de {name}."
+        }
+      }
+    },
     "dataExport": {
       "ready": {
         "subject": "ASL {name} — l’export des données est prêt",
@@ -2536,6 +2568,9 @@
       },
       "voirie_manage": {
         "label": "Gérer la voirie : chemins, portails, plan et statuts"
+      },
+      "member_data_copy": {
+        "label": "Produire la copie des données d’un membre"
       },
       "shared_document_manage": {"label": "Déposer les documents partagés"},
       "member_document_manage": {"label": "Déposer les documents nominatifs"},
@@ -6163,7 +6198,8 @@
         "campaign": "Campagne",
         "board_notification": "Notification au bureau",
         "member_email_confirmation": "Confirmation d’adresse",
-        "invitation": "Invitation"
+        "invitation": "Invitation",
+        "member_notification": "Notification à un membre"
       },
       "titles": {
         "campaign": "« {subject} »",
@@ -6173,6 +6209,7 @@
         "member_email_confirmation": "Lien de confirmation d’une adresse",
         "invoice_status": "Statut de facture à classer",
         "data_export": "Archive d’export prête",
+        "member_data_copy": "Copie des données d’un membre prête",
         "other": "Notification au bureau"
       },
       "details": {
@@ -7074,8 +7111,222 @@
         "action_permission_override": "Droits ouverts ou fermés par rôle par la présidence (voir contenus-structures.json pour les droits effectifs).",
         "classified_ad": "Petites annonces des membres.",
         "voirie_item": "Éléments de voirie (chemins, portails) et leur état.",
-        "voirie_plan": "Plan des voiries (image sous fichiers/)."
+        "voirie_plan": "Plan des voiries (image sous fichiers/).",
+        "member_data_copy": "Demandes de copie des données d’un membre (droit d’accès) : canal, fiches couvertes, date de réception, préparation, remise au membre (date et mode)."
       }
+    }
+  },
+  "MemberDataCopy": {
+    "readme": {
+      "title": "Copie de vos données conservées par {name}",
+      "intro": "Cette archive contient une copie des données que l’association conserve sur vous, telles qu’enregistrées dans la plateforme, en réponse à votre demande d’accès à vos données personnelles. Conservez-la dans un endroit sûr.",
+      "notAtomic": "L’archive a été préparée entre le {startedAt} et le {finishedAt} (heure UTC). Elle n’est pas un instantané : une donnée modifiée pendant la préparation peut y figurer dans son ancien ou son nouvel état.",
+      "conventionsTitle": "Conventions des fichiers CSV",
+      "conventions": "Encodage UTF-8 avec BOM ; séparateur point-virgule (;) ; fins de ligne CRLF ; un champ qui contient un point-virgule, un guillemet ou un retour à la ligne est entouré de guillemets, ses guillemets doublés ; chaque ligne a le même nombre de colonnes que l’en-tête.",
+      "valuesConventions": "Valeurs : une cellule vide signifie une valeur absente ; les dates et heures sont en ISO 8601 : un horodatage est écrit en UTC, AAAA-MM-JJTHH:MM:SS.ffffffZ (microsecondes, Z pour UTC) ; dans tables/, une colonne de type timestamp without time zone est écrite AAAA-MM-JJTHH:MM:SS.ffffff, sans décalage ; une date seule est écrite AAAA-MM-JJ ; les booléens valent true ou false ; les données structurées (JSON) et les listes sont écrites en JSON compact. Une cellule de texte qui commencerait une formule de tableur (=, +, -, @) est précédée d’une apostrophe.",
+      "filesTitle": "Fichiers de l’archive",
+      "columnsTitle": "Colonnes :",
+      "columnLine": "{name} ({type}, {requirement})",
+      "required": "obligatoire",
+      "optional": "facultatif",
+      "excludedTablesTitle": "Données non copiées, et pourquoi",
+      "excludedColumnsTitle": "Colonnes non copiées, et pourquoi",
+      "undeclaredColumnReason": "nom évoquant un secret, retirée par précaution",
+      "none": "Aucune.",
+      "documentTemplatesNoFile": "Les modèles de documents (tables/document_template.csv) n’ont pas de fichier d’origine : leur texte est entièrement dans le tableau.",
+      "originalFilesTitle": "Fichiers d’origine",
+      "originalFiles": "Le dossier fichiers/ contient les fichiers d’origine de vos documents nominatifs, rangés comme dans la plateforme. La colonne file_key de tables/member_document.csv donne leur chemin, à préfixer par fichiers/ après en avoir retiré l’identifiant de l’association.",
+      "missingFilesTitle": "Fichiers introuvables au moment de la copie",
+      "noMissingFiles": "Aucun : tous les fichiers référencés ont été trouvés.",
+      "tableFallback": "Données de la table {table}.",
+      "notes": {
+        "coveredProfiles": "Fiches couvertes : {names}. Ce sont les fiches dont votre adresse est l’adresse titulaire.",
+        "coveredByBureau": "Copie complète produite par le bureau. Fiches couvertes : {names}.",
+        "noProfile": "Votre compte n’est l’adresse titulaire d’aucune fiche : cette copie contient seulement les données de votre compte. Les données d’une fiche s’obtiennent par son titulaire, ou auprès du bureau.",
+        "additionalOn": "Votre adresse est aussi une adresse supplémentaire sur d’autres fiches : leurs données ne figurent pas ici ; elles s’obtiennent par leur titulaire, ou auprès du bureau.",
+        "boardThread": "Les notes et échanges que le bureau consigne sur votre fiche ne figurent pas dans cette copie. Pour les obtenir, adressez-vous au bureau.",
+        "boardThreadIncluded": "Les notes et échanges consignés par le bureau sur ces fiches figurent dans tables/member_note.csv.",
+        "beforeSale": "{name} : vendue le {date} ; seules les données datées d’avant la vente figurent dans cette copie.",
+        "invoicePdfs": "Les PDF des factures ne sont pas dans l’archive : tables/member_invoice.csv en donne chaque ligne, et chaque PDF se télécharge depuis « Mes factures » de l’espace membre."
+      },
+      "files": {
+        "account": "Compte de connexion concerné : identifiant, nom, adresse email et rôle dans l’association.",
+        "originalFiles": "Fichiers d’origine (voir plus bas)."
+      }
+    }
+  },
+  "MemberDataCopyCard": {
+    "title": "Copie de mes données",
+    "loading": "Chargement de la copie de vos données",
+    "intro": "Obtenez une copie de tout ce que l’association conserve sur vous : coordonnées, parcelles et relevés d’eau, factures, documents, questions au bureau, signalements, campagnes reçues.",
+    "introAccount": "Obtenez une copie de ce que l’association conserve sur votre compte : coordonnées, parcelles et relevés d’eau, factures, documents, questions au bureau, signalements, campagnes reçues.",
+    "format": "Un fichier ZIP : des tableaux qui s’ouvrent dans un tableur (CSV), vos documents d’origine, et un fichier README qui explique chaque tableau.",
+    "coverage": "{count, plural, one {Elle couvre votre terrain :} other {Elle couvre vos # terrains :}}",
+    "parcels": "{count, plural, =0 {sans parcelle} one {parcelle {numbers}} other {parcelles {numbers}}}",
+    "sold": "vendue le {date} : seulement les données d’avant la vente",
+    "boardThread": "Les notes et échanges que le bureau consigne sur votre fiche n’y figurent pas. Pour les obtenir, adressez-vous au bureau : <contact>écrire au bureau</contact>.",
+    "relative": "Votre adresse est une adresse supplémentaire sur la fiche de {names}. Votre copie contiendra seulement les données de votre compte : votre nom, votre adresse email, vos invitations et connexions. Les données de cette fiche s’obtiennent par sa titulaire, ou auprès du bureau : <contact>écrire au bureau</contact>.",
+    "relativeMixed": "Votre adresse est aussi une adresse supplémentaire sur la fiche de {names} : ses données ne figurent pas dans votre copie ; elles s’obtiennent par sa titulaire, ou auprès du bureau : <contact>écrire au bureau</contact>.",
+    "notify": "La préparation peut prendre quelques minutes. Nous vous enverrons un email quand votre copie sera prête.",
+    "running": "Votre copie se prépare en arrière-plan.",
+    "runningCoverage": "{count, plural, =0 {Elle couvrira les données de votre compte.} one {Elle couvrira votre terrain.} other {Elle couvrira vos # terrains.}}",
+    "requested": {
+      "title": "Demande enregistrée.",
+      "description": "Votre copie se prépare. Vous pouvez quitter cette page : nous vous enverrons un email quand elle sera prête."
+    },
+    "badges": {
+      "requested": "En préparation",
+      "running": "En préparation",
+      "ready": "Prête",
+      "failed": "En échec",
+      "expired": "Expirée"
+    },
+    "labels": {
+      "requestedAt": "Demandée le",
+      "readyAt": "Prête le",
+      "size": "Taille",
+      "expiresAt": "Disponible jusqu’au",
+      "deliveredOn": "Téléchargée le",
+      "failedAt": "Échec le"
+    },
+    "dateTime": "{date} à {hour}:{minute}",
+    "sizeMegabytes": "{size} Mo",
+    "sizeGigabytes": "{size} Go",
+    "file": "Fichier",
+    "download": "Télécharger ma copie",
+    "downloadNotice": "Votre premier téléchargement est noté : il atteste que la copie vous a été remise. Elle sera ensuite supprimée le {date} ; vous pourrez en demander une nouvelle.",
+    "failedTitle": "Votre copie n’a pas pu être préparée.",
+    "failedDescription": "Aucune donnée n’a été modifiée : rien n’est perdu. Demandez-la de nouveau ; si l’échec se répète, écrivez au bureau.",
+    "expired": "Votre copie du {date} a été supprimée.",
+    "actions": {
+      "request": "Demander ma copie",
+      "retry": "Demander de nouveau",
+      "newCopy": "Demander une nouvelle copie",
+      "pending": "Demande en cours…"
+    },
+    "errors": {
+      "failed": "Votre demande n’a pas pu être enregistrée. Aucune copie n’a été demandée. Réessayez dans un instant.",
+      "alreadyRunning": "Une copie est déjà en préparation.",
+      "forbidden": "Vous ne pouvez pas demander de copie depuis ce compte."
+    }
+  },
+  "MemberDataCopyPanel": {
+    "title": "Copie des données",
+    "loading": "Chargement de la copie des données",
+    "intro": "Pour un membre qui demande ses données par courrier ou en personne, avec ou sans compte. La copie est complète : elle contient aussi les notes et échanges du bureau sur cette fiche.",
+    "coverageOthers": "Le compte titulaire de cette fiche réunit aussi : {profiles}. La copie couvrira {count, plural, =2 {les deux fiches} other {les # fiches}}.",
+    "profileItem": "{name} ({parcels})",
+    "parcels": "{count, plural, =0 {sans parcelle} one {parcelle {numbers}} other {parcelles {numbers}}}",
+    "coverageAlone": "La copie couvre cette fiche seule.",
+    "coverageNoAccount": "Cette fiche n’a pas de compte : la copie couvre cette fiche seule.",
+    "form": {
+      "title": "Nouvelle demande",
+      "receivedOn": "Demande reçue le",
+      "receivedOnHelp": "Date de réception du courrier ou de la visite : le délai légal court à partir de ce jour.",
+      "channel": "Reçue par",
+      "channels": {
+        "mail": "Courrier",
+        "in_person": "En personne"
+      },
+      "submit": "Produire la copie complète",
+      "pending": "Demande en cours…",
+      "identity": "Vérifiez l’identité du demandeur avant de lui remettre la copie.",
+      "errorSummary": "La demande n’a pas été enregistrée."
+    },
+    "requested": {
+      "title": "Copie demandée.",
+      "description": "Elle se prépare en arrière-plan. Vous recevrez un email quand elle sera prête ; elle se télécharge depuis cette fiche."
+    },
+    "badges": {
+      "requested": "En préparation",
+      "running": "En préparation",
+      "ready": "Prête",
+      "failed": "En échec",
+      "expired": "Expirée",
+      "delivered": "Remise"
+    },
+    "labels": {
+      "receivedOn": "Demande reçue le",
+      "channel": "Reçue par",
+      "requestedAt": "Enregistrée le",
+      "requestedBy": "Par",
+      "readyAt": "Prête le",
+      "size": "Taille",
+      "expiresAt": "Disponible jusqu’au",
+      "deliveredOn": "Remise le",
+      "deliveryMode": "Remise",
+      "failedAt": "Échec le"
+    },
+    "channels": {
+      "mail": "Courrier",
+      "in_person": "En personne",
+      "online": "En ligne, par le membre"
+    },
+    "deliveryModes": {
+      "mail": "par courrier",
+      "in_person": "en main propre",
+      "download": "téléchargée"
+    },
+    "dateTime": "{date} à {hour}:{minute}",
+    "sizeMegabytes": "{size} Mo",
+    "sizeGigabytes": "{size} Go",
+    "unknownRequester": "Compte supprimé",
+    "file": "Fichier",
+    "download": "Télécharger la copie",
+    "markDelivered": "Marquer comme remise",
+    "deliveryReminder": "Le délai légal court jusqu’à la remise au membre. Une fois la copie remise, par courrier ou en main propre, enregistrez-en la date.",
+    "delivered": {
+      "title": "Remise enregistrée.",
+      "description": "La copie demandée le {receivedOn} a été remise le {deliveredOn}, {mode}."
+    },
+    "failedTitle": "La copie n’a pas pu être préparée.",
+    "failedDescription": "La demande du {date} reste enregistrée ; aucune donnée n’a été modifiée : rien n’est perdu. Relancez la copie ; si l’échec se répète, prévenez l’équipe technique de la plateforme.",
+    "retry": "Relancer la copie",
+    "expired": "La copie du {date} a été supprimée.",
+    "dialog": {
+      "title": "Marquer la copie comme remise",
+      "summary": "Copie demandée le {date} {channel}.",
+      "channels": {
+        "mail": "par courrier",
+        "in_person": "en personne"
+      },
+      "deliveredOn": "Remise le",
+      "deliveredOnHelp": "Ni après aujourd’hui, ni avant le {date}.",
+      "mode": "Remise",
+      "modes": {
+        "mail": "Par courrier",
+        "in_person": "En main propre"
+      },
+      "submit": "Enregistrer la remise",
+      "pending": "Enregistrement…",
+      "cancel": "Annuler"
+    },
+    "history": {
+      "title": "Historique des demandes",
+      "caption": "De la plus récente à la plus ancienne",
+      "columns": {
+        "receivedOn": "Demande reçue le",
+        "channel": "Canal",
+        "readyAt": "Prête le",
+        "deliveredOn": "Remise le",
+        "status": "État"
+      },
+      "empty": "Aucune demande enregistrée pour cette fiche.",
+      "previous": "Précédent",
+      "next": "Suivant",
+      "page": "Page {page} sur {count}"
+    },
+    "errors": {
+      "forbidden": "Vous n’avez pas le droit de produire la copie des données d’un membre.",
+      "failed": "La demande n’a pas pu être enregistrée. Aucune copie n’a été demandée. Réessayez dans un instant.",
+      "alreadyRunning": "Une copie est déjà en préparation pour cette fiche.",
+      "deliveryFailed": "La remise n’a pas pu être enregistrée. Réessayez dans un instant.",
+      "alreadyDelivered": "Cette copie est déjà marquée comme remise.",
+      "invalidDate": "Saisissez une date au format jj/mm/aaaa.",
+      "futureDate": "La date ne peut pas être après aujourd’hui.",
+      "deliveredBeforeReceipt": "La remise ne peut pas être avant la réception de la demande.",
+      "invalidChannel": "Choisissez comment la demande a été reçue.",
+      "invalidMode": "Choisissez comment la copie a été remise."
     }
   }
 }

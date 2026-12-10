@@ -404,3 +404,38 @@ describe('groupPendingSends — archive d’export prête (s38)', () => {
     expect(group.reference).toEqual({type: 'data_export', id: GENERATION})
   })
 })
+
+describe('member_notification — une notification à un membre hors campagne (s40, D7)', () => {
+  const COPY = '99999999-9999-4999-8999-999999999999'
+
+  it('est une nature d’association, décomptée et reportable', () => {
+    expect(TENANT_EMAIL_NATURES).toContain('member_notification')
+    expect(isNeverDeferred('member_notification')).toBe(false)
+    expect(isDeferredByCaller('member_notification')).toBe(false)
+  })
+
+  it('désigne la copie de données reportée', () => {
+    const [group] = groupPendingSends(
+      [
+        {
+          id: 'd1',
+          nature: 'member_notification',
+          referenceType: 'member_data_copy',
+          referenceId: COPY,
+          sendOn: '2026-12-11',
+          status: 'pending',
+        },
+      ],
+      []
+    )
+
+    expect(group.nature).toBe('member_notification')
+    expect(group.reference).toEqual({type: 'member_data_copy', id: COPY})
+  })
+
+  it('porte son libellé dans la vue des envois', () => {
+    expect(fr.EmailSendingBureau.pending.natures).toMatchObject({
+      member_notification: 'Notification à un membre',
+    })
+  })
+})

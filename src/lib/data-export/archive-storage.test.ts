@@ -9,7 +9,10 @@ import {env} from '@/env'
 import {
   dataExportArchivePathOf,
   deleteDataExportArchive,
+  deleteMemberDataCopyArchive,
+  memberDataCopyArchivePathOf,
   openDataExportArchive,
+  openMemberDataCopyArchive,
 } from './archive-storage'
 
 /**
@@ -88,5 +91,57 @@ describe('deleteDataExportArchive — effacement idempotent', () => {
     await deleteDataExportArchive(ORG, GEN, root)
 
     expect(await readdir(path.join(root, ORG))).toEqual([])
+  })
+})
+
+describe('memberDataCopyArchivePathOf — {racine}/{organisation}/member-copies/{copie}.zip (s40, choix 8)', () => {
+  it('déduit le chemin dans le sous-répertoire des copies', () => {
+    expect(memberDataCopyArchivePathOf(ORG, GEN, root)).toBe(
+      path.join(root, ORG, 'member-copies', `${GEN}.zip`)
+    )
+  })
+
+  it('ne vise jamais l’archive d’association de même identifiant', () => {
+    expect(memberDataCopyArchivePathOf(ORG, GEN, root)).not.toBe(
+      dataExportArchivePathOf(ORG, GEN, root)
+    )
+  })
+
+  it('refuse un identifiant qui n’est pas un UUID, ou qui remonte', () => {
+    expect(() => memberDataCopyArchivePathOf(ORG, '..', root)).toThrow(
+      'invalide'
+    )
+    expect(() => memberDataCopyArchivePathOf('../x', GEN, root)).toThrow(
+      'invalide'
+    )
+    expect(() =>
+      memberDataCopyArchivePathOf(ORG, `${GEN}/../../x`, root)
+    ).toThrow('invalide')
+  })
+
+  it('ouvre la copie en flux avec sa taille, ou rend null si elle est absente', async () => {
+    expect(await openMemberDataCopyArchive(ORG, GEN, root)).toBeNull()
+    await mkdir(path.join(root, ORG, 'member-copies'), {recursive: true})
+    await writeFile(memberDataCopyArchivePathOf(ORG, GEN, root), 'zip')
+
+    const archive = await openMemberDataCopyArchive(ORG, GEN, root)
+    expect(archive?.byteSize).toBe(3)
+    if (!archive) throw new Error('archive attendue')
+    expect(await streamText(archive.stream)).toBe('zip')
+  })
+
+  it('efface la copie et sa partie, sans effet si absentes, sans toucher l’archive d’association', async () => {
+    await mkdir(path.join(root, ORG, 'member-copies'), {recursive: true})
+    await writeFile(dataExportArchivePathOf(ORG, GEN, root), 'export')
+    await writeFile(memberDataCopyArchivePathOf(ORG, GEN, root), 'zip')
+    await writeFile(`${memberDataCopyArchivePathOf(ORG, GEN, root)}.part`, 'p')
+
+    await deleteMemberDataCopyArchive(ORG, GEN, root)
+    await deleteMemberDataCopyArchive(ORG, GEN, root)
+
+    expect(await readdir(path.join(root, ORG, 'member-copies'))).toEqual([])
+    expect(await readdir(path.join(root, ORG))).toEqual(
+      expect.arrayContaining([`${GEN}.zip`])
+    )
   })
 })

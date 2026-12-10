@@ -58,6 +58,15 @@ vi.mock('../actions', () => ({
   inviteMemberProfileAction: vi.fn(),
   updateMemberProfileContactAction: vi.fn(),
 }))
+vi.mock('@/app/dal/member-data-copy-dal', () => ({
+  canProduceMemberDataCopyDal: vi.fn(async () => false),
+  getMemberDataCopyPanelDal: vi.fn(),
+}))
+vi.mock('./data-copy-actions', () => ({
+  requestMemberDataCopyAction: vi.fn(),
+  retryMemberDataCopyAction: vi.fn(),
+  recordMemberDataCopyDeliveryAction: vi.fn(),
+}))
 vi.mock('./actions', () => ({
   addMemberProfileEmailAction: vi.fn(),
   designateMemberProfileHolderAction: vi.fn(),

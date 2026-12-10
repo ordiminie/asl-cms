@@ -381,3 +381,26 @@ describe('ACTION_REGISTRY — export des données (s38, ADR 086 §2)', () => {
     }
   })
 })
+
+describe('ACTION_REGISTRY — copie des données d’un membre (s40, D5)', () => {
+  it('member.data.copy autorise la Présidente et le bureau, refuse un membre simple', () => {
+    expect(ActionIdConst.MEMBER_DATA_COPY).toBe('member.data.copy')
+    for (const role of ['owner', 'board'] as const) {
+      expect(
+        isActionAllowedForRole(
+          ACTION_REGISTRY,
+          ActionIdConst.MEMBER_DATA_COPY,
+          role
+        ),
+        role
+      ).toBe(true)
+    }
+    expect(
+      isActionAllowedForRole(
+        ACTION_REGISTRY,
+        ActionIdConst.MEMBER_DATA_COPY,
+        'member'
+      )
+    ).toBe(false)
+  })
+})

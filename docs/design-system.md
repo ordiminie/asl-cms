@@ -1187,6 +1187,22 @@ Les trois manques du design `docs/designs/s38-export-donnees.md`, versés ici pa
   barre du bureau, après « Droits par rôle », filtré par l'action `association.data.export` comme
   les autres entrées (s37a).
 
+### 3.24 Formes retenues par s40 — la copie des données d'un membre
+
+Les manques du design `docs/designs/s40-export-membre.md`, versés ici par le plan de s40 (tâche 12).
+Aucun ne crée de token ni de composant : ils composent l'existant.
+
+- **État « livré » d'une tâche de fond** (manque 1) — après « Prête », la forme « terminé » de
+  §3.23 s'étend à « Remise » : `badge` `outline` texte `muted-foreground`. « Remise » n'est pas un
+  statut de la tâche : c'est un fait daté (une copie remise peut ensuite expirer). Côté membre, la
+  paire « Téléchargée le » (date seule) suit le premier téléchargement.
+- **Statut saisi à la main avec sa date** (manque 2) — « Marquer comme remise » : `dialog` à deux
+  champs (§2.1, §3.11), champ date (§3.9, ni futur ni avant la date de départ, aide écrite) puis
+  `radio-group` à deux options ; une seule saisie, la trace est une preuve. Forme générale pour le
+  manque « Suivi du courrier » du §9.
+- **Ordre des cartes de l'espace membre** (manque 6) — une carte métier nouvelle se place **juste
+  avant** « Sécurité du compte », qui reste la dernière carte de l'espace.
+
 ---
 
 ## 4 · Le contenu — rendu public des cinq blocs
@@ -1320,6 +1336,12 @@ qu'un visiteur a écrit au bureau depuis la page Contact du site de {nom}, et qu
 celle que l'association a choisie pour être avertie. » Changer l'adresse se fait dans les réglages
 de l'association, pas depuis l'email. C'est une **nature** d'envoi, pas un gabarit nouveau.
 
+**Cinquième nature — la notification à un membre** (`member_notification`, s40) : un email qui
+répond à une demande du membre hors campagne (sa copie de données prête). Décomptée du budget et
+reportable, comme la notification au bureau ; pied **transactionnel** qui dit pourquoi l'email
+arrive (« … parce que vous avez demandé une copie de vos données sur le site de {nom}. »). Elle
+porte un bouton en table doublé de l'URL en clair (§5.1) vers l'écran, jamais vers un fichier.
+
 **Le ton de la phrase statutaire est décisif** : elle dit _pourquoi_ (« vous êtes propriétaire
 d'une parcelle du domaine »), pas _que c'est comme ça_. **Interdit : « vous ne pouvez pas vous
 désinscrire ».** La nature d'un envoi se lit dans les réglages de l'association, par type d'envoi,
@@ -1335,6 +1357,11 @@ et, sur les deux natures, la phrase « Se désinscrire ne vous prive d'aucune in
 obligatoire ». L'URL en clair et l'en-tête `List-Unsubscribe` restent sur les deux natures.
 
 ### 5.5 Les huit envois maquettés
+
+> s40 (manque 4) : le gabarit de notification de s38 reçoit, pour la copie de données prête, le
+> **bouton en table doublé de l'URL en clair** du §5.1 entre le corps et le pied
+> (`src/lib/emails/member-data-copy-ready-email.tsx`) ; jumelles sombres de §5.2 par les classes du
+> thème. Forme décrite, à reprendre pour toute notification qui mène à un écran.
 
 | Envoi                      | Nature         | Ce qui le caractérise                                                                                                                                                                                                                                                                                 |
 | -------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1600,7 +1627,7 @@ des composants à improviser. À traiter en `/ks-design` ou `/ks-research` de la
 | Divers    | **Page 404** — évoquée dans la livraison n° 1 (« renvoie vers l'accueil, les actualités et le contact »), jamais maquettée                                                                                                                                                                                                                                                                                                            | s11              |
 | Divers    | ~~**Photo manquante sur une fiche du bureau**~~ — **tranché le 23/09/2026** : les initiales de la personne, jamais une silhouette ni le monogramme de l'association. Règle complète en §3.9                                                                                                                                                                                                                                           | s06              |
 | Tableau   | **Deux actions sur une ligne** (s48, écran 1) — la règle dit « une seule action par ligne ». Proposition de la maquette : « Agir à sa place » (`outline`, icône `UserRoundCog`) puis « Retirer » ; en mobile, 56 px puis 44 px. Même composition sur la ligne d'une entrée libre du menu (s50) : « Modifier » puis « Retirer du menu », deux `outline`, empilés pleine largeur 56 px sous 640 px. À trancher, puis à inscrire au §3.5 | s48, s50         |
-| Alert     | **Variante `alert` « muted »** (s48, écran 5 ; s26, écran 2 ; s42b, états 1d, 1h, 2c, 2d, 6a) — fond `muted`, bordure `border`, icône `Lock` en s48, `Info` ou **sans icône** ailleurs : non listée (seuls succès neutre et échec existent). Composée pour l'instant à la main dans `security-section.tsx`, `campaign-detail.tsx` et les écrans des invitations ; une seule variante à décrire pour tous (§3.13)                      | s48, s42b        |
+| Alert     | **Variante `alert` « muted »** (s48, écran 5 ; s26, écran 2 ; s42b, états 1d, 1h, 2c, 2d, 6a) — fond `muted`, bordure `border`, icône `Lock` en s48, `Info` ou **sans icône** ailleurs : non listée (seuls succès neutre et échec existent). Composée pour l'instant à la main dans `security-section.tsx`, `campaign-detail.tsx` et les écrans des invitations ; une seule variante à décrire pour tous (§3.13)                      | s48, s42b, s40   |
 | Couleur   | **Magenta de l'`<ImpersonationBar />`** — aucun token. Valeurs maquettées `oklch(0.5 0.21 345)` / `oklch(0.44 0.2 345)`, rayures à 135°, pas de 12 px, posées dans le composant (pas dans `globals.css`). Contraste du blanc mesuré : 6,8:1 et 8,4:1 (AA)                                                                                                                                                                             | s48, s41         |
 | Barre     | **`<ImpersonationBar />` en mobile** — titre sur deux lignes, détail, puis bouton pleine largeur 56 px, icône retirée (≈ 170 px, sous le quart de 844 px)                                                                                                                                                                                                                                                                             | s48, s41         |
 | Barre     | **Compte à rebours** — emplacement non spécifié au §2.6 ; en s48 il remplace la ligne de détail, annoncé en `aria-live="polite"`                                                                                                                                                                                                                                                                                                      | s48, s41         |

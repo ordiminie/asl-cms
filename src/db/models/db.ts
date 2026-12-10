@@ -19,6 +19,7 @@ import * as documentTemplate from './document-template-model'
 import * as emailSendBudget from './email-send-budget-model'
 import * as impersonationEvent from './impersonation-event-model'
 import * as incidentReport from './incident-report-model'
+import * as memberDataCopy from './member-data-copy-model'
 import * as memberDocument from './member-document-model'
 import * as memberInvitationState from './member-invitation-state-model'
 import * as memberInvoice from './member-invoice-model'
@@ -106,6 +107,7 @@ const db = drizzle(pool, {
     ...voirieItem,
     ...voiriePlan,
     ...dataExport,
+    ...memberDataCopy,
   },
 })
 

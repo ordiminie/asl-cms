@@ -214,6 +214,12 @@ export const ActionIdConst = {
    * passe toujours.
    */
   DATA_EXPORT: 'association.data.export',
+  /**
+   * Produire la copie complete des donnees d'un membre (s40, D5, ADR 089) :
+   * pour une demande recue par courrier ou en personne, fil s24 compris.
+   * Cote membre, aucune action : un droit RGPD ne se desactive pas.
+   */
+  MEMBER_DATA_COPY: 'member.data.copy',
 } as const
 
 /** Identifiant d'une action declaree au registre de production. */
@@ -331,5 +337,9 @@ export const ACTION_REGISTRY: ActionRegistry = [
   {
     id: ActionIdConst.DATA_EXPORT,
     defaultRoles: ['owner'],
+  },
+  {
+    id: ActionIdConst.MEMBER_DATA_COPY,
+    defaultRoles: ['owner', 'board'],
   },
 ]

@@ -7,6 +7,7 @@ import {useTranslations} from 'next-intl'
 import {
   type ReactNode,
   Suspense,
+  use,
   useActionState,
   useEffect,
   useLayoutEffect,
@@ -15,6 +16,11 @@ import {
 } from 'react'
 import {FormProvider, useForm} from 'react-hook-form'
 
+import {
+  type MemberDataCopyActions,
+  MemberDataCopyCard,
+} from '@/components/features/member-data-copy/member-data-copy-card'
+import {MemberDataCopySkeleton} from '@/components/features/member-data-copy/member-data-copy-skeleton'
 import type {MemberDocumentNotice} from '@/components/features/member-documents/member-document-paths'
 import {MemberDocumentsSection} from '@/components/features/member-documents/member-documents-section'
 import type {RemoveMemberDocumentAction} from '@/components/features/member-documents/remove-member-document-button'
@@ -41,6 +47,7 @@ import {
 } from '@/components/ui/table'
 import {lastOwnershipDayOf} from '@/services/rules/parcel-ownership-rules'
 import type {MemberUnsubscribeDTO} from '@/services/types/domain/campaign-types'
+import type {MemberDataCopyPanelDTO} from '@/services/types/domain/member-data-copy-types'
 import type {BureauMemberDocumentDTO} from '@/services/types/domain/member-document-types'
 import {isOwnershipBeforeImport} from '@/services/types/domain/member-import-types'
 import type {BoardMemberInvoicesDTO} from '@/services/types/domain/member-invoice-types'
@@ -112,6 +119,12 @@ type MemberProfileDetailProps = MemberNoteActions &
      * `member.note.manage` (s37a) : la carte n'est alors pas rendue.
      */
     notesPromise?: Promise<MemberNotesPageDTO | undefined>
+    /**
+     * La copie des donnees (s40), lue sans etre attendue ; absente sans
+     * `member.data.copy` : la carte n'est alors pas rendue.
+     */
+    dataCopyPromise?: Promise<MemberDataCopyPanelDTO>
+    dataCopyActions?: MemberDataCopyActions
     /** Le refus des campagnes (s25), lu a part de la fiche, sans etre attendu. */
     unsubscribePromise: Promise<MemberUnsubscribeDTO | null>
     /**
@@ -183,6 +196,8 @@ export function MemberProfileDetail({
   attachParcelAction,
   changeRoleAction,
   notesPromise,
+  dataCopyPromise,
+  dataCopyActions,
   unsubscribePromise,
   invoicesPromise,
   invoiceSaved,
@@ -364,6 +379,17 @@ export function MemberProfileDetail({
           today={today}
           {...noteActions}
         />
+      )}
+
+      {dataCopyPromise && dataCopyActions && (
+        <Suspense fallback={<MemberDataCopySkeleton />}>
+          <MemberDataCopyPanel
+            memberProfileId={profile.id}
+            panelPromise={dataCopyPromise}
+            today={today}
+            actions={dataCopyActions}
+          />
+        </Suspense>
       )}
 
       <AttachParcelDialog
@@ -1140,5 +1166,28 @@ function Buyer({parcel}: {parcel: FormerParcelDTO}) {
     >
       {parcel.soldTo.name}
     </Link>
+  )
+}
+
+/** La carte « Copie des données » (s40), déroulée derrière son `<Suspense>` (B8). */
+function MemberDataCopyPanel({
+  memberProfileId,
+  panelPromise,
+  today,
+  actions,
+}: {
+  memberProfileId: string
+  panelPromise: Promise<MemberDataCopyPanelDTO>
+  today: string
+  actions: MemberDataCopyActions
+}) {
+  const panel = use(panelPromise)
+  return (
+    <MemberDataCopyCard
+      memberProfileId={memberProfileId}
+      panel={panel}
+      today={today}
+      {...actions}
+    />
   )
 }

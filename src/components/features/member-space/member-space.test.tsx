@@ -3,6 +3,7 @@ import {describe, expect, it, vi} from 'vitest'
 
 import {act, render, screen, within} from '@/__tests__/customRender'
 import type {MyClassifiedAdsSummaryDTO} from '@/services/types/domain/classified-ad-types'
+import type {MyDataCopyDTO} from '@/services/types/domain/member-data-copy-types'
 import type {MyMemberDocumentDTO} from '@/services/types/domain/member-document-types'
 import type {
   MyContactDTO,
@@ -57,6 +58,11 @@ const renderSpace = async (
      * inactif, ADR 081).
      */
     classifiedAds?: MyClassifiedAdsSummaryDTO
+    /**
+     * « Copie de mes données » (s40) ; absente, la lecture ne rend rien
+     * (compte sans espace membre).
+     */
+    dataCopy?: MyDataCopyDTO
   } = {}
 ) => {
   const parcelsPromise = Promise.resolve(lands)
@@ -98,6 +104,8 @@ const renderSpace = async (
               : (options.memberDocuments ?? [])
           )}
           classifiedAdsPromise={Promise.resolve(options.classifiedAds)}
+          dataCopyPromise={Promise.resolve(options.dataCopy)}
+          dataCopyActions={{requestAction: vi.fn(), retryAction: vi.fn()}}
         />
       </Suspense>
     )
@@ -601,5 +609,54 @@ describe('MemberSpace — « Petites annonces » (s35a, écran A, ADR 081)', () 
     expect(within(card() as HTMLElement).getByRole('status')).toHaveTextContent(
       'Le bureau a rejeté une de vos annonces. Le motif est écrit dans « Mes annonces » : vous pouvez la corriger et la renvoyer.'
     )
+  })
+})
+
+describe('MemberSpace — copie de mes données (s40)', () => {
+  const DATA_COPY: MyDataCopyDTO = {
+    coverage: {
+      profiles: [
+        {id: 'p1', name: 'Lucie Fictive', parcelNumbers: ['12'], soldOn: null},
+      ],
+      additionalOn: [],
+    },
+    copy: null,
+  }
+  const headings = () =>
+    screen.getAllByRole('heading', {level: 2}).map((h) => h.textContent)
+
+  it.each([
+    ['complet', THREE_LANDS],
+    ['sans parcelle', {accountName: 'Lucie', lands: []}],
+  ])(
+    'état « %s » : la carte est rendue, juste avant la sécurité du compte',
+    async (_label, lands) => {
+      await renderSpace(lands as MyLandsDTO, undefined, {dataCopy: DATA_COPY})
+
+      await screen.findByRole('region', {name: 'Copie de mes données'})
+      const order = headings()
+      expect(order.indexOf('Copie de mes données')).toBe(
+        order.indexOf('Sécurité du compte') - 1
+      )
+    }
+  )
+
+  it('sans fiche : aucune carte', async () => {
+    await renderSpace({accountName: 'Lucie', lands: []}, null, {
+      withoutProfile: true,
+      dataCopy: DATA_COPY,
+    })
+
+    expect(
+      screen.queryByRole('region', {name: 'Copie de mes données'})
+    ).toBeNull()
+  })
+
+  it('lecture sans résultat : aucune carte', async () => {
+    await renderSpace(THREE_LANDS)
+
+    expect(
+      screen.queryByRole('region', {name: 'Copie de mes données'})
+    ).toBeNull()
   })
 })

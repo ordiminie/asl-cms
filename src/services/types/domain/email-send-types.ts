@@ -10,7 +10,8 @@
  * lien de confirmation d'une adresse ajoutee ou modifiee par un membre
  * (ADR 056 §6), decompte et reporte au lendemain si le budget est epuise.
  * s42a : l'invitation d'un membre (ADR 071 §4), reportable, rejouee avec un
- * lien neuf.
+ * lien neuf. s40 : une notification a un membre hors campagne (copie de ses
+ * donnees prete), reportable.
  */
 export const TENANT_EMAIL_NATURES = [
   'login',
@@ -18,6 +19,7 @@ export const TENANT_EMAIL_NATURES = [
   'board_notification',
   'member_email_confirmation',
   'invitation',
+  'member_notification',
 ] as const
 
 export type TenantEmailNature = (typeof TENANT_EMAIL_NATURES)[number]
@@ -48,6 +50,8 @@ export type EmailSendReferenceType =
   | 'invoice_status'
   /** Une archive d'export prete, par generation (s38, ADR 086 §5). */
   | 'data_export'
+  /** Une copie des donnees d'un membre prete, par copie (s40, D7). */
+  | 'member_data_copy'
 
 export type EmailSendReference = {type: EmailSendReferenceType; id: string}
 

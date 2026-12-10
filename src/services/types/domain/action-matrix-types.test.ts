@@ -159,3 +159,24 @@ describe('association.data.export — exporter les données (s38)', () => {
     ).toBe('Exporter les données de l’association')
   })
 })
+
+describe('member.data.copy — produire la copie des données d’un membre (s40, D5)', () => {
+  it('relève du groupe des membres et exige la gestion des fiches et du fil s24', () => {
+    expect(ACTION_MATRIX[ActionIdConst.MEMBER_DATA_COPY]).toEqual({
+      group: 'members',
+      requires: [
+        ActionIdConst.MEMBER_PROFILE_MANAGE,
+        ActionIdConst.MEMBER_NOTE_MANAGE,
+      ],
+    })
+  })
+
+  it('porte son libellé', () => {
+    expect(
+      messageAt(
+        permissionsMessages,
+        actionLabelKeyOf(ActionIdConst.MEMBER_DATA_COPY)
+      )
+    ).toBe('Produire la copie des données d’un membre')
+  })
+})

@@ -72,6 +72,11 @@ import InvoiceStatusAlertMail, {
 import MagicLinkMail, {
   type MagicLinkEmailAssociation,
 } from '@/lib/emails/magic-link-email'
+import MemberDataCopyReadyMail, {
+  MEMBER_DATA_COPY_READY_SUBJECT_MAX_LENGTH,
+  type MemberDataCopyEmailAudience,
+  memberDataCopyReadyParagraphsOf,
+} from '@/lib/emails/member-data-copy-ready-email'
 import MemberEmailConfirmationMail, {
   memberEmailConfirmationValuesOf,
 } from '@/lib/emails/member-email-confirmation-email'
@@ -112,6 +117,7 @@ import {
   getFormattedPriceFromSubscription,
   getSubscriptionDetails,
 } from '@/lib/stripe/stripe-utils'
+import type {MemberDataCopyChannel} from '@/services/types/domain/member-data-copy-types'
 
 import {
   getBooleanSettingService,
@@ -1529,6 +1535,7 @@ const MARK_SOURCE_NOTIFICATION_FAILED = new Map<
     member_question: markMemberQuestionNotificationFailedDao,
     invoice_status: releaseStatusAlertByIdDao,
     data_export: noSourceNotificationWitness,
+    member_data_copy: noSourceNotificationWitness,
   } satisfies Record<EmailSendReferenceType, (id: string) => Promise<void>>)
 )
 
@@ -2157,6 +2164,77 @@ export const sendDataExportReadyEmailService = async ({
       organizationId,
       nature: 'board_notification',
       reference: {type: 'data_export', id: generationId},
+    },
+    {recipientType: 'system'}
+  )
+}
+
+/**
+ * Copie des données d'un membre prête (s40, D7) : au **demandeur seul**. En
+ * ligne, nature `member_notification` ; copie du bureau, nature
+ * `board_notification`. Décomptée du budget, reportable au lendemain. Le lien
+ * mène à l'écran (espace membre ou fiche), session requise, jamais au
+ * fichier.
+ */
+export const sendMemberDataCopyReadyEmailService = async ({
+  organizationId,
+  copyId,
+  audience,
+  to,
+  locale,
+  association,
+  screenUrl,
+  expiresAt,
+  receivedOn,
+  channel,
+  memberName,
+}: {
+  organizationId: string
+  /** La copie, désignée au bureau si l'envoi est reporté. */
+  copyId: string
+  audience: MemberDataCopyEmailAudience
+  to: string
+  locale: SupportedLocale
+  association: DataExportReadyEmailAssociation
+  screenUrl: string
+  expiresAt: Date
+  receivedOn: string
+  channel: MemberDataCopyChannel
+  memberName: string | null
+}): Promise<EmailSendResult> => {
+  const t = await getTranslations({
+    locale,
+    namespace: `email.memberDataCopy.ready.${audience}`,
+  })
+  const props = {audience, expiresAt, receivedOn, channel, locale}
+  const text = [
+    t('title', {member: memberName ?? ''}),
+    ...memberDataCopyReadyParagraphsOf(t, props),
+    `${t('urlIntro')}\n${screenUrl}`,
+    t('footer', {name: association.name}),
+  ].join('\n\n')
+
+  return sendEmailService(
+    {
+      to,
+      subject: fitToLength(
+        t('subject', {name: association.name, member: memberName ?? ''}),
+        MEMBER_DATA_COPY_READY_SUBJECT_MAX_LENGTH
+      ),
+      text,
+      react: MemberDataCopyReadyMail({
+        ...props,
+        association,
+        screenUrl,
+        memberName,
+      }),
+    },
+    {
+      scope: 'tenant',
+      organizationId,
+      nature:
+        audience === 'member' ? 'member_notification' : 'board_notification',
+      reference: {type: 'member_data_copy', id: copyId},
     },
     {recipientType: 'system'}
   )

@@ -54,10 +54,10 @@ const submitButton = () =>
   screen.getByRole('button', {name: 'Enregistrer les droits'})
 
 describe('PermissionMatrixForm — etat nominal (A)', () => {
-  it('affiche les 26 lignes au defaut, sans badge ni changement', () => {
+  it('affiche les 27 lignes au defaut, sans badge ni changement', () => {
     renderForm()
 
-    expect(screen.getAllByRole('rowheader')).toHaveLength(26)
+    expect(screen.getAllByRole('rowheader')).toHaveLength(27)
     expect(screen.queryByText('Modifié')).toBeNull()
     expect(screen.getByText('Aucun changement à enregistrer.')).toHaveAttribute(
       'aria-live',
@@ -113,7 +113,7 @@ describe('PermissionMatrixForm — cellules', () => {
     })
     expect(owner).toBeChecked()
     expect(owner).toBeDisabled()
-    expect(screen.getAllByText('Toujours')).toHaveLength(26)
+    expect(screen.getAllByText('Toujours')).toHaveLength(27)
   })
 
   it('la colonne Membre ne se regle que dans l espace membre', () => {
@@ -131,7 +131,7 @@ describe('PermissionMatrixForm — cellules', () => {
       screen.getAllByLabelText(
         'Sans objet : le back-office n’est pas ouvert aux membres'
       )
-    ).toHaveLength(25)
+    ).toHaveLength(26)
   })
 })
 

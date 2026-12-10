@@ -388,3 +388,29 @@ describe('EmailSendingOverview — archive d’export prête (s38)', () => {
     ).toHaveAttribute('href', '/bureau/export')
   })
 })
+
+describe('EmailSendingOverview — copie des données d’un membre prête (s40)', () => {
+  it('nature « Notification à un membre », titre de la copie, sans lien ni adresse', () => {
+    const COPY = '99999999-9999-4999-8999-999999999999'
+    const copyReady: PendingSendDTO = {
+      ...contactNotification,
+      key: `member_data_copy:${COPY}:2026-12-11`,
+      nature: 'member_notification',
+      reference: {type: 'member_data_copy', id: COPY},
+    }
+    render(
+      <EmailSendingOverview
+        overview={overviewOf({pending: [copyReady]})}
+        page={1}
+      />
+    )
+
+    const [row] = within(within(card('En attente')).getByRole('table'))
+      .getAllByRole('row')
+      .slice(1)
+    expect(row).toHaveTextContent('Notification à un membre')
+    expect(row).toHaveTextContent('Copie des données d’un membre prête')
+    expect(within(row).queryByRole('link')).toBeNull()
+    expect(row).not.toHaveTextContent('@')
+  })
+})

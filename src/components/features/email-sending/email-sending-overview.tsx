@@ -255,6 +255,9 @@ function usePendingTexts() {
         },
       }
     }
+    if (reference?.type === 'member_data_copy') {
+      return {title: t('titles.member_data_copy'), detail: null, action: null}
+    }
     if (reference?.type === 'invoice_status') {
       return {
         title: t('titles.invoice_status'),
