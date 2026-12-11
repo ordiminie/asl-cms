@@ -250,7 +250,7 @@ const seedFixture = async (): Promise<Fixture> => {
            (organization_id, member_profile_id, title, category_id,
             document_date, file_key, file_bytes)
          values ($1, $2, $3, $4, $5::date,
-                 $1::text || '/member-documents/' || $2::text || '/' || gen_random_uuid()::text || '.pdf',
+                 $1::uuid::text || '/member-documents/' || $2::uuid::text || '/' || gen_random_uuid()::text || '.pdf',
                  10)`,
         [organizationId, profile, title, documentCategory, documentDate]
       )

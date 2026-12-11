@@ -512,3 +512,14 @@ Source : `docs/reviews/s40-export-membre.md` (tour 1, Max severity: major).
         NULL) : refus explicite (message traduit), plus d'`eq(uuid, '')`. Test d'abord.
 16. [x] **m2** — Consigner dans l'ADR 088 que les lignes rattachées à la fiche du titulaire (questions, trace
         de rôle d'un proche) entrent dans sa copie (D3), et pourquoi.
+
+## Correctif CI — e2e (run 131949990905, 11/12/2026)
+
+Source : job « Tests e2e (build de production) » de la PR 105 ; `docs/logs/` n'est pas embarqué.
+
+17. [x] **Fixture `member_document`** (`e2e/member-data-copy.spec.ts:248-256`) : Postgres refuse
+        l'insertion (« inconsistent types deduced for parameter $1 ») parce que `$1` et `$2` remplissent des
+        colonnes uuid **et** sont castés `$1::text` / `$2::text` dans le `file_key`. Écrire
+        `$1::uuid::text` et `$2::uuid::text` (un seul type déduit par paramètre), sans autre changement de
+        la fixture ni des assertions. Les 4 tests suivants du `describe` sériel n'avaient pas tourné : la
+        CI est la seule vérification (e2e jamais en local). Vérifier `pnpm lint` et `tsc` sur le fichier.
