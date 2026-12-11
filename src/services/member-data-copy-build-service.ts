@@ -44,6 +44,7 @@ import {
   type MemberCopyPlan,
   planMemberCopyTables,
   type PlannedMemberCopyTable,
+  redactForeignProfileReferences,
 } from './rules/member-data-copy-scope-rules'
 import type {ExportRow} from './types/domain/data-export-types'
 import {
@@ -232,7 +233,11 @@ async function* scopedRowBatches(
       assertRowInMemberScope(table, row, context.keys)
       collectFileKeys(context, table.table, row)
     }
-    yield rows.map((row) => table.columns.map((column) => row[column.name]))
+    yield rows
+      .map((row) =>
+        redactForeignProfileReferences(table.table, row, context.keys)
+      )
+      .map((row) => table.columns.map((column) => row[column.name]))
     await context.onProgress()
     if (rows.length < MEMBER_DATA_COPY_PAGE_SIZE) return
     const last: ExportRow = rows[rows.length - 1]

@@ -1,21 +1,25 @@
 import {getAuthUser} from '@/services/authentication/auth-service'
-import {ActionIdConst} from '@/services/types/domain/action-registry-types'
+import {MEMBER_DATA_COPY_REQUIRED_ACTIONS} from '@/services/types/domain/member-data-copy-types'
+import {User} from '@/services/types/domain/user-types'
 
 import {canPerformAction} from './action-registry-authorization'
 
 /**
- * Produire la copie complète des données d'un membre (s40, D5) : réservé à
- * qui porte `member.data.copy` dans **cette** association — la présidence et
- * le Bureau par défaut, le SuperAdmin compris. La matrice exige aussi la
- * gestion des fiches et du fil s24 (`requires`).
+ * Le compte peut-il produire ou ouvrir la copie complète d'un membre dans
+ * **cette** association ? Il doit porter chacune des actions exigées — la
+ * présidence et le Bureau par défaut, le SuperAdmin compris. Retirer le droit
+ * sur le fil s24 retire donc la copie complète.
  */
+export const mayProduceMemberDataCopy = (
+  user: User | undefined,
+  organizationId: string
+): boolean =>
+  MEMBER_DATA_COPY_REQUIRED_ACTIONS.every((actionId) =>
+    canPerformAction(user, organizationId, actionId)
+  )
+
+/** {@link mayProduceMemberDataCopy} pour le compte de la session. */
 export const canProduceMemberDataCopy = async (
   organizationId: string
-): Promise<boolean> => {
-  const authUser = await getAuthUser()
-  return canPerformAction(
-    authUser,
-    organizationId,
-    ActionIdConst.MEMBER_DATA_COPY
-  )
-}
+): Promise<boolean> =>
+  mayProduceMemberDataCopy(await getAuthUser(), organizationId)

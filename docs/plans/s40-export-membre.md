@@ -493,3 +493,22 @@ dizaine de tâches, une scission est possible :
 Recommandation : **ne pas scinder**. La table de trace, ses énumérés et ses `CHECK` portent les deux canaux
 dès la migration (une seule migration), le moteur est commun, et le critère 6 est la raison d'être de la
 story pour un quart des membres sans compte. Scission à faire seulement si la validation du plan l'exige.
+
+## Correctifs de revue — tour 1 (arbitrage du 10/12/2026 : corriger avant de livrer)
+
+Source : `docs/reviews/s40-export-membre.md` (tour 1, Max severity: major).
+
+13. [x] **M1** — La copie complète du bureau exige `member.data.copy` **et** `member.profile.manage` **et**
+        `member.note.manage`, appliqués à l'exécution dans `canProduceMemberDataCopy`, `mayOpen` (service) et
+        `canProduceMemberDataCopyDal` (carte). Corriger le commentaire qui prétend que la matrice l'impose.
+        Tests d'abord : Bureau avec surcharge `member.note.manage` retirée → refus de production, 404 au
+        téléchargement, carte absente.
+14. [x] **M2** — Aucun identifiant d'une fiche hors de l'ensemble couvert dans la copie :
+        `campaign_recipient.member_profile_id` exclue de la copie (la relation reste dans
+        `campaign_recipient_profile`, filtrée) ; `member_role_event.member_profile_id` vidée (ou retirée) quand
+        elle est hors de l'ensemble des fiches couvertes. Tests d'abord : unitaire sur les règles + scénario e2e
+        « adresse de campagne partagée par A et B » et « trace de rôle du proche sur la fiche du parent ».
+15. [x] **m1** — Relance d'une copie du bureau dont la fiche a été supprimée (`subject_member_profile_id`
+        NULL) : refus explicite (message traduit), plus d'`eq(uuid, '')`. Test d'abord.
+16. [x] **m2** — Consigner dans l'ADR 088 que les lignes rattachées à la fiche du titulaire (questions, trace
+        de rôle d'un proche) entrent dans sa copie (D3), et pourquoi.

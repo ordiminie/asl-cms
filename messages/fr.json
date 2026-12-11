@@ -7322,6 +7322,7 @@
       "alreadyRunning": "Une copie est déjà en préparation pour cette fiche.",
       "deliveryFailed": "La remise n’a pas pu être enregistrée. Réessayez dans un instant.",
       "alreadyDelivered": "Cette copie est déjà marquée comme remise.",
+      "subjectDeleted": "La fiche de cette copie a été supprimée : la copie ne peut pas être relancée.",
       "invalidDate": "Saisissez une date au format jj/mm/aaaa.",
       "futureDate": "La date ne peut pas être après aujourd’hui.",
       "deliveredBeforeReceipt": "La remise ne peut pas être avant la réception de la demande.",

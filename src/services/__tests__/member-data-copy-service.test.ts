@@ -85,6 +85,7 @@ import {
 } from '@/lib/data-export/archive-storage'
 
 import {AuthorizationError} from '../errors/authorization-error'
+import {MemberDataCopySubjectDeletedError} from '../errors/member-data-copy-errors'
 import {NotFoundError} from '../errors/not-found-error'
 import {UnauthenticatedError} from '../errors/unauthenticated-error'
 import {ValidationParsedZodError} from '../errors/validation-error'
@@ -116,7 +117,7 @@ const TODAY = '2026-12-10'
 
 const withRole = (
   role: OrganizationRole,
-  override?: {allowed: boolean}
+  override?: {allowed: boolean; actionId?: string}
 ): User => ({
   ...userTest,
   organizations: [
@@ -134,7 +135,7 @@ const withRole = (
           organizationId: ORG,
           overrides: [
             {
-              actionId: ActionIdConst.MEMBER_DATA_COPY,
+              actionId: override.actionId ?? ActionIdConst.MEMBER_DATA_COPY,
               role: role as 'board' | 'member',
               allowed: override.allowed,
             },
@@ -356,6 +357,20 @@ describe.each([
   ['[PUBLIC] visiteur', undefined],
   ['[MEMBRE]', withRole('member')],
   ['[BUREAU] surcharge retirée', withRole('board', {allowed: false})],
+  [
+    '[BUREAU] member.note.manage retiré (M1)',
+    withRole('board', {
+      allowed: false,
+      actionId: ActionIdConst.MEMBER_NOTE_MANAGE,
+    }),
+  ],
+  [
+    '[BUREAU] member.profile.manage retiré (M1)',
+    withRole('board', {
+      allowed: false,
+      actionId: ActionIdConst.MEMBER_PROFILE_MANAGE,
+    }),
+  ],
 ])('%s — copie du bureau refusée', (_label, user) => {
   beforeEach(() => setupAuthUserMocked(user))
 
@@ -516,6 +531,26 @@ describe('retryMemberDataCopyService — relance d’un échec (choix 4)', () =>
       NotFoundError
     )
     expect(retryMemberDataCopyTxnDao).not.toHaveBeenCalled()
+  })
+
+  it('[BUREAU] une copie dont la fiche a été supprimée : refus explicite, rien n’est enfilé (m1)', async () => {
+    await setupAuthUserMocked(withRole('board'))
+    vi.mocked(getMemberDataCopyDao).mockResolvedValue(
+      copyRow({
+        status: 'failed',
+        channel: 'mail',
+        subjectMemberProfileId: null,
+        readyAt: null,
+      })
+    )
+
+    await expect(retryMemberDataCopyService(ORG, COPY)).rejects.toThrow(
+      MemberDataCopySubjectDeletedError
+    )
+    expect(lockMemberDataCopyTxnDao).not.toHaveBeenCalled()
+    expect(findRunningMemberDataCopyTxnDao).not.toHaveBeenCalled()
+    expect(retryMemberDataCopyTxnDao).not.toHaveBeenCalled()
+    expect(enqueueScheduledJobTxnDao).not.toHaveBeenCalled()
   })
 
   it('[MEMBRE] ne relance pas une copie du bureau', async () => {
@@ -696,4 +731,26 @@ describe('openMemberDataCopyArchiveService — téléchargement (choix 5 et 7)',
 
     expect(markDownloadedMemberDataCopyDao).not.toHaveBeenCalled()
   })
+
+  it.each([
+    ['member.note.manage', ActionIdConst.MEMBER_NOTE_MANAGE],
+    ['member.profile.manage', ActionIdConst.MEMBER_PROFILE_MANAGE],
+  ])(
+    '[BUREAU] %s retiré : une copie du bureau prête reste introuvable (M1)',
+    async (_label, actionId) => {
+      await setupAuthUserMocked(withRole('board', {allowed: false, actionId}))
+      vi.mocked(getMemberDataCopyDao).mockResolvedValue(
+        copyRow({
+          channel: 'mail',
+          subjectMemberProfileId: PROFILE,
+          requesterUserId: HOLDER,
+        })
+      )
+
+      await expect(openMemberDataCopyArchiveService(ORG, COPY)).rejects.toThrow(
+        NotFoundError
+      )
+      expect(openMemberDataCopyArchive).not.toHaveBeenCalled()
+    }
+  )
 })

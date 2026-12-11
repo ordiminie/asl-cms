@@ -95,5 +95,14 @@ userId`), et parmi elles celles que l'espace sert encore (fiches `closed` exclue
   quelques centaines de lignes) ; le filtre `= any` reste lié et paginé.
 - Une question posée par un proche sans fiche propre est rangée sur la fiche du parent (ADR 054 §7) :
   la copie du parent la contient, celle du proche non — conforme à la lettre du critère 3.
+- Plus généralement, **toute ligne rattachée à la fiche du titulaire entre dans sa copie**, y compris
+  celles qui concernent un proche : ses questions rangées sur la fiche, la trace de son rôle posée sur
+  la fiche (`member_role_event.member_profile_id`). C'est la conséquence voulue de la décision 1 (D3) :
+  la fiche appartient au titulaire, le proche n'y est qu'une adresse supplémentaire, et l'association
+  tient ces lignes au titre de la fiche. Les en retirer obligerait à attribuer chaque ligne à un compte
+  auteur, ce que les tables ne portent pas de façon uniforme, et retirerait au titulaire une partie
+  de ce que l'association conserve sur sa fiche. Inversement, la copie du proche reçoit sa trace de
+  rôle par son compte, mais l'identifiant de la fiche du parent y est vidé : aucune copie ne nomme
+  une fiche qu'elle ne couvre pas (critère 4).
 - L'isolation entre membres et entre associations n'est prouvable qu'en e2e
   (`e2e/member-data-copy.spec.ts`) : la RLS n'est pas testable en unitaire.

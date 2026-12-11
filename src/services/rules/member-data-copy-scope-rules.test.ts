@@ -12,6 +12,7 @@ import {
   type MemberCopyKeys,
   onlineCopyProfilesOf,
   planMemberCopyTables,
+  redactForeignProfileReferences,
 } from './member-data-copy-scope-rules'
 
 /**
@@ -216,6 +217,13 @@ const CATALOG: ExportCatalogTable[] = [
     'member_profile_id',
   ]),
   catalogTable('scheduled_job', ['id', 'organization_id']),
+  catalogTable('campaign_recipient', [
+    'id',
+    'organization_id',
+    'campaign_id',
+    'member_profile_id',
+    'email',
+  ]),
 ]
 
 describe('planMemberCopyTables — le plan de la copie (D2, D11, choix 9 et 12)', () => {
@@ -296,5 +304,61 @@ describe('planMemberCopyTables — le plan de la copie (D2, D11, choix 9 et 12)'
     expect(() =>
       planMemberCopyTables(plan, {includeBoardThread: false})
     ).toThrow(/member_profile.*id/)
+  })
+})
+
+describe('aucun identifiant d’une fiche hors de la copie (M2, critère 4)', () => {
+  const exportPlan = planExportTables(CATALOG)
+
+  it('retire campaign_recipient.member_profile_id : une adresse partagée nommerait une autre fiche', () => {
+    const plan = planMemberCopyTables(exportPlan, {includeBoardThread: true})
+    const recipient = plan.tables.find(
+      (table) => table.table === 'campaign_recipient'
+    )
+
+    expect(recipient?.columns.map((column) => column.name)).not.toContain(
+      'member_profile_id'
+    )
+    const excluded = plan.excludedColumns.find(
+      (entry) =>
+        entry.table === 'campaign_recipient' &&
+        entry.column === 'member_profile_id'
+    )
+    expect(excluded?.reason.trim()).not.toBe('')
+  })
+
+  const keys = keysOf({profiles: [PROFILE_1], accounts: [ACCOUNT]})
+
+  it('vide member_role_event.member_profile_id quand la fiche n’est pas couverte (trace d’un proche sur la fiche du parent)', () => {
+    const row = {
+      id: 'e1',
+      member_profile_id: OTHER_PROFILE,
+      target_user_id: ACCOUNT,
+    }
+
+    expect(
+      redactForeignProfileReferences('member_role_event', row, keys)
+    ).toEqual({id: 'e1', member_profile_id: null, target_user_id: ACCOUNT})
+    expect(row.member_profile_id).toBe(OTHER_PROFILE)
+  })
+
+  it('garde member_role_event.member_profile_id quand la fiche est couverte', () => {
+    const row = {
+      id: 'e2',
+      member_profile_id: PROFILE_1,
+      target_user_id: OTHER_ACCOUNT,
+    }
+
+    expect(
+      redactForeignProfileReferences('member_role_event', row, keys)
+    ).toEqual(row)
+  })
+
+  it('ne touche pas aux autres tables', () => {
+    const row = {member_profile_id: PROFILE_1, campaign_recipient_id: 'r1'}
+
+    expect(
+      redactForeignProfileReferences('campaign_recipient_profile', row, keys)
+    ).toBe(row)
   })
 })

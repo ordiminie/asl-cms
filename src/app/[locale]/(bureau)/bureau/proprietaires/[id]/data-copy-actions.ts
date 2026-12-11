@@ -18,6 +18,7 @@ import {
 import {MEMBER_PROFILES_ROUTE_PATTERN} from '@/components/features/member-profile/member-profile-paths'
 import {frenchDateToIso} from '@/components/ui/date-field-format'
 import {AuthorizationError} from '@/services/errors/authorization-error'
+import {MemberDataCopySubjectDeletedError} from '@/services/errors/member-data-copy-errors'
 import {ValidationParsedZodError} from '@/services/errors/validation-error'
 import {
   recordMemberDataCopyDeliveryService,
@@ -152,6 +153,9 @@ export async function retryMemberDataCopyAction(
     await requireActionAuth()
     return startedOf(await retryMemberDataCopyService(tenant.id, copyId), t)
   } catch (error) {
+    if (error instanceof MemberDataCopySubjectDeletedError) {
+      return {status: 'error', message: t('errors.subjectDeleted')}
+    }
     return failureOf(error, t, 'failed')
   }
 }

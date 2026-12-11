@@ -27,6 +27,7 @@ import {z} from 'zod'
 import {requireCurrentTenantDal} from '@/app/dal/tenant-dal'
 import {requireActionAuth} from '@/app/dal/user-dal'
 import {AuthorizationError} from '@/services/errors/authorization-error'
+import {MemberDataCopySubjectDeletedError} from '@/services/errors/member-data-copy-errors'
 import {ValidationParsedZodError} from '@/services/errors/validation-error'
 import {
   recordMemberDataCopyDeliveryService,
@@ -176,6 +177,19 @@ describe('retryMemberDataCopyAction (s40, B7)', () => {
     })
     expect(retryMemberDataCopyService).toHaveBeenCalledWith(TENANT_ID, COPY)
     expect(after).toHaveBeenCalledWith(run)
+  })
+
+  it('la fiche de la copie a été supprimée : refus explicite, traduit (m1)', async () => {
+    vi.mocked(retryMemberDataCopyService).mockRejectedValue(
+      new MemberDataCopySubjectDeletedError()
+    )
+
+    expect(await retryMemberDataCopyAction(PROFILE, COPY)).toEqual({
+      status: 'error',
+      message:
+        'La fiche de cette copie a été supprimée : la copie ne peut pas être relancée.',
+    })
+    expect(after).not.toHaveBeenCalled()
   })
 })
 

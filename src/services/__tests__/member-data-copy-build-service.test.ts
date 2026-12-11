@@ -116,6 +116,18 @@ const CATALOG: ExportCatalogTable[] = [
   ),
   table('member_invitation_state', ['id', 'organization_id', 'user_id']),
   table('news', ['id', 'organization_id', 'title']),
+  table('campaign_recipient', [
+    'id',
+    'organization_id',
+    'member_profile_id',
+    'email',
+  ]),
+  table('member_role_event', [
+    'id',
+    'organization_id',
+    'member_profile_id',
+    'target_user_id',
+  ]),
 ]
 
 let fixtures: Record<string, ExportRow[]>
@@ -161,6 +173,28 @@ const baseFixtures = (): Record<string, ExportRow[]> => ({
     {id: 'i2', organization_id: ORG, user_id: 'quelqu-un-d-autre'},
   ],
   news: [{id: 'news1', organization_id: ORG, title: 'Actualité'}],
+  campaign_recipient: [
+    {
+      id: 'r1',
+      organization_id: ORG,
+      member_profile_id: OTHER,
+      email: 'foyer@example.test',
+    },
+  ],
+  member_role_event: [
+    {
+      id: 'role1',
+      organization_id: ORG,
+      member_profile_id: OTHER,
+      target_user_id: ACCOUNT,
+    },
+    {
+      id: 'role2',
+      organization_id: ORG,
+      member_profile_id: ONE,
+      target_user_id: 'quelqu-un-d-autre',
+    },
+  ],
 })
 
 /** Le DAO filtré, émulé : la clause `where` de la portée, sans base. */
@@ -330,6 +364,31 @@ describe('buildMemberDataCopyArchiveService — la copie d’un membre (s40, ADR
     expect(archive.text('compte/compte.csv')).toContain('jean@example.test')
   })
 
+  it('une adresse de campagne partagée avec une autre fiche : la ligne sans l’identifiant de l’autre fiche (M2)', async () => {
+    vi.mocked(listCopyCampaignKeysDao).mockResolvedValue({
+      campaignIds: [],
+      campaignRecipientIds: ['r1'],
+    })
+
+    await build(ONLINE)
+    const archive = await readArchive()
+
+    const recipients = archive.text('tables/campaign_recipient.csv')
+    expect(recipients).toContain('foyer@example.test')
+    expect(recipients).not.toContain('member_profile_id')
+    expect(recipients).not.toContain(OTHER)
+  })
+
+  it('la trace de rôle du compte posée sur une fiche non couverte : sans l’identifiant de cette fiche (M2)', async () => {
+    await build(ONLINE)
+    const archive = await readArchive()
+
+    const events = archive.text('tables/member_role_event.csv')
+    expect(events).toContain('role1')
+    expect(events).not.toContain(OTHER)
+    expect(events).toContain(`role2;${ORG};${ONE}`)
+  })
+
   it('les fichiers d’un document retenu sont présents, ceux d’un document écarté absents', async () => {
     await build(ONLINE)
     const archive = await readArchive()
@@ -362,6 +421,10 @@ describe('buildMemberDataCopyArchiveService — la copie d’un membre (s40, ADR
     expect(archive.text('README.txt')).toContain(
       messages.MemberDataCopy.readme.notes.noProfile
     )
+    const events = archive.text('tables/member_role_event.csv')
+    expect(events).toContain('role1')
+    expect(events).not.toContain(OTHER)
+    expect(events).not.toContain('role2')
   })
 
   it('une ligne hors portée rendue par la source fait échouer : rien n’est écrit', async () => {

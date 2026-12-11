@@ -38,12 +38,30 @@ beforeEach(() => {
 
 describe('canProduceMemberDataCopyDal (s40)', () => {
   it('ouvre la carte avec member.data.copy, la ferme sans', async () => {
-    vi.mocked(getCurrentBureauRightsDal).mockResolvedValue(['member.data.copy'])
+    vi.mocked(getCurrentBureauRightsDal).mockResolvedValue([
+      'member.data.copy',
+      'member.profile.manage',
+      'member.note.manage',
+    ])
     await expect(canProduceMemberDataCopyDal()).resolves.toBe(true)
 
     vi.mocked(getCurrentBureauRightsDal).mockResolvedValue([
       'member.note.manage',
     ])
+    await expect(canProduceMemberDataCopyDal()).resolves.toBe(false)
+  })
+
+  it.each([
+    [
+      'member.note.manage retiré',
+      ['member.data.copy', 'member.profile.manage'],
+    ],
+    [
+      'member.profile.manage retiré',
+      ['member.data.copy', 'member.note.manage'],
+    ],
+  ])('carte absente : %s (M1)', async (_label, rights) => {
+    vi.mocked(getCurrentBureauRightsDal).mockResolvedValue(rights)
     await expect(canProduceMemberDataCopyDal()).resolves.toBe(false)
   })
 })

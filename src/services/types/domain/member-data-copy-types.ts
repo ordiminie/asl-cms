@@ -2,6 +2,7 @@
  * Types de domaine de la copie des données d'un membre (s40, ADR 088 et
  * 089). Écrits **sans importer le modèle Drizzle** (`rule-architecture`).
  */
+import {ActionIdConst} from './action-registry-types'
 import {DATA_EXPORT_STATUSES, type DataExportStatus} from './data-export-types'
 import {calendarDayOf} from './water-analysis-types'
 
@@ -144,3 +145,15 @@ export type RequestMemberDataCopyResult =
 /** Le résultat d'une remise enregistrée par le bureau. */
 export type RecordMemberDataCopyDeliveryResult =
   {status: 'recorded'} | {status: 'already_delivered'}
+
+/**
+ * Les actions qu'exige la copie complète d'un membre (s40, D5) : la copie
+ * elle-même, la gestion des fiches et celle du fil s24, qu'elle contient. Le
+ * `requires` de la matrice n'en est que le libellé : il n'est appliqué nulle
+ * part à l'exécution, d'où cette liste, contrôlée au service et à la carte.
+ */
+export const MEMBER_DATA_COPY_REQUIRED_ACTIONS: readonly string[] = [
+  ActionIdConst.MEMBER_DATA_COPY,
+  ActionIdConst.MEMBER_PROFILE_MANAGE,
+  ActionIdConst.MEMBER_NOTE_MANAGE,
+]

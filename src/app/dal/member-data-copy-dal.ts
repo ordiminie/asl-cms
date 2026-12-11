@@ -9,10 +9,10 @@ import {
   getMemberDataCopyPanelService,
   getMyDataCopyStatusService,
 } from '@/services/facades/member-data-copy-service-facade'
-import {ActionIdConst} from '@/services/types/domain/action-registry-types'
-import type {
-  MemberDataCopyPanelDTO,
-  MyDataCopyDTO,
+import {
+  MEMBER_DATA_COPY_REQUIRED_ACTIONS,
+  type MemberDataCopyPanelDTO,
+  type MyDataCopyDTO,
 } from '@/services/types/domain/member-data-copy-types'
 
 /**
@@ -39,12 +39,16 @@ export const getMyDataCopyDal = cache(
 
 /**
  * Le compte connecté peut-il produire la copie des données d'un membre de
- * l'association du domaine appelé (`member.data.copy`) ? Sans ce droit, la
- * fiche ne lit ni ne rend la carte.
+ * l'association du domaine appelé ? Il doit porter `member.data.copy`,
+ * `member.profile.manage` et `member.note.manage` ; sans l'un d'eux, la fiche
+ * ne lit ni ne rend la carte.
  */
-export const canProduceMemberDataCopyDal = cache(async (): Promise<boolean> =>
-  (await getCurrentBureauRightsDal()).includes(ActionIdConst.MEMBER_DATA_COPY)
-)
+export const canProduceMemberDataCopyDal = cache(async (): Promise<boolean> => {
+  const rights = await getCurrentBureauRightsDal()
+  return MEMBER_DATA_COPY_REQUIRED_ACTIONS.every((actionId) =>
+    rights.includes(actionId)
+  )
+})
 
 /** La carte « Copie des données » d'une fiche, pour le bureau. */
 export const getMemberDataCopyPanelDal = cache(

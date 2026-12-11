@@ -201,7 +201,46 @@ export const MEMBER_COPY_EXCLUDED_COLUMNS: readonly ExportExcludedColumn[] = [
     reason:
       'Compteur actuel de la parcelle, qui peut être celui d’un acquéreur ; le compteur à la date de chaque relevé est dans water_reading.',
   },
+  {
+    table: 'campaign_recipient',
+    column: 'member_profile_id',
+    reason:
+      'Une adresse partagée par plusieurs fiches n’en nomme qu’une, peut-être celle d’un autre membre ; les fiches de chaque destinataire sont dans campaign_recipient_profile.',
+  },
 ]
+
+/**
+ * Colonnes qui désignent une fiche sans borner la ligne (M2, critère 4) : la
+ * ligne entre par une autre clé, la fiche peut être hors de la copie. Elles
+ * sont vidées quand la fiche n'est pas couverte.
+ */
+export const MEMBER_COPY_FOREIGN_PROFILE_COLUMNS: readonly {
+  table: string
+  column: string
+}[] = [{table: 'member_role_event', column: 'member_profile_id'}]
+
+/**
+ * La ligne à écrire, sans identifiant d'une fiche hors de la copie : chaque
+ * colonne de {@link MEMBER_COPY_FOREIGN_PROFILE_COLUMNS} qui désigne une fiche
+ * non couverte est vidée. La ligne d'origine n'est pas modifiée.
+ */
+export const redactForeignProfileReferences = (
+  table: string,
+  row: ExportRow,
+  keys: MemberCopyKeys
+): ExportRow => {
+  const foreign = MEMBER_COPY_FOREIGN_PROFILE_COLUMNS.filter(
+    (entry) =>
+      entry.table === table &&
+      typeof row[entry.column] === 'string' &&
+      !keys.profiles.includes(row[entry.column] as string)
+  )
+  if (foreign.length === 0) return row
+  return {
+    ...row,
+    ...Object.fromEntries(foreign.map((entry) => [entry.column, null])),
+  }
+}
 
 /** Une fiche reliée au compte demandeur, avec son état d'accès du jour. */
 export type LinkedProfileForCopy = {

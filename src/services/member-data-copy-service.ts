@@ -45,10 +45,13 @@ import {logger} from '@/lib/logger'
 
 import {getAssociationSettingsService} from './association-settings-service'
 import {getAuthUser} from './authentication/auth-service'
-import {canPerformAction} from './authorization/action-registry-authorization'
-import {canProduceMemberDataCopy} from './authorization/member-data-copy-authorization'
+import {
+  canProduceMemberDataCopy,
+  mayProduceMemberDataCopy,
+} from './authorization/member-data-copy-authorization'
 import {sendMemberDataCopyReadyEmailService} from './email-service'
 import {AuthorizationError} from './errors/authorization-error'
+import {MemberDataCopySubjectDeletedError} from './errors/member-data-copy-errors'
 import {NotFoundError} from './errors/not-found-error'
 import {UnauthenticatedError} from './errors/unauthenticated-error'
 import {ValidationParsedZodError} from './errors/validation-error'
@@ -66,7 +69,6 @@ import {
   onlineCopyProfilesOf,
 } from './rules/member-data-copy-scope-rules'
 import {runDueScheduledJobsService} from './scheduled-job-service'
-import {ActionIdConst} from './types/domain/action-registry-types'
 import {
   getAccentHue,
   getDataExportRetentionDays,
@@ -825,6 +827,21 @@ const requireCopyRight = async (
 }
 
 /**
+ * Le demandeur d'une relance : le compte en ligne, ou la fiche d'une copie du
+ * bureau. Une fiche supprimée depuis (`SET NULL`) : refus explicite.
+ */
+const retryRequesterOf = (
+  row: MemberDataCopy,
+  userId: string
+): MemberDataCopyRequester => {
+  if (row.channel === 'online') return {requesterUserId: userId}
+  if (!row.subjectMemberProfileId) {
+    throw new MemberDataCopySubjectDeletedError()
+  }
+  return {subjectMemberProfileId: row.subjectMemberProfileId}
+}
+
+/**
  * Relance d'un échec (choix 4) : la **même ligne** repasse à `requested`,
  * même identifiant, même date de réception ; nouvelle tâche enfilée.
  */
@@ -843,16 +860,13 @@ export const retryMemberDataCopyService = async (
   if (isInProgress(row)) return {status: 'already_running'}
   if (row.status !== 'failed') throw new NotFoundError(COPY_NOT_FOUND)
 
-  const requester: MemberDataCopyRequester =
-    row.channel === 'online'
-      ? {requesterUserId: userId}
-      : {subjectMemberProfileId: row.subjectMemberProfileId ?? ''}
+  const requester = retryRequesterOf(row, userId)
   const now = new Date()
   const outcome = await withTenant(orgId, async () => {
     await lockMemberDataCopyTxnDao(
-      row.channel === 'online'
-        ? `online:${userId}`
-        : `profile:${row.subjectMemberProfileId}`
+      'requesterUserId' in requester
+        ? `online:${requester.requesterUserId}`
+        : `profile:${requester.subjectMemberProfileId}`
     )
     if (await findRunningMemberDataCopyTxnDao(requester)) {
       return 'already_running' as const
@@ -916,7 +930,7 @@ export const recordMemberDataCopyDeliveryService = async (
   return recorded ? {status: 'recorded'} : {status: 'already_delivered'}
 }
 
-/** Le demandeur en ligne seul, ou un compte qui porte `member.data.copy`. */
+/** Le demandeur en ligne seul, ou un compte qui porte les droits de la copie complète. */
 const mayOpen = (
   authUser: NonNullable<Awaited<ReturnType<typeof getAuthUser>>>,
   organizationId: string,
@@ -924,7 +938,7 @@ const mayOpen = (
 ): boolean =>
   row.channel === 'online'
     ? row.requesterUserId === authUser.id
-    : canPerformAction(authUser, organizationId, ActionIdConst.MEMBER_DATA_COPY)
+    : mayProduceMemberDataCopy(authUser, organizationId)
 
 /**
  * L'archive d'une copie, pour `GET /api/member-data-copy/[id]` (choix 7).

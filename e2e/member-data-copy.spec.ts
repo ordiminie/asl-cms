@@ -47,6 +47,8 @@ const HOLDER_EMAIL = emailOf('titulaire')
 const RELATIVE_EMAIL = emailOf('proche')
 const OTHER_EMAIL = emailOf('autre')
 const BUYER_EMAIL = emailOf('acquereur')
+/** Adresse de foyer partagée par la fiche Un et la fiche Autre (s54, ADR 057). */
+const SHARED_EMAIL = emailOf('foyer')
 const PROFILE_ONE = nameOf('Fiche Un')
 const PROFILE_TWO = nameOf('Fiche Deux')
 const PROFILE_OTHER = nameOf('Fiche Autre')
@@ -75,6 +77,8 @@ type Fixture = {
   other: string
   buyer: string
   saleDay: string
+  sharedRecipientId: string
+  relativeRoleEventId: string
 }
 
 let fixture: Fixture
@@ -144,7 +148,7 @@ const seedFixture = async (): Promise<Fixture> => {
   const reportCategory = await categoryOf(organizationId, 'report')
   const documentCategory = await categoryOf(organizationId, 'member_document')
 
-  const saleDay = await asMaintenance(async (client) => {
+  const seeded = await asMaintenance(async (client) => {
     const day = await client.query<{day: string}>(
       `select (${PARIS_DAY_SQL} - $1::int)::text as day`,
       [SALE_DAYS_AGO]
@@ -317,7 +321,43 @@ const seedFixture = async (): Promise<Fixture> => {
         [organizationId, recipient.rows[0].id, profile]
       )
     }
-    return sale
+
+    const shared = await client.query<{id: string}>(
+      `insert into campaign_recipient
+         (organization_id, campaign_id, member_profile_id, email, part_id,
+          status, unsubscribe_token)
+       values ($1, $2, $3, $4, $5, 'sent', $6) returning id`,
+      [
+        organizationId,
+        campaign.rows[0].id,
+        other,
+        SHARED_EMAIL,
+        part.rows[0].id,
+        `jeton-${RUN}-${SHARED_EMAIL}`,
+      ]
+    )
+    for (const profile of [one, other]) {
+      await client.query(
+        `insert into campaign_recipient_profile
+           (organization_id, campaign_recipient_id, member_profile_id)
+         values ($1, $2, $3)`,
+        [organizationId, shared.rows[0].id, profile]
+      )
+    }
+
+    const roleEvent = await client.query<{id: string}>(
+      `insert into member_role_event
+         (organization_id, member_profile_id, target_user_id, target_name,
+          author_name, from_role, to_role, reason)
+       values ($1, $2, $3, $4, 'Bureau', null, 'member', 'assignment')
+       returning id`,
+      [organizationId, one, relativeUserId, RELATIVE_NAME]
+    )
+    return {
+      sale,
+      sharedRecipientId: shared.rows[0].id,
+      relativeRoleEventId: roleEvent.rows[0].id,
+    }
   })
 
   return {
@@ -328,7 +368,9 @@ const seedFixture = async (): Promise<Fixture> => {
     two,
     other,
     buyer,
-    saleDay,
+    saleDay: seeded.sale,
+    sharedRecipientId: seeded.sharedRecipientId,
+    relativeRoleEventId: seeded.relativeRoleEventId,
   }
 }
 
@@ -352,6 +394,10 @@ const cleanUp = () =>
     await client.query(`delete from campaign where subject like $1`, [
       `%${MARK}`,
     ])
+    await client.query(
+      `delete from member_role_event where target_name like $1`,
+      [`%${MARK}`]
+    )
     for (const table of [
       'member_note',
       'member_question',
@@ -674,6 +720,19 @@ test.describe('Copie des données d’un membre (s40)', () => {
       HOLDER_EMAIL,
     ])
 
+    // M2 : l'adresse de foyer, partagée avec la fiche Autre, entre dans la
+    // copie sans l'identifiant de la fiche qu'elle désigne.
+    const recipientsHeader = parseCsv(
+      archive.text('tables/campaign_recipient.csv')
+    )[0]
+    expect(recipientsHeader).not.toContain('member_profile_id')
+    expect(columnOf(archive, 'tables/campaign_recipient.csv', 'id')).toContain(
+      fixture.sharedRecipientId
+    )
+    expect(archive.text('tables/campaign_recipient.csv')).toContain(
+      SHARED_EMAIL
+    )
+
     const delivered = await latestCopyOf('id = $1', [copy.id])
     expect(delivered.delivery_mode).toBe('download')
     expect(delivered.delivered_on).toBeTruthy()
@@ -737,6 +796,19 @@ test.describe('Copie des données d’un membre (s40)', () => {
     expect(archive.all).not.toContain(PROFILE_ONE)
     expect(archive.all).not.toContain(HOLDER_EMAIL)
     expectNothingOfOthers(archive)
+
+    // M2 : sa trace de rôle, posée sur la fiche du parent, entre dans sa
+    // copie par son compte, la fiche du parent vidée.
+    const events = parseCsv(archive.text('tables/member_role_event.csv'))
+    const [header] = events
+    const trace = events.find(
+      (row) => row[header.indexOf('id')] === fixture.relativeRoleEventId
+    )
+    expect(trace, 'trace de rôle du proche').toBeDefined()
+    expect(trace?.[header.indexOf('member_profile_id')]).toBe('')
+    expect(trace?.[header.indexOf('target_user_id')]).toBe(
+      fixture.relativeUserId
+    )
     await page.context().close()
   })
 
