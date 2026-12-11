@@ -687,6 +687,20 @@
       "when": 1796802580941,
       "tag": "0097_data_export_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1796925231265,
+      "tag": "0098_tidy_jack_power",
+      "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1796925240356,
+      "tag": "0099_member_data_copy_rls",
+      "breakpoints": true
     }
   ]
 }

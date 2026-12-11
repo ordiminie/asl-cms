@@ -1,6 +1,7 @@
 import {campaignScheduledJobHandlers} from '../campaign-service'
 import {dataExportScheduledJobHandlers} from '../data-export-service'
 import {emailScheduledJobHandlers} from '../email-service'
+import {memberDataCopyScheduledJobHandlers} from '../member-data-copy-service'
 import {pennylaneSyncScheduledJobHandlers} from '../pennylane-sync-service'
 import {
   RunDueScheduledJobsResult,
@@ -20,6 +21,7 @@ const scheduledJobHandlers: ScheduledJobHandlers = {
   ...pennylaneSyncScheduledJobHandlers,
   ...unpaidReminderScheduledJobHandlers,
   ...dataExportScheduledJobHandlers,
+  ...memberDataCopyScheduledJobHandlers,
 }
 
 /** Un passage : toutes les associations, ou une seule. */

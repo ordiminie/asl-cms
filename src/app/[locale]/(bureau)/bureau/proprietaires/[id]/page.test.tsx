@@ -58,6 +58,15 @@ vi.mock('../actions', () => ({
   inviteMemberProfileAction: vi.fn(),
   updateMemberProfileContactAction: vi.fn(),
 }))
+vi.mock('@/app/dal/member-data-copy-dal', () => ({
+  canProduceMemberDataCopyDal: vi.fn(async () => false),
+  getMemberDataCopyPanelDal: vi.fn(),
+}))
+vi.mock('./data-copy-actions', () => ({
+  requestMemberDataCopyAction: vi.fn(),
+  retryMemberDataCopyAction: vi.fn(),
+  recordMemberDataCopyDeliveryAction: vi.fn(),
+}))
 vi.mock('./actions', () => ({
   addMemberProfileEmailAction: vi.fn(),
   designateMemberProfileHolderAction: vi.fn(),
@@ -69,6 +78,10 @@ vi.mock('./actions', () => ({
 import {render, screen, userEvent, within} from '@/__tests__/customRender'
 import {getAssociationSettingsDal} from '@/app/dal/association-settings-dal'
 import {canManageCurrentDocumentTemplatesDal} from '@/app/dal/document-template-dal'
+import {
+  canProduceMemberDataCopyDal,
+  getMemberDataCopyPanelDal,
+} from '@/app/dal/member-data-copy-dal'
 import {getMemberDocumentsOfProfileForBureauDal} from '@/app/dal/member-document-dal'
 import {getMemberInvoicesForBureauDal} from '@/app/dal/member-invoice-dal'
 import {getMemberNotesForBureauDal} from '@/app/dal/member-note-dal'
@@ -128,6 +141,7 @@ const renderPage = async (
     facture?: string
     documents?: string
     document?: string
+    copies?: string
   } = {}
 ) => {
   const element = (await BureauMemberProfilePage({
@@ -578,5 +592,53 @@ describe('/bureau/proprietaires/[id] — « Générer un document » (s36, 3a)',
 
     await screen.findByRole('link', {name: 'Déposer un document'})
     expect(screen.queryByRole('link', {name: 'Générer un document'})).toBeNull()
+  })
+})
+
+describe('/bureau/proprietaires/[id] — copie des données (s40)', () => {
+  beforeEach(() => {
+    vi.mocked(canManageCurrentMemberProfilesDal).mockResolvedValue(true)
+    vi.mocked(getMemberDataCopyPanelDal).mockReturnValue(new Promise(() => {}))
+  })
+
+  it('sans member.data.copy : ni lecture, ni carte', async () => {
+    vi.mocked(canProduceMemberDataCopyDal).mockResolvedValue(false)
+
+    await renderPage()
+
+    expect(getMemberDataCopyPanelDal).not.toHaveBeenCalled()
+    expect(
+      screen.queryByRole('heading', {level: 2, name: 'Copie des données'})
+    ).toBeNull()
+  })
+
+  it('avec le droit : la carte est lue sans être attendue, après « Notes et échanges »', async () => {
+    vi.mocked(canProduceMemberDataCopyDal).mockResolvedValue(true)
+
+    await renderPage()
+
+    expect(getMemberDataCopyPanelDal).toHaveBeenCalledWith(
+      TENANT_ID,
+      PROFILE_ID,
+      1
+    )
+    const headings = screen
+      .getAllByRole('heading', {level: 2})
+      .map((heading) => heading.textContent)
+    expect(headings.indexOf('Copie des données')).toBeGreaterThan(
+      headings.indexOf('Notes et échanges')
+    )
+  })
+
+  it('lit la page d’historique demandée par ?copies=', async () => {
+    vi.mocked(canProduceMemberDataCopyDal).mockResolvedValue(true)
+
+    await renderPage({copies: '3'})
+
+    expect(getMemberDataCopyPanelDal).toHaveBeenCalledWith(
+      TENANT_ID,
+      PROFILE_ID,
+      3
+    )
   })
 })

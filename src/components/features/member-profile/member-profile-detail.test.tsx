@@ -1,7 +1,8 @@
 import {Activity} from 'react'
-import {beforeEach, describe, expect, it, vi} from 'vitest'
+import {beforeAll, beforeEach, describe, expect, it, vi} from 'vitest'
 
 import {act, render, screen, userEvent, within} from '@/__tests__/customRender'
+import type {MemberDataCopyPanelDTO} from '@/services/types/domain/member-data-copy-types'
 import type {MemberProfileDTO} from '@/services/types/domain/member-profile-types'
 import type {MemberParcelsDTO} from '@/services/types/domain/parcel-ownership-types'
 
@@ -141,6 +142,8 @@ type DetailInput = {
   created?: boolean
   soldParcelId?: string
   unsubscribePromise?: Promise<{createdAt: string} | null>
+  /** La copie des données (s40) ; absente : pas de droit, pas de carte. */
+  dataCopyPromise?: Promise<MemberDataCopyPanelDTO>
 }
 
 const detailOf = (input: DetailInput = {}) => (
@@ -151,6 +154,12 @@ const detailOf = (input: DetailInput = {}) => (
     created={input.created ?? false}
     soldParcelId={input.soldParcelId}
     notesPromise={RESOLVED_NOTES}
+    dataCopyPromise={input.dataCopyPromise}
+    dataCopyActions={{
+      requestAction: vi.fn(),
+      retryAction: vi.fn(),
+      deliveryAction: vi.fn(),
+    }}
     unsubscribePromise={input.unsubscribePromise ?? NOT_UNSUBSCRIBED}
     invoicesPromise={NO_INVOICES}
     invoiceSaved={false}
@@ -1401,6 +1410,47 @@ describe('MemberProfileDetail — fin d’accès après la vente (s57, écran A)
 
     expect(await within(accessCard()).findByRole('status')).toHaveTextContent(
       'L’accès de cette fiche est fermé.'
+    )
+  })
+})
+
+describe('MemberProfileDetail — carte « Copie des données » (s40)', () => {
+  const PANEL: MemberDataCopyPanelDTO = {
+    coverage: {hasHolderAccount: false, otherProfiles: []},
+    current: null,
+    history: {items: [], page: 1, pageCount: 1},
+  }
+
+  beforeAll(() => {
+    globalThis.ResizeObserver ??= class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+  })
+
+  it('sans droit (aucune promesse) : aucune carte', () => {
+    renderDetail()
+
+    expect(
+      screen.queryByRole('heading', {level: 2, name: 'Copie des données'})
+    ).toBeNull()
+  })
+
+  it('avec le droit : la carte, en dernier, après « Notes et échanges »', () => {
+    renderDetail({
+      dataCopyPromise: Object.assign(Promise.resolve(PANEL), {
+        status: 'fulfilled',
+        value: PANEL,
+      }),
+    })
+
+    const headings = screen
+      .getAllByRole('heading', {level: 2})
+      .map((heading) => heading.textContent)
+    expect(headings.at(-1)).toBe('Copie des données')
+    expect(headings.indexOf('Copie des données')).toBeGreaterThan(
+      headings.indexOf('Notes et échanges')
     )
   })
 })

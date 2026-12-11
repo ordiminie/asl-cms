@@ -1,6 +1,7 @@
 import {Suspense} from 'react'
 
 import {getMyClassifiedAdsSummaryDal} from '@/app/dal/classified-ad-dal'
+import {getMyDataCopyDal} from '@/app/dal/member-data-copy-dal'
 import {getMyMemberDocumentsDal} from '@/app/dal/member-document-dal'
 import {
   getMyContactDal,
@@ -22,6 +23,10 @@ import {
 
 import {openMyInvoicePdfAction, updateMyContactAction} from './actions'
 import {
+  requestMyDataCopyAction,
+  retryMyDataCopyAction,
+} from './data-copy-actions'
+import {
   addMyEmailAction,
   cancelMyPendingEmailAction,
   correctMyPendingEmailAction,
@@ -34,6 +39,12 @@ const EMAIL_ACTIONS = {
   updateEmailAction: updateMyEmailAction,
   correctEmailAction: correctMyPendingEmailAction,
   cancelEmailAction: cancelMyPendingEmailAction,
+}
+
+/** Les actions de « Copie de mes données » (s40). */
+const DATA_COPY_ACTIONS = {
+  requestAction: requestMyDataCopyAction,
+  retryAction: retryMyDataCopyAction,
 }
 
 /** Retour d'une propre retrogradation depuis la fiche (s14, A12). */
@@ -64,7 +75,8 @@ type DashboardPageProps = WithAuthProps & {
  * bureau (s23), `?question=envoyee` le dit dans sa carte (A2). « Documents
  * de l'association » (s31) se lit a part, dans les trois etats de l'espace ;
  * « Mes documents » (s32) aussi, sauf pour un compte sans fiche. « Petites
- * annonces » (s35a) n'existe que si le module est actif (ADR 081).
+ * annonces » (s35a) n'existe que si le module est actif (ADR 081). « Copie
+ * de mes données » (s40) se lit a part, juste avant la securite.
  */
 async function Page({user, searchParams}: DashboardPageProps) {
   const landsPromise = getMyLandsDal()
@@ -76,6 +88,7 @@ async function Page({user, searchParams}: DashboardPageProps) {
   const sharedDocumentsPromise = getMySharedDocumentsDal()
   const memberDocumentsPromise = getMyMemberDocumentsDal()
   const classifiedAdsPromise = getMyClassifiedAdsSummaryDal()
+  const dataCopyPromise = getMyDataCopyDal()
   const {role, signalement, question} = await searchParams
 
   return (
@@ -97,6 +110,8 @@ async function Page({user, searchParams}: DashboardPageProps) {
           sharedDocumentsPromise={sharedDocumentsPromise}
           memberDocumentsPromise={memberDocumentsPromise}
           classifiedAdsPromise={classifiedAdsPromise}
+          dataCopyPromise={dataCopyPromise}
+          dataCopyActions={DATA_COPY_ACTIONS}
         />
       </Suspense>
     </div>

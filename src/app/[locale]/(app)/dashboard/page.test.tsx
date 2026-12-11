@@ -95,6 +95,13 @@ vi.mock('@/app/dal/member-document-dal', () => ({
 vi.mock('@/app/dal/classified-ad-dal', () => ({
   getMyClassifiedAdsSummaryDal: vi.fn(() => Promise.resolve(undefined)),
 }))
+vi.mock('@/app/dal/member-data-copy-dal', () => ({
+  getMyDataCopyDal: vi.fn(async () => undefined),
+}))
+vi.mock('./data-copy-actions', () => ({
+  requestMyDataCopyAction: vi.fn(),
+  retryMyDataCopyAction: vi.fn(),
+}))
 vi.mock('./actions', () => ({
   updateMyContactAction: vi.fn(),
   openMyInvoicePdfAction: vi.fn(),

@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>s40 — Copie des données d’un membre (maquette de référence)</title>
+<style>
+  /* Tokens copiés de docs/design-system.md §1.1 et §1.9 — clair seul (ADR 033). Rien d'autre.
+     Les emails utilisent les hexadécimaux de §5.2 et §5.3, seuls autorisés dans ce médium. */
+  :root {
+    --radius: 0.5rem;
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.22 0.015 250);
+    --card: oklch(1 0 0);
+    --muted: oklch(0.972 0.005 240);
+    --muted-foreground: oklch(0.45 0.02 245);
+    --border: oklch(0.9 0.008 245);
+    --input: oklch(0.66 0.014 245);
+    --ring: oklch(0.55 0.11 235);
+    --primary: oklch(0.35 0.06 240);
+    --primary-foreground: oklch(0.985 0.003 240);
+    --secondary: oklch(0.965 0.006 240);
+    --secondary-foreground: oklch(0.3 0.02 245);
+    --destructive: oklch(0.48 0.17 27);
+    --destructive-foreground: oklch(0.99 0.01 27);
+    --destructive-text: oklch(0.48 0.17 27);
+    --link: oklch(0.45 0.13 250);
+    --overlay: oklch(0.22 0.015 250 / 0.5);
+    --table-stripe: oklch(0.99 0.002 250);
+    --accent-hue: 195;
+    --accent-solid: oklch(0.55 0.1 var(--accent-hue));
+    --sidebar: oklch(0.985 0.004 250);
+    --sidebar-foreground: oklch(0.26 0.015 250);
+    --sidebar-accent: oklch(0.93 0.012 245);
+    --sidebar-border: oklch(0.91 0.008 245);
+    --font-sans: 'Public Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--muted); color: var(--foreground); font-family: var(--font-sans); font-size: 17px; line-height: 1.6; }
+  p { margin: 0; }
+  .doc { max-width: 1232px; margin: 0 auto; padding: 32px 16px 64px; }
+  .doc > header h1 { font-family: var(--font-serif); font-size: 34px; line-height: 1.15; font-weight: 600; margin: 0 0 8px; text-wrap: pretty; }
+  .doc > header p { margin: 0 0 8px; max-width: 68ch; }
+  .part { font-family: var(--font-serif); font-size: 26px; line-height: 1.2; font-weight: 600; margin: 64px 0 0; padding-top: 16px; border-top: 1px solid var(--border); }
+  .state { margin-top: 48px; }
+  .state-label { font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted-foreground); margin: 0 0 4px; }
+  .state h3.state-title { font-family: var(--font-serif); font-size: 20px; line-height: 1.3; font-weight: 600; margin: 0 0 8px; text-wrap: pretty; }
+  .state .note { font-size: 15px; color: var(--muted-foreground); max-width: 68ch; margin: 0 0 16px; }
+  .frames { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+  .frame { container-type: inline-size; background: var(--background); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; position: relative; }
+  .frame.desktop { flex: 1 1 100%; max-width: 1232px; min-width: 0; }
+  .frame.mobile { flex: 0 1 390px; width: 390px; max-width: 100%; }
+  .frame-cap { font-size: 15px; color: var(--muted-foreground); padding: 4px 16px; border-bottom: 1px solid var(--border); background: var(--muted); overflow-wrap: anywhere; }
+  .data { font-family: var(--font-mono); font-size: 15px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .tbd { border-bottom: 2px dotted var(--muted-foreground); }
+  .elided { font-size: 15px; color: var(--muted-foreground); border: 1px dashed var(--input); border-radius: 8px; padding: 12px 16px; }
+
+  .mark { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .mono-square { width: 34px; height: 34px; border-radius: 8px; background: var(--accent-solid); color: var(--primary-foreground); font-family: var(--font-serif); font-weight: 600; font-size: 15px; display: grid; place-items: center; flex-shrink: 0; }
+  .mono-square.pub { width: 44px; height: 44px; font-size: 17px; }
+  .mark-name { font-family: var(--font-serif); font-weight: 600; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 16px; border-radius: 8px; font-size: 16px; font-weight: 600; font-family: var(--font-sans); border: 1px solid transparent; white-space: nowrap; flex-shrink: 0; }
+  .btn-default { background: var(--primary); color: var(--primary-foreground); }
+  .btn-outline { background: var(--background); color: var(--foreground); border-color: var(--input); }
+  .btn[aria-disabled="true"] { opacity: 0.5; }
+  .btn-menu { height: 44px; padding: 0 12px; }
+  .ico { width: 20px; height: 20px; flex-shrink: 0; }
+  .ico16 { width: 16px; height: 16px; flex-shrink: 0; }
+  a.lnk { color: var(--link); text-decoration: underline; text-underline-offset: 4px; }
+
+  /* Espace membre — en-tête de §3.12, colonne max-w-[1000px] */
+  .ms-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 24px; border-bottom: 1px solid var(--border); background: var(--background); }
+  .ms { max-width: 1000px; margin: 0 auto; padding: 32px 24px 48px; display: flex; flex-direction: column; gap: 24px; }
+  .marker { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 15px; }
+  .marker .ico16 { color: var(--primary); }
+  .marker span { color: var(--muted-foreground); }
+  .ms h1 { font-family: var(--font-serif); font-size: 34px; line-height: 1.15; font-weight: 600; margin: 0; text-wrap: pretty; }
+
+  /* Back-office — barre latérale 248 px → tiroir sous lg */
+  .bo { display: flex; min-height: 480px; position: relative; }
+  .bo-side { width: 248px; flex-shrink: 0; background: var(--sidebar); color: var(--sidebar-foreground); border-right: 1px solid var(--sidebar-border); padding: 24px 16px; font-size: 16px; }
+  .bo-side .mark { margin-bottom: 24px; padding: 0 4px; }
+  .bo-side .grp { font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted-foreground); margin: 16px 12px 4px; }
+  .bo-side .item { padding: 0 12px; height: 44px; display: flex; align-items: center; border-radius: 8px; }
+  .bo-side .item.active { background: var(--sidebar-accent); font-weight: 600; }
+  .bo-wrap { flex: 1 1 auto; min-width: 0; }
+  .bo-top { display: none; align-items: center; justify-content: space-between; gap: 12px; height: 64px; padding: 0 16px; background: var(--sidebar); border-bottom: 1px solid var(--border); }
+  .page { width: 100%; max-width: 960px; padding: 24px 32px 48px; display: flex; flex-direction: column; gap: 16px; }
+  .crumb { font-size: 15px; color: var(--muted-foreground); }
+  .crumb b { color: var(--foreground); font-weight: 400; }
+  .page h1 { font-family: var(--font-serif); font-size: 34px; line-height: 1.15; font-weight: 600; margin: 0; text-wrap: pretty; }
+
+  .card { border: 1px solid var(--border); border-radius: 8px; background: var(--card); padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .card-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .card h2 { font-family: var(--font-serif); font-size: 20px; line-height: 1.3; font-weight: 600; margin: 0; }
+  .card.bureau h2 { font-size: 24px; }
+  .card h3 { font-size: 17px; line-height: 1.3; font-weight: 600; margin: 0; }
+  .meta { font-size: 15px; line-height: 1.5; color: var(--muted-foreground); }
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  hr.sep { border: 0; border-top: 1px solid var(--border); margin: 0; }
+
+  .badge { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 15px; font-weight: 500; white-space: nowrap; border: 1px solid transparent; }
+  .badge-secondary { background: var(--secondary); color: var(--secondary-foreground); border-color: var(--border); }
+  .badge-outline { background: var(--background); color: var(--muted-foreground); border-color: var(--input); }
+  .badge-destructive { background: var(--destructive); color: var(--destructive-foreground); }
+
+  dl.pairs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 24px; margin: 0; }
+  dl.pairs div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  dl.pairs dt { font-size: 15px; color: var(--muted-foreground); }
+  dl.pairs dd { margin: 0; font-family: var(--font-mono); font-size: 17px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  dl.pairs dd.txt { font-family: var(--font-sans); }
+
+  .alert { display: flex; gap: 12px; border-radius: 8px; padding: 16px; border: 1px solid var(--border); background: var(--background); }
+  .alert .ico { color: var(--primary); margin-top: 4px; }
+  .alert.err { border: 2px solid var(--destructive); }
+  .alert.err .ico { color: var(--destructive-text); }
+  .alert.muted { background: var(--muted); }
+  .alert.muted .ico { color: var(--muted-foreground); }
+  .alert strong { font-weight: 700; display: block; }
+  .alert .body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .alert ul { margin: 4px 0 0; padding-left: 20px; }
+
+  ul.plan { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  ul.plan li { padding-left: 12px; border-left: 2px solid var(--border); }
+
+  /* Formulaire — §3.1, champ date §3.9 */
+  .field { display: flex; flex-direction: column; gap: 8px; max-width: 360px; }
+  .field label, fieldset legend { font-size: 16px; font-weight: 500; line-height: 1.4; }
+  .date { display: flex; align-items: center; justify-content: space-between; height: 48px; padding: 0 12px; border: 1px solid var(--input); border-radius: 8px; font-family: var(--font-mono); font-weight: 500; font-size: 17px; font-variant-numeric: tabular-nums; background: var(--background); }
+  .date .ico { color: var(--muted-foreground); }
+  .date.bad { border: 2px solid var(--destructive); }
+  .field .help { font-size: 15px; color: var(--muted-foreground); }
+  .field .fmsg { font-size: 16px; font-weight: 500; color: var(--destructive-text); }
+  fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .radio { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+  .radio i { width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--input); display: grid; place-items: center; flex-shrink: 0; }
+  .radio i.on { border: 2px solid var(--primary); }
+  .radio i.on::after { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--primary); }
+
+  /* Tableau du bureau → cartes empilées sous 640 px (§3.5) */
+  table.tbl { width: 100%; border-collapse: collapse; font-size: 17px; }
+  table.tbl th { background: var(--muted); font-size: 15px; font-weight: 600; text-align: left; padding: 0 12px; height: 44px; }
+  table.tbl td.data { white-space: nowrap; }
+  table.tbl td { height: 56px; padding: 8px 12px; border-top: 1px solid var(--border); vertical-align: middle; }
+  table.tbl tr:nth-child(even) td { background: var(--table-stripe); }
+  .rows { display: none; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+  .rows li { border: 1px solid var(--border); border-radius: 8px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+  .rows .rt { display: flex; flex-direction: column; gap: 8px; font-weight: 600; }
+  .rows dl { margin: 0; display: flex; flex-direction: column; gap: 4px; }
+  .rows dl div { display: flex; gap: 8px; flex-wrap: wrap; }
+  .rows dt { font-size: 15px; color: var(--muted-foreground); }
+  .rows dd { margin: 0; }
+
+  .sk { background: var(--muted); border-radius: 4px; height: 20px; }
+
+  /* dialog — §2.1, voile --overlay, ancré en bas sous 640 px (§3.11) */
+  .veil { position: absolute; inset: 0; background: var(--overlay); display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .dlg { background: var(--background); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1); /* shadow-lg */ width: 100%; max-width: 520px; padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+  .dlg h2 { font-size: 20px; line-height: 1.3; font-weight: 600; margin: 0; }
+
+  /* Email — 600 px, hexadécimaux de §5.3 (clair) et §5.2 (jumelles sombres) */
+  .mailbox { container-type: inline-size; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--background); flex: 0 1 600px; width: 600px; max-width: 100%; }
+  .mailbox.narrow { flex: 0 1 390px; width: 390px; }
+  .mail { font-family: Helvetica, Arial, sans-serif; font-size: 17px; line-height: 1.6; background: #FFFFFF; color: #1B1E26; }
+  .mail .mh { background: #E8F5F8; border-bottom: 3px solid #17849B; padding: 16px 40px; display: flex; align-items: center; gap: 12px; font-family: Georgia, serif; font-size: 20px; font-weight: 600; color: #185A66; }
+  .mail .mh .lg { width: 36px; height: 36px; border-radius: 8px; background: #17849B; color: #FFFFFF; display: grid; place-items: center; font-size: 15px; flex-shrink: 0; }
+  .mail .mb { padding: 32px 40px; }
+  .mail h1 { font-family: Georgia, serif; font-size: 24px; font-weight: 600; margin: 0 0 20px; line-height: 1.3; }
+  .mail p { margin: 0 0 20px; }
+  .mail .mbtn { display: inline-block; background: #2C3F63; color: #FFFFFF; font-weight: 600; padding: 14px 24px; border-radius: 8px; text-decoration: none; margin: 0 0 12px; }
+  .mail .murl { color: #2B57A8; text-decoration: underline; word-break: break-all; }
+  .mail .mf { background: #F6F7F8; color: #52565E; padding: 16px 40px; font-size: 14px; line-height: 1.6; }
+  .mail.dark { background: #171A1E; color: #E8EBEF; }
+  .mail.dark .mb, .mail.dark .mf { background: #171A1E; }
+  .mail.dark .mf { color: #9DA6AE; border-top: 1px solid #32363A; }
+  .mail.dark .mbtn { background: #2063B0; color: #FFFFFF; }
+  .mail.dark .murl { color: #8CC3FC; }
+  .mail .subj { padding: 8px 16px; border-bottom: 1px solid #DFE1E5; font-size: 14px; background: #FFFFFF; color: #52565E; }
+  .mail.dark .subj { background: #171A1E; color: #9DA6AE; border-color: #32363A; }
+  .mail .subj b { color: #1B1E26; }
+  .mail.dark .subj b { color: #E8EBEF; }
+  @container (max-width: 500px) {
+    .mail .mh, .mail .mb, .mail .mf { padding-left: 20px; padding-right: 20px; }
+  }
+
+  @container (max-width: 1023px) {
+    .bo-side { display: none; }
+    .bo-top { display: flex; }
+    dl.pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ms-top { padding: 16px; }
+    .ms { padding: 24px 16px 48px; }
+  }
+  @container (max-width: 640px) {
+    .page { padding: 24px 16px 48px; }
+    .card { padding: 16px; }
+    .actions { flex-direction: column; align-items: stretch; }
+    .actions .btn { width: 100%; height: 56px; font-size: 17px; }
+    .ms-top { padding: 12px 16px; }
+    .ms-top .btn { height: 56px; }
+    dl.pairs { grid-template-columns: minmax(0, 1fr); }
+    .field { max-width: none; }
+    .date { height: 56px; font-size: 18px; }
+    table.tbl { display: none; }
+    .rows { display: flex; }
+    .veil { align-items: flex-end; padding: 0; }
+    .dlg { max-width: none; border-radius: 12px 12px 0 0; padding: 16px; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-circle-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+</svg>
+
+<div class="doc">
+<header>
+  <p class="state-label">Maquette de référence — ne pas copier en production</p>
+  <h1>s40 — Obtenir la copie de ses propres données</h1>
+  <p>Association fictive « Rives Vertes » (RV, teinte 195). Trois surfaces : la carte « Copie de mes données » de l’espace membre (<span class="data">/dashboard</span>), la carte « Copie des données » de la fiche d’un propriétaire dans l’espace bureau (<span class="data">/bureau/proprietaires/[id]</span>), et l’email « copie prête ». Données fictives ; aujourd’hui = 10/12/2026, conservation de l’archive = 7 jours (paramètre <span class="data">export.archive_retention_days</span>, celui de s38).</p>
+  <p style="font-size:15px;color:var(--muted-foreground)">Chaque planche d’écran : cadre ordinateur, puis le même contenu en cadre mobile 390 px (copie automatique, mise en page par requête de conteneur). Clair seul (ADR 033) ; seul l’email a sa jumelle sombre forcée (§5.2). Les valeurs <span class="tbd">soulignées en pointillé</span> dépendent d’un point à confirmer au plan. Les blocs en tirets résument les cartes existantes, inchangées.</p>
+</header>
+
+<h2 class="part">1 · Espace membre — carte « Copie de mes données »</h2>
+
+<section class="state">
+  <p class="state-label">Planche M1 · vide — aucune copie demandée (titulaire de deux fiches)</p>
+  <h3 class="state-title">Un propriétaire de deux terrains, dont un vendu il y a deux mois</h3>
+  <p class="note">Ce qui manque et l’action pour le combler (§3.2). La carte dit ce que contient la copie, les fiches qu’elle couvre (toutes celles dont ce compte est l’adresse titulaire, critère 3), la limite d’une fiche en délai après la vente (avant la vente seulement, ADR 075 §5), et où obtenir le fil du bureau (critère 2) : alert neutre fond muted + Info. Bouton outline, comme les autres actions des cartes de l’espace. Au clic : « Demande en cours… », désactivé, largeur conservée (§2.1), puis M3.</p>
+  <div class="frames"><div class="frame desktop" data-plate="M1"></div></div>
+</section>
+
+<section class="state">
+  <p class="state-label">Planche M2 · vide — un proche, adresse supplémentaire sur la fiche d’un parent</p>
+  <h3 class="state-title">Le proche voit la fiche de sa mère dans l’espace, mais sa copie ne la contient pas</h3>
+  <p class="note">Recherche, question 9 et piège 1 : un compte qui n’est titulaire d’aucune fiche reçoit les seules données de son compte (nom, adresse de connexion, invitation, ouvertures « à sa place »), jamais une ligne de la fiche du parent. La carte le dit avant le clic, en nommant la fiche et sa titulaire. Un compte titulaire d’une fiche et proche sur une autre lit la liste M1 suivie de cette phrase pour l’autre fiche.</p>
+  <div class="frames"><div class="frame desktop" data-plate="M2"></div></div>
+</section>
+
+<section class="state">
+  <p class="state-label">Planche M3 · chargement — copie en préparation</p>
+  <h3 class="state-title">Juste après la demande : la copie se prépare en arrière-plan</h3>
+  <p class="note">alert neutre CircleCheck (succès, §3.2), role="status", dans la carte, qui disparaît au rechargement. Badge secondary « En préparation » (§3.23). Aucune barre de progression : la source ne compte rien. Le bouton de demande n’est pas rendu tant qu’une copie est en préparation (une à la fois par demandeur, à confirmer au plan).</p>
+  <div class="frames"><div class="frame desktop" data-plate="M3"></div></div>
+</section>
+
+<section class="state">
+  <p class="state-label">Planche M4 · succès — copie prête</p>
+  <h3 class="state-title">La copie est prête : le membre la télécharge</h3>
+  <p class="note">Badge outline « Prête ». « Télécharger ma copie » (Download 20 px) mène à la route authentifiée en flux, jamais à un chemin de fichier. Le premier téléchargement réussi est la livraison (arbitrage du 10/12) : la carte le dit sobrement. Après ce téléchargement, la ligne « Téléchargée le » s’ajoute aux paires, badge inchangé. Variante expirée (non dessinée) : badge outline « Expirée », « Votre copie du 10/12/2026 a été supprimée. », puis « Demander une nouvelle copie ».</p>
+  <div class="frames"><div class="frame desktop" data-plate="M4"></div></div>
+</section>
+
+<section class="state">
+  <p class="state-label">Planche M5 · erreur — la préparation a échoué</p>
+  <h3 class="state-title">La copie n’a pas pu être préparée</h3>
+  <p class="note">alert destructive 2 px, role="alert" : ce qui s’est passé, ce qui est perdu (rien), l’action suivante (§3.2). Variante à la demande (l’action serveur échoue) : même alert en tête de la carte, « Votre demande n’a pas pu être enregistrée. Aucune copie n’a été demandée. Réessayez dans un instant. », la carte restant dans son état précédent.</p>
+  <div class="frames"><div class="frame desktop" data-plate="M5"></div></div>
+</section>
+
+<section class="state">
+  <p class="state-label">Planche M6 · chargement — lecture de l’état</p>
+  <h3 class="state-title">Ouverture de l’espace : la carte attend la lecture de son état</h3>
+  <p class="note">Exception de §3.23 : titre rendu, lignes skeleton, aria-busy="true", aucun bouton tant que l’état n’est pas lu. Le reste de l’espace n’attend pas cette carte (son propre Suspense).</p>
+  <div class="frames"><div class="frame desktop" data-plate="M6"></div></div>
+</section>
+
+<h2 class="part">2 · Espace bureau — fiche d’un propriétaire, carte « Copie des données »</h2>
+
+<section class="state">
+  <p class="state-label">Planche B1 · vide — aucune demande enregistrée pour cette fiche</p>
+  <h3 class="state-title">Une demande arrive par courrier : le bureau la saisit et produit la copie complète</h3>
+  <p class="note">Carte en dernier sur la fiche, après « Notes et échanges » (la copie les contient). Deux champs dans la carte : « Demande reçue le » (champ date §3.9, pré-rempli à aujourd’hui, jamais dans le futur, arbitrage du 10/12) et « Reçue par » (radio-group à deux options, vocabulaire du fil s24). Le compte titulaire réunit une autre fiche : la carte l’annonce avant le clic (recherche, question 8). Bouton outline, comme les autres actions de la fiche. Sans le droit de produire la copie : la carte n’est pas rendue, comme « Notes et échanges » sans son droit.</p>
+  <div class="frames"><div class="frame desktop" data-plate="B1"></div></div>
+</section>
+
+<section class="state">
+  <p class="state-label">Planche B2 · erreur de saisie — fiche sans compte, date dans le futur</p>
+  <h3 class="state-title">La date saisie est postérieure à aujourd’hui</h3>
+  <p class="note">Résumé d’erreurs ancré (alert destructive 2 px, titre en 700, lien d’ancrage), bordure 2 px et message sous le champ, rendus aussi par le serveur (§3.1, §3.9). Fiche sans compte : la copie couvre cette fiche seule, et la phrase de couverture le dit.</p>
+  <div class="frames"><div class="frame desktop" data-plate="B2"></div></div>
+</section>
+
+<section class="state">
+  <p class="state-label">Planche B3 · chargement — copie en préparation</p>
+  <h3 class="state-title">Juste après le clic : la demande est tracée, la copie se prépare</h3>
+  <p class="note">alert de succès dans la carte. Paires : la date de réception saisie et la date d’enregistrement conservée à côté (arbitrage du 10/12), le canal, l’auteur. Le formulaire n’est pas rendu pendant la préparation. L’historique gagne sa ligne dès l’enregistrement.</p>
+  <div class="frames"><div class="frame desktop" data-plate="B3"></div></div>
+</section>
+
+<section class="state">
+  <p class="state-label">Planche B4 · succès — copie prête, à remettre</p>
+  <h3 class="state-title">Le bureau télécharge la copie, puis la remet au membre</h3>
+  <p class="note">Télécharger n’est pas remettre : le délai légal court jusqu’à la remise au membre (arbitrage du 10/12). Deux actions outline : « Télécharger la copie » et « Marquer comme remise », qui ouvre le dialog B5. Phrase meta sur la vérification d’identité (note agentique de la story).</p>
+  <div class="frames"><div class="frame desktop" data-plate="B4"></div></div>
+</section>
+
+<section class="state">
+  <p class="state-label">Planche B5 · saisie — marquer la copie comme remise</p>
+  <h3 class="state-title">Le dialog de remise : une date, un mode</h3>
+  <p class="note">dialog à deux champs (limite de §2.1) : « Remise le » (pré-rempli à aujourd’hui, ni dans le futur ni avant la date de réception) et « Remise » (radio-group « Par courrier » / « En main propre », à confirmer au plan). Bouton default de la boîte « Enregistrer la remise », « Annuler » écrit, Échap ferme ; sous 640 px ancré en bas, boutons empilés 56 px, le principal en premier (§3.11). Pas d’alert-dialog : rien d’irréversible n’est supprimé.</p>
+  <div class="frames"><div class="frame desktop" data-plate="B5"></div></div>
+</section>
+
+<section class="state">
+  <p class="state-label">Planche B6 · succès — copie remise, historique complet</p>
+  <h3 class="state-title">La preuve du délai : réception, préparation, remise</h3>
+  <p class="note">alert de succès « Remise enregistrée. ». Badge outline « Remise ». L’historique liste chaque demande de la fiche, en ligne comprise (premier téléchargement par le membre), de la plus récente à la plus ancienne : la trace de chaque demande est conservée même quand une archive est remplacée. Sous 640 px, l’historique passe en cartes empilées (§3.5). Le formulaire revient pour une nouvelle demande.</p>
+  <div class="frames"><div class="frame desktop" data-plate="B6"></div></div>
+</section>
+
+<section class="state">
+  <p class="state-label">Planche B7 · erreur — la préparation a échoué</p>
+  <h3 class="state-title">La copie n’a pas pu être préparée ; la demande reste tracée</h3>
+  <p class="note">alert destructive 2 px. La demande enregistrée n’est pas perdue : la relance garde sa date de réception. Badge destructive « En échec » dans la carte et dans l’historique.</p>
+  <div class="frames"><div class="frame desktop" data-plate="B7"></div></div>
+</section>
+
+<section class="state">
+  <p class="state-label">Planche B8 · chargement — lecture de l’état</p>
+  <h3 class="state-title">Ouverture de la fiche : la carte attend son état</h3>
+  <p class="note">Même exception de §3.23 qu’en M6 : titre, lignes skeleton, aria-busy="true", aucun champ ni bouton (skeleton jamais sur un formulaire, §2.1 : le formulaire n’est rendu qu’une fois l’état lu).</p>
+  <div class="frames"><div class="frame desktop" data-plate="B8"></div></div>
+</section>
+
+<h2 class="part">3 · Email « copie prête »</h2>
+
+<section class="state">
+  <p class="state-label">Planche E1 · copie demandée en ligne — email au membre</p>
+  <h3 class="state-title">Clair 600 px, jumelle sombre forcée (§5.2), client mobile 390 px</h3>
+  <p class="note">Gabarit de s38 (en-tête accent, corps, pied muted), plus un bouton en table doublé de l’URL en clair (§5.1). Le lien mène à l’espace membre, connexion requise, jamais au fichier (recherche, piège 12). Pied : forme du transactionnel (§5.4), l’envoi répond à une demande de la personne. Reportable au lendemain si le budget du jour est épuisé (s52) : rien ne change à l’écran, la carte dit « Prête » dès que l’archive l’est.</p>
+  <div class="frames" data-mail="member"></div>
+</section>
+
+<section class="state">
+  <p class="state-label">Planche E2 · copie produite par le bureau — email au membre du bureau qui l’a demandée</p>
+  <h3 class="state-title">Même gabarit, texte du bureau</h3>
+  <p class="note">Recherche, question 7 : pour une copie du bureau, l’email part au demandeur du bureau, jamais au membre. Le lien mène à la fiche, session du bureau requise. Le corps rappelle que la remise reste à enregistrer.</p>
+  <div class="frames" data-mail="bureau"></div>
+</section>
+</div>
+
+<script>
+  function ico(id, cls) { return '<svg class="' + (cls || 'ico') + '" aria-hidden="true"><use href="#i-' + id + '"/></svg>'; }
+
+  /* ---------- Espace membre ---------- */
+  var MS_TOP = '<div class="ms-top"><div class="mark"><div class="mono-square pub" role="img" aria-label="Monogramme de l’association Rives Vertes">RV</div><span class="mark-name">Rives Vertes</span></div><span class="btn btn-outline">' + ico('logout') + 'Se déconnecter</span></div>';
+  function msShell(cap, marker, name, card) {
+    return '<div class="frame-cap">' + cap + '</div>' + MS_TOP + '<main class="ms">' +
+      '<p class="marker">' + ico('lock', 'ico16') + '<strong>Espace personnel</strong><span>' + marker + '</span></p>' +
+      '<h1>Bonjour ' + name + '</h1>' +
+      '<div class="elided">Cartes existantes de l’espace, inchangées : Mes terrains, Ma consommation d’eau, Mes factures, Mes documents, Documents de l’association, Mes coordonnées, Mes adresses email, Mes signalements, Une question pour le bureau ?</div>' +
+      card +
+      '<section class="card"><h2>Sécurité de mon compte</h2><p class="meta">Carte existante, inchangée.</p></section>' +
+      '</main>';
+  }
+  function memberCard(badge, body, busy) {
+    return '<section class="card"' + (busy ? ' aria-busy="true"' : '') + ' aria-labelledby="mc-h"><div class="card-head"><h2 id="mc-h">Copie de mes données</h2>' + (badge || '') + '</div>' + body + '</section>';
+  }
+  var CONTENT = '<p>Obtenez une copie de tout ce que l’association conserve sur vous : coordonnées, parcelles et relevés d’eau, factures, documents, questions au bureau, signalements, campagnes reçues.</p>' +
+    '<p class="meta">Un fichier ZIP : des tableaux qui s’ouvrent dans un tableur (CSV), vos documents d’origine, et un fichier README qui explique chaque tableau.</p>';
+  var S24 = '<div class="alert muted">' + ico('info') + '<div class="body"><p>Les notes et échanges que le bureau consigne sur votre fiche n’y figurent pas. Pour les obtenir, adressez-vous au bureau : <a class="lnk" href="#">écrire au bureau</a>.</p></div></div>';
+  var COVER2 = '<p>Elle couvre vos 2 terrains :</p><ul class="plan">' +
+    '<li><b>Jean Morel</b> — parcelles <span class="data">12</span> et <span class="data">14</span></li>' +
+    '<li><b>SCI du Moulin</b> — parcelle <span class="data">31</span>, vendue le <span class="data">14/10/2026</span> : seulement les données d’avant la vente</li></ul>';
+  var NOTIFY = '<p class="meta">La préparation peut prendre quelques minutes. Nous vous enverrons un email quand votre copie sera prête.</p>';
+  function pairs(list) {
+    return '<dl class="pairs">' + list.map(function (p) { return '<div><dt>' + p[0] + '</dt><dd' + (p[2] ? ' class="txt"' : '') + '>' + p[1] + '</dd></div>'; }).join('') + '</dl>';
+  }
+  var MK2 = '· 2 terrains · Parcelles 12 et 14';
+
+  /* ---------- Espace bureau ---------- */
+  var SITE = ['Pages', 'Page d’accueil', 'Actualités', 'Analyses d’eau', 'Navigation', 'Messages reçus', 'Signalements', 'Membres du bureau', 'Bandeau d’alerte'];
+  var ASSO = ['Propriétaires', 'Questions des membres', 'Documents', 'Documents nominatifs', 'Groupes', 'Campagnes', 'Envois', 'Réglages'];
+  var MARK = '<div class="mark"><div class="mono-square" role="img" aria-label="Monogramme de l’association Rives Vertes">RV</div><span class="mark-name">Rives Vertes</span></div>';
+  function nav() {
+    function item(x) { return '<div class="item' + (x === 'Propriétaires' ? ' active" aria-current="page' : '') + '">' + x + '</div>'; }
+    return '<div class="grp">Le site</div>' + SITE.map(item).join('') + '<div class="grp">L’association</div>' + ASSO.map(item).join('') + '<div class="item" style="color:var(--muted-foreground)">…</div>';
+  }
+  function boShell(cap, name, card, overlay) {
+    return '<div class="frame-cap">' + cap + '</div><div class="bo">' +
+      '<nav class="bo-side" aria-label="Menu du bureau">' + MARK + nav() + '</nav>' +
+      '<div class="bo-wrap"><div class="bo-top">' + MARK + '<span class="btn btn-outline btn-menu">' + ico('menu') + 'Menu</span></div>' +
+      '<main class="page"><nav class="crumb" aria-label="Fil d’Ariane">Propriétaires › <b aria-current="page">' + name + '</b></nav>' +
+      '<h1>' + name + '</h1>' +
+      '<div class="elided">Cartes existantes de la fiche, inchangées : Coordonnées, Adresses email, Accès à l’espace membre, Rôle, Parcelles, Facturation, Factures, Documents, Notes et échanges.</div>' +
+      card + '</main></div>' + (overlay || '') + '</div>';
+  }
+  function bureauCard(badge, body, busy) {
+    return '<section class="card bureau"' + (busy ? ' aria-busy="true"' : '') + ' aria-labelledby="bc-h"><div class="card-head"><h2 id="bc-h">Copie des données</h2>' + (badge || '') + '</div>' + body + '</section>';
+  }
+  var B_INTRO = '<p>Pour un membre qui demande ses données par courrier ou en personne, avec ou sans compte. La copie est complète : elle contient aussi les notes et échanges du bureau sur cette fiche.</p>';
+  var B_COVER = '<p>Le compte titulaire de cette fiche réunit aussi : <b>SCI du Moulin</b> (parcelle <span class="data">31</span>). <span class="tbd">La copie couvrira les deux fiches.</span></p>';
+  var B_COVER_NONE = '<p>Cette fiche n’a pas de compte : la copie couvre cette fiche seule.</p>';
+  function dateField(id, label, value, help, error) {
+    return '<div class="field"><label for="' + id + '">' + label + '</label>' +
+      '<div class="date' + (error ? ' bad' : '') + '" id="' + id + '"><span>' + value + '</span>' + ico('calendar') + '</div>' +
+      (error ? '<p class="fmsg">' + error + '</p>' : '') + '<p class="help">' + help + '</p></div>';
+  }
+  function radios(legend, opts, on) {
+    return '<fieldset><legend>' + legend + '</legend>' + opts.map(function (o, i) { return '<span class="radio"><i class="' + (i === on ? 'on' : '') + '"></i>' + o + '</span>'; }).join('') + '</fieldset>';
+  }
+  function bForm(error) {
+    return '<hr class="sep"><h3>Nouvelle demande</h3>' +
+      dateField('recv', 'Demande reçue le', error ? '24/12/2026' : '10/12/2026', 'Date de réception du courrier ou de la visite : le délai légal court à partir de ce jour.', error ? 'La date de réception ne peut pas être après aujourd’hui.' : '') +
+      '<span class="tbd" style="align-self:flex-start;border:0">' + radios('Reçue par', ['Courrier', 'En personne'], 0) + '</span>' +
+      '<div class="actions"><span class="btn btn-outline">Produire la copie complète</span></div>' +
+      '<p class="meta">Vérifiez l’identité du demandeur avant de lui remettre la copie.</p>';
+  }
+  function history(rows) {
+    if (!rows.length) return '<hr class="sep"><h3>Historique des demandes</h3><p>Aucune demande enregistrée pour cette fiche.</p>';
+    var head = ['Demande reçue le', 'Canal', 'Prête le', 'Remise le', 'État'];
+    var t = '<table class="tbl"><caption class="meta" style="text-align:left;caption-side:top;padding-bottom:8px">De la plus récente à la plus ancienne</caption><thead><tr>' + head.map(function (h) { return '<th scope="col">' + h + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      rows.map(function (r) { return '<tr><td class="data" style="font-size:17px">' + r[0] + '</td><td>' + r[1] + '</td><td class="data" style="font-size:17px">' + r[2] + '</td><td>' + r[3] + '</td><td>' + r[4] + '</td></tr>'; }).join('') + '</tbody></table>';
+    var c = '<ul class="rows">' + rows.map(function (r) {
+      return '<li><div class="rt"><span>Demande reçue le <span class="data" style="font-size:17px">' + r[0] + '</span></span><span>' + r[4] + '</span></div><dl>' +
+        '<div><dt>Canal</dt><dd>' + r[1] + '</dd></div><div><dt>Prête le</dt><dd class="data" style="font-size:17px">' + r[2] + '</dd></div><div><dt>Remise le</dt><dd>' + r[3] + '</dd></div></dl></li>';
+    }).join('') + '</ul>';
+    return '<hr class="sep"><h3>Historique des demandes</h3>' + t + c;
+  }
+  var DASH = '<span class="meta">—</span>';
+  var ONLINE_ROW = ['02/03/2026', 'En ligne, par le membre', '02/03/2026', '<span class="data" style="font-size:17px">02/03/2026</span> <span class="meta">téléchargée</span>', '<span class="badge badge-outline">Remise</span>'];
+
+  var SUCCESS = function (t, d) { return '<div class="alert" role="status">' + ico('circle-check') + '<div class="body"><strong>' + t + '</strong><p>' + d + '</p></div></div>'; };
+  var ERR = function (t, d) { return '<div class="alert err" role="alert">' + ico('alert') + '<div class="body"><strong>' + t + '</strong><p>' + d + '</p></div></div>'; };
+
+  var plates = {
+    M1: function () {
+      return msShell('Ordinateur · /dashboard · titulaire de deux fiches, aucune copie', MK2, 'Jean Morel',
+        memberCard('', CONTENT + COVER2 + S24 + NOTIFY + '<div class="actions"><span class="btn btn-outline">Demander ma copie</span></div>'));
+    },
+    M2: function () {
+      return msShell('Ordinateur · /dashboard · proche, adresse supplémentaire sur la fiche de sa mère', '· Parcelle 8', 'Claire Lenoir',
+        memberCard('', CONTENT.replace('Obtenez une copie de tout ce que l’association conserve sur vous', 'Obtenez une copie de ce que l’association conserve sur votre compte') +
+          '<div class="alert muted">' + ico('info') + '<div class="body"><p>Votre adresse est une adresse supplémentaire sur la fiche de <b>Lucie Lenoir</b>. Votre copie contiendra seulement les données de votre compte : votre nom, votre adresse email, vos invitations et connexions. Les données de cette fiche s’obtiennent par sa titulaire, ou auprès du bureau : <a class="lnk" href="#">écrire au bureau</a>.</p></div></div>' +
+          NOTIFY + '<div class="actions"><span class="btn btn-outline">Demander ma copie</span></div>'));
+    },
+    M3: function () {
+      return msShell('Ordinateur · /dashboard · titulaire, juste après la demande', MK2, 'Jean Morel',
+        memberCard('<span class="badge badge-secondary">En préparation</span>',
+          SUCCESS('Demande enregistrée.', 'Votre copie se prépare. Vous pouvez quitter cette page : nous vous enverrons un email quand elle sera prête.') +
+          pairs([['Demandée le', '10/12/2026 à 09:14']]) +
+          '<p>Votre copie se prépare en arrière-plan. Elle couvrira vos 2 terrains.</p>' + S24));
+    },
+    M4: function () {
+      return msShell('Ordinateur · /dashboard · titulaire, copie prête', MK2, 'Jean Morel',
+        memberCard('<span class="badge badge-outline">Prête</span>',
+          pairs([['Demandée le', '10/12/2026 à 09:14'], ['Prête le', '10/12/2026 à 09:21'], ['Taille', '18 Mo'], ['Disponible jusqu’au', '17/12/2026']]) +
+          '<p class="meta">Fichier <span class="data">copie-donnees-2026-12-10.zip</span></p>' +
+          '<div class="actions"><span class="btn btn-outline">' + ico('download') + 'Télécharger ma copie</span></div>' +
+          '<p class="meta">Votre premier téléchargement est noté : il atteste que la copie vous a été remise. Elle sera ensuite supprimée le 17/12/2026 ; vous pourrez en demander une nouvelle.</p>' + S24));
+    },
+    M5: function () {
+      return msShell('Ordinateur · /dashboard · titulaire, échec de la préparation', MK2, 'Jean Morel',
+        memberCard('<span class="badge badge-destructive">En échec</span>',
+          pairs([['Demandée le', '10/12/2026 à 09:14'], ['Échec le', '10/12/2026 à 09:19']]) +
+          ERR('Votre copie n’a pas pu être préparée.', 'Aucune donnée n’a été modifiée : rien n’est perdu. Demandez-la de nouveau ; si l’échec se répète, écrivez au bureau.') +
+          '<div class="actions"><span class="btn btn-outline">Demander de nouveau</span></div>'));
+    },
+    M6: function () {
+      return msShell('Ordinateur · /dashboard · lecture de l’état en cours', MK2, 'Jean Morel',
+        '<section class="card" aria-busy="true" aria-label="Chargement de votre copie de données"><h2>Copie de mes données</h2><div class="sk" style="width:80%"></div><div class="sk" style="width:65%"></div><div class="sk" style="width:45%"></div></section>');
+    },
+    B1: function () {
+      return boShell('Ordinateur · /bureau/proprietaires/[id] · aucune demande', 'Jean Morel',
+        bureauCard('', B_INTRO + B_COVER + bForm() + history([ONLINE_ROW].slice(0, 0))));
+    },
+    B2: function () {
+      return boShell('Ordinateur · /bureau/proprietaires/[id] · fiche sans compte, date dans le futur', 'Henri Vidal',
+        bureauCard('', '<div class="alert err" role="alert" tabindex="-1">' + ico('alert') + '<div class="body"><strong>La demande n’a pas été enregistrée.</strong><ul><li><a class="lnk" href="#recv">Demande reçue le : la date ne peut pas être après aujourd’hui.</a></li></ul></div></div>' +
+          B_INTRO + B_COVER_NONE + bForm(true) + history([])));
+    },
+    B3: function () {
+      return boShell('Ordinateur · /bureau/proprietaires/[id] · juste après « Produire la copie complète »', 'Jean Morel',
+        bureauCard('<span class="badge badge-secondary">En préparation</span>',
+          SUCCESS('Copie demandée.', 'Elle se prépare en arrière-plan. Vous recevrez un email quand elle sera prête ; elle se télécharge depuis cette fiche.') +
+          pairs([['Demande reçue le', '08/12/2026'], ['Reçue par', 'Courrier', true], ['Enregistrée le', '10/12/2026 à 10:02'], ['Par', 'Claire Martin', true]]) +
+          '<p>La copie complète se prépare : 2 fiches, notes et échanges compris.</p>' +
+          history([['08/12/2026', 'Courrier', DASH, DASH, '<span class="badge badge-secondary">En préparation</span>'], ONLINE_ROW])));
+    },
+    B4: function () {
+      return boShell('Ordinateur · /bureau/proprietaires/[id] · copie prête, pas encore remise', 'Jean Morel',
+        bureauCard('<span class="badge badge-outline">Prête</span>',
+          pairs([['Demande reçue le', '08/12/2026'], ['Reçue par', 'Courrier', true], ['Prête le', '10/12/2026 à 10:09'], ['Taille', '21 Mo'], ['Disponible jusqu’au', '17/12/2026'], ['Par', 'Claire Martin', true]]) +
+          '<p class="meta">Fichier <span class="data">copie-donnees-2026-12-10.zip</span></p>' +
+          '<div class="actions"><span class="btn btn-outline">' + ico('download') + 'Télécharger la copie</span><span class="btn btn-outline">Marquer comme remise</span></div>' +
+          '<p class="meta">Le délai légal court jusqu’à la remise au membre. Une fois la copie remise, par courrier ou en main propre, enregistrez-en la date.</p>' +
+          history([['08/12/2026', 'Courrier', '10/12/2026', DASH, '<span class="badge badge-outline">Prête</span>'], ONLINE_ROW])));
+    },
+    B5: function () {
+      return boShell('Ordinateur · /bureau/proprietaires/[id] · dialog « Marquer comme remise »', 'Jean Morel',
+        bureauCard('<span class="badge badge-outline">Prête</span>', pairs([['Demande reçue le', '08/12/2026'], ['Prête le', '10/12/2026 à 10:09']])),
+        '<div class="veil"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="d-h"><h2 id="d-h">Marquer la copie comme remise</h2>' +
+        '<p class="meta">Copie demandée le 08/12/2026 par courrier.</p>' +
+        dateField('dlv', 'Remise le', '10/12/2026', 'Ni après aujourd’hui, ni avant le 08/12/2026.') +
+        '<span class="tbd" style="align-self:flex-start;border:0">' + radios('Remise', ['Par courrier', 'En main propre'], 1) + '</span>' +
+        '<div class="actions"><span class="btn btn-default">Enregistrer la remise</span><span class="btn btn-outline">Annuler</span></div></div></div>');
+    },
+    B6: function () {
+      return boShell('Ordinateur · /bureau/proprietaires/[id] · copie remise', 'Jean Morel',
+        bureauCard('<span class="badge badge-outline">Remise</span>',
+          SUCCESS('Remise enregistrée.', 'La copie demandée le 08/12/2026 a été remise le 10/12/2026, en main propre.') +
+          pairs([['Demande reçue le', '08/12/2026'], ['Prête le', '10/12/2026 à 10:09'], ['Remise le', '10/12/2026'], ['Remise', 'En main propre', true]]) +
+          B_COVER + bForm() +
+          history([['08/12/2026', 'Courrier', '10/12/2026', '<span class="data" style="font-size:17px">10/12/2026</span> <span class="meta">en main propre</span>', '<span class="badge badge-outline">Remise</span>'], ONLINE_ROW])));
+    },
+    B7: function () {
+      return boShell('Ordinateur · /bureau/proprietaires/[id] · échec de la préparation', 'Jean Morel',
+        bureauCard('<span class="badge badge-destructive">En échec</span>',
+          pairs([['Demande reçue le', '08/12/2026'], ['Reçue par', 'Courrier', true], ['Échec le', '10/12/2026 à 10:05']]) +
+          ERR('La copie n’a pas pu être préparée.', 'La demande du 08/12/2026 reste enregistrée ; aucune donnée n’a été modifiée : rien n’est perdu. Relancez la copie ; si l’échec se répète, prévenez l’équipe technique de la plateforme.') +
+          '<div class="actions"><span class="btn btn-outline">Relancer la copie</span></div>' +
+          history([['08/12/2026', 'Courrier', DASH, DASH, '<span class="badge badge-destructive">En échec</span>'], ONLINE_ROW])));
+    },
+    B8: function () {
+      return boShell('Ordinateur · /bureau/proprietaires/[id] · lecture de l’état en cours', 'Jean Morel',
+        '<section class="card bureau" aria-busy="true" aria-label="Chargement de la copie des données"><h2>Copie des données</h2><div class="sk" style="width:85%"></div><div class="sk" style="width:60%"></div><div class="sk" style="width:70%"></div></section>');
+    }
+  };
+
+  document.querySelectorAll('.frame[data-plate]').forEach(function (f) { f.innerHTML = plates[f.getAttribute('data-plate')](); });
+  document.querySelectorAll('.frame.desktop').forEach(function (desktop) {
+    var mobile = desktop.cloneNode(true);
+    mobile.className = 'frame mobile';
+    var cap = mobile.querySelector('.frame-cap');
+    if (cap) cap.textContent = cap.textContent.replace(/^[^·]+/, 'Mobile 390 px ');
+    desktop.parentNode.appendChild(mobile);
+  });
+
+  /* ---------- Emails ---------- */
+  var MAILS = {
+    member: {
+      subject: 'ASL Rives Vertes — votre copie de données est prête',
+      preview: 'Elle se télécharge depuis votre espace membre jusqu’au 17/12/2026',
+      title: 'Votre copie de données est prête',
+      body: ['La copie des données que vous avez demandée le 10/12/2026 est prête.',
+        'Pour la télécharger, ouvrez votre espace membre : une connexion vous sera demandée. Elle reste disponible jusqu’au 17/12/2026 ; vous pourrez ensuite en demander une nouvelle.',
+        'Les notes et échanges que le bureau consigne sur votre fiche n’y figurent pas : pour les obtenir, adressez-vous au bureau.'],
+      button: 'Ouvrir mon espace', url: 'https://rives-vertes.fr/dashboard',
+      footer: 'Cet email vous est envoyé parce que vous avez demandé une copie de vos données sur le site de Rives Vertes.'
+    },
+    bureau: {
+      subject: 'ASL Rives Vertes — copie des données de Jean Morel prête',
+      preview: 'Téléchargez-la depuis sa fiche, puis enregistrez la date de sa remise',
+      title: 'La copie des données est prête',
+      body: ['La copie complète des données de Jean Morel, demandée le 08/12/2026 par courrier, est prête.',
+        'Elle se télécharge depuis sa fiche dans l’espace bureau, jusqu’au 17/12/2026 : une connexion vous sera demandée. Une fois la copie remise, enregistrez-en la date sur la fiche.'],
+      button: 'Ouvrir la fiche', url: 'https://rives-vertes.fr/bureau/proprietaires/…',
+      footer: 'Cet email vous est envoyé parce que vous avez produit une copie des données d’un membre sur le site de Rives Vertes.'
+    }
+  };
+  function mail(m, dark, narrow, cap) {
+    return '<div class="mailbox' + (narrow ? ' narrow' : '') + '"><div class="frame-cap">' + cap + '</div><div class="mail' + (dark ? ' dark' : '') + '">' +
+      '<div class="subj">Objet : <b>' + m.subject + '</b><br>Pré-en-tête : ' + m.preview + '</div>' +
+      '<div class="mh"><span class="lg" role="img" aria-label="Rives Vertes">RV</span>Rives Vertes</div>' +
+      '<div class="mb"><h1>' + m.title + '</h1>' + m.body.map(function (p) { return '<p>' + p + '</p>'; }).join('') +
+      '<a class="mbtn" href="#">' + m.button + '</a><p>Ou recopiez cette adresse : <a class="murl" href="#">' + m.url + '</a></p></div>' +
+      '<div class="mf">' + m.footer + '</div></div></div>';
+  }
+  document.querySelectorAll('[data-mail]').forEach(function (box) {
+    var m = MAILS[box.getAttribute('data-mail')];
+    box.innerHTML = mail(m, false, false, 'Clair · 600 px') + mail(m, true, false, 'Sombre forcé (§5.2) · 600 px') +
+      (box.getAttribute('data-mail') === 'member' ? mail(m, false, true, 'Client mobile · 390 px') : '');
+  });
+</script>
+</body>
+</html>

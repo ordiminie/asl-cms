@@ -110,7 +110,7 @@ const normalizedColumnOf = (column: ExportCatalogColumn): SQL | null => {
   return null
 }
 
-const selectedColumnOf = (column: ExportCatalogColumn): SQL => {
+export const selectedColumnOf = (column: ExportCatalogColumn): SQL => {
   const normalized = normalizedColumnOf(column)
   return normalized
     ? sql`${normalized} as ${sql.identifier(column.name)}`

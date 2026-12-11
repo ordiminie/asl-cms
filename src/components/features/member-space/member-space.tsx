@@ -9,6 +9,9 @@ import Link from 'next/link'
 import {useFormatter, useTranslations} from 'next-intl'
 import {type ReactNode, Suspense, use, useId} from 'react'
 
+import type {MemberDataCopyActionResult} from '@/components/features/member-data-copy/member-data-copy-action-types'
+import {MyDataCopyCard} from '@/components/features/member-data-copy/my-data-copy-card'
+import {MyDataCopySkeleton} from '@/components/features/member-data-copy/my-data-copy-skeleton'
 import type {MyContactFormAction} from '@/components/features/member-profile/member-profile-form-validation'
 import {Alert, AlertDescription} from '@/components/ui/alert'
 import {
@@ -23,6 +26,7 @@ import {formatContentDate} from '@/lib/cms/format-content-date'
 import {lastOwnershipDayOf} from '@/services/rules/parcel-ownership-rules'
 import type {MyClassifiedAdsSummaryDTO} from '@/services/types/domain/classified-ad-types'
 import type {MyIncidentReportDTO} from '@/services/types/domain/incident-report-types'
+import type {MyDataCopyDTO} from '@/services/types/domain/member-data-copy-types'
 import type {MyMemberDocumentDTO} from '@/services/types/domain/member-document-types'
 import type {MyEmailsDTO} from '@/services/types/domain/member-email-types'
 import {isOwnershipBeforeImport} from '@/services/types/domain/member-import-types'
@@ -66,6 +70,12 @@ import {
 
 const HEADING_CLASS = 'font-serif text-3xl font-semibold tracking-tight'
 
+/** Les deux actions de « Copie de mes données » (s40). */
+export type MyDataCopyActions = {
+  requestAction: () => Promise<MemberDataCopyActionResult>
+  retryAction: (copyId: string) => Promise<MemberDataCopyActionResult>
+}
+
 /**
  * « Mes terrains » (s53), « Ma consommation d'eau » (s18, avec parcelles
  * seulement), « Mes factures » (s19), « Mes coordonnees »,
@@ -92,6 +102,8 @@ export function MemberSpace({
   sharedDocumentsPromise,
   memberDocumentsPromise,
   classifiedAdsPromise,
+  dataCopyPromise,
+  dataCopyActions,
 }: {
   landsPromise: Promise<MyLandsDTO | undefined>
   contactPromise: Promise<MyContactDTO | undefined>
@@ -122,6 +134,12 @@ export function MemberSpace({
    * « complet » et « sans parcelle », jamais sans fiche.
    */
   classifiedAdsPromise: Promise<MyClassifiedAdsSummaryDTO | undefined>
+  /**
+   * « Copie de mes données » (s40) : derniere carte metier, juste avant la
+   * securite, dans les etats « complet » et « sans parcelle » ; lue a part.
+   */
+  dataCopyPromise: Promise<MyDataCopyDTO | undefined>
+  dataCopyActions: MyDataCopyActions
 }) {
   const lands = use(landsPromise)
   const contact = use(contactPromise)
@@ -154,6 +172,7 @@ export function MemberSpace({
         <MyReports reportsPromise={reportsPromise} sent={reportSent} />
         <MyQuestionCard sent={questionSent} />
         <MyClassifiedAds promise={classifiedAdsPromise} />
+        <MyDataCopy promise={dataCopyPromise} actions={dataCopyActions} />
       </MemberSpaceWithoutParcels>
     )
   }
@@ -177,9 +196,41 @@ export function MemberSpace({
       <MyReports reportsPromise={reportsPromise} sent={reportSent} />
       <MyQuestionCard sent={questionSent} />
       <MyClassifiedAds promise={classifiedAdsPromise} />
+      <MyDataCopy promise={dataCopyPromise} actions={dataCopyActions} />
       <SecurityCard />
     </div>
   )
+}
+
+/**
+ * « Copie de mes données » (s40) : lue a part, derriere son propre
+ * `<Suspense>` (M6) ; rien sans espace membre.
+ */
+function MyDataCopy({
+  promise,
+  actions,
+}: {
+  promise: Promise<MyDataCopyDTO | undefined>
+  actions: MyDataCopyActions
+}) {
+  return (
+    <Suspense fallback={<MyDataCopySkeleton />}>
+      <MyDataCopyContent promise={promise} actions={actions} />
+    </Suspense>
+  )
+}
+
+function MyDataCopyContent({
+  promise,
+  actions,
+}: {
+  promise: Promise<MyDataCopyDTO | undefined>
+  actions: MyDataCopyActions
+}) {
+  const status = use(promise)
+  if (!status) return null
+
+  return <MyDataCopyCard status={status} {...actions} />
 }
 
 /**

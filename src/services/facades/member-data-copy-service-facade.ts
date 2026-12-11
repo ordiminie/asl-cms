@@ -1,0 +1,16 @@
+import memberDataCopyServiceInterceptor from './interceptors/member-data-copy-service-logger-interceptor'
+
+export const requestMyDataCopyService =
+  memberDataCopyServiceInterceptor.requestMyDataCopyService
+export const getMyDataCopyStatusService =
+  memberDataCopyServiceInterceptor.getMyDataCopyStatusService
+export const requestMemberDataCopyService =
+  memberDataCopyServiceInterceptor.requestMemberDataCopyService
+export const getMemberDataCopyPanelService =
+  memberDataCopyServiceInterceptor.getMemberDataCopyPanelService
+export const retryMemberDataCopyService =
+  memberDataCopyServiceInterceptor.retryMemberDataCopyService
+export const recordMemberDataCopyDeliveryService =
+  memberDataCopyServiceInterceptor.recordMemberDataCopyDeliveryService
+export const openMemberDataCopyArchiveService =
+  memberDataCopyServiceInterceptor.openMemberDataCopyArchiveService

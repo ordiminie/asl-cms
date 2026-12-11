@@ -101,3 +101,15 @@ export const DATA_EXPORT_BUILD_JOB_KIND = 'data_export.build'
  * `payload` : l'identifiant de génération.
  */
 export const DATA_EXPORT_PURGE_JOB_KIND = 'data_export.purge'
+
+/**
+ * La génération de la copie des données d'un membre (s40, ADR 089). Clé et
+ * `payload` : l'identifiant de la copie, jamais un contenu.
+ */
+export const MEMBER_DATA_COPY_BUILD_JOB_KIND = 'member_data_copy.build'
+
+/**
+ * La purge de l'archive d'une copie à son échéance (s40, ADR 089). Clé et
+ * `payload` : l'identifiant de la copie ; la ligne de trace reste.
+ */
+export const MEMBER_DATA_COPY_PURGE_JOB_KIND = 'member_data_copy.purge'

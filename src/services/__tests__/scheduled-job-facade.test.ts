@@ -28,6 +28,12 @@ vi.mock('../data-export-service', () => ({
     'data_export.purge': vi.fn(),
   },
 }))
+vi.mock('../member-data-copy-service', () => ({
+  memberDataCopyScheduledJobHandlers: {
+    'member_data_copy.build': vi.fn(),
+    'member_data_copy.purge': vi.fn(),
+  },
+}))
 vi.mock('../campaign-service', () => ({
   deliverCampaignPartService: vi.fn(),
   campaignScheduledJobHandlers: {
@@ -39,6 +45,7 @@ import {campaignScheduledJobHandlers} from '../campaign-service'
 import {dataExportScheduledJobHandlers} from '../data-export-service'
 import {emailScheduledJobHandlers} from '../email-service'
 import * as scheduledJobFacade from '../facades/scheduled-job-service-facade'
+import {memberDataCopyScheduledJobHandlers} from '../member-data-copy-service'
 import {pennylaneSyncScheduledJobHandlers} from '../pennylane-sync-service'
 import {runDueScheduledJobsService} from '../scheduled-job-service'
 import {unpaidReminderScheduledJobHandlers} from '../unpaid-reminder-service'
@@ -118,6 +125,21 @@ describe('façade du planificateur (s26, ADR 052)', () => {
             dataExportScheduledJobHandlers['data_export.build'],
           'data_export.purge':
             dataExportScheduledJobHandlers['data_export.purge'],
+        }),
+      })
+    )
+  })
+
+  it('enregistre la génération et la purge de la copie de membre : sans elles, la copie ne serait jamais prête ni purgée (s40)', async () => {
+    await scheduledJobFacade.runDueScheduledJobsService(NOW)
+
+    expect(runDueScheduledJobsService).toHaveBeenCalledWith(
+      expect.objectContaining({
+        handlers: expect.objectContaining({
+          'member_data_copy.build':
+            memberDataCopyScheduledJobHandlers['member_data_copy.build'],
+          'member_data_copy.purge':
+            memberDataCopyScheduledJobHandlers['member_data_copy.purge'],
         }),
       })
     )

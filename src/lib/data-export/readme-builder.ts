@@ -5,7 +5,7 @@ import {CSV_BOM, CSV_LINE_END} from './csv-writer'
  * chaque fichier et chaque colonne, exclusions avec leurs motifs, fichiers
  * introuvables, dates de début et de fin. Fonction pure : les textes viennent
  * de `messages/fr.json` (`DataExport.readme`) par le traducteur reçu.
- * Réutilisé par s40.
+ * Réutilisé par s40 : textes d'un autre namespace, notes facultatives.
  */
 
 export type ReadmeTranslator = (
@@ -31,6 +31,13 @@ export type ReadmeInput = {
   excludedColumns: readonly {table: string; column: string; reason: string}[]
   undeclaredSensitiveColumns: readonly {table: string; column: string}[]
   missingFiles: readonly string[]
+  /** Copie de membre (s40) : notes rendues après l'introduction. */
+  introNotes?: readonly string[]
+  /**
+   * Copie de membre (s40) : notes des fichiers d'origine, à la place de la
+   * note sur les modèles de documents de l'export d'association.
+   */
+  originalFilesNotes?: readonly string[]
 }
 
 const listOrNone = (t: ReadmeTranslator, items: readonly string[]): string[] =>
@@ -84,6 +91,7 @@ export const buildReadme = (input: ReadmeInput): string => {
   const lines = [
     ...section(t('title', {name: input.associationName}), [
       t('intro'),
+      ...(input.introNotes ?? []),
       '',
       t('notAtomic', {
         startedAt: input.startedAt.toISOString(),
@@ -97,7 +105,7 @@ export const buildReadme = (input: ReadmeInput): string => {
     ...section(t('filesTitle'), fileLines(t, input.files)),
     ...section(t('originalFilesTitle'), [
       t('originalFiles'),
-      t('documentTemplatesNoFile'),
+      ...(input.originalFilesNotes ?? [t('documentTemplatesNoFile')]),
     ]),
     ...section(t('missingFilesTitle'), [
       ...(input.missingFiles.length === 0

@@ -68,3 +68,54 @@ export const deleteDataExportArchive = async (
   await rm(target, {force: true})
   await rm(`${target}.part`, {force: true})
 }
+
+const MEMBER_COPIES_DIRECTORY = 'member-copies'
+
+/**
+ * Le chemin de l'archive d'une copie de membre (s40, choix 8) :
+ * `{racine}/{organisation}/member-copies/{copie}.zip`, sous-répertoire
+ * dédié, séparé structurellement des archives d'association. Mêmes gardes
+ * UUID et même confinement.
+ */
+export const memberDataCopyArchivePathOf = (
+  organizationId: string,
+  copyId: string,
+  root: string = env.DATA_EXPORT_ROOT
+): string => {
+  assertUuid(organizationId, 'organisation')
+  assertUuid(copyId, 'copie')
+  const base = path.resolve(root, organizationId, MEMBER_COPIES_DIRECTORY)
+  const target = path.resolve(base, `${copyId}.zip`)
+  if (!target.startsWith(`${base}${path.sep}`)) {
+    throw new Error("Chemin d'archive hors de la racine des copies")
+  }
+  return target
+}
+
+/** Ouvre la copie en flux, avec sa taille ; `null` si elle est absente. */
+export const openMemberDataCopyArchive = async (
+  organizationId: string,
+  copyId: string,
+  root: string = env.DATA_EXPORT_ROOT
+): Promise<DataExportArchive | null> => {
+  const target = memberDataCopyArchivePathOf(organizationId, copyId, root)
+  try {
+    const handle = await open(target, 'r')
+    const {size} = await handle.stat()
+    return {stream: handle.createReadStream(), byteSize: size}
+  } catch (error) {
+    if (isMissing(error)) return null
+    throw error
+  }
+}
+
+/** Efface la copie et sa partie éventuelle ; sans effet si absentes. */
+export const deleteMemberDataCopyArchive = async (
+  organizationId: string,
+  copyId: string,
+  root: string = env.DATA_EXPORT_ROOT
+): Promise<void> => {
+  const target = memberDataCopyArchivePathOf(organizationId, copyId, root)
+  await rm(target, {force: true})
+  await rm(`${target}.part`, {force: true})
+}

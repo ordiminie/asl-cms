@@ -115,3 +115,33 @@ describe('buildReadme — README.txt (ADR 084 §8)', () => {
     expect(text).toContain('2026-12-09T07:04:30.000Z')
   })
 })
+
+describe('buildReadme — notes facultatives de la copie de membre (s40, choix 11)', () => {
+  it('sans notes : le README de s38 est inchangé', () => {
+    const text = buildReadme(input())
+
+    expect(text).toContain(messages.DataExport.readme.intro)
+    expect(text).toContain(messages.DataExport.readme.documentTemplatesNoFile)
+    expect(
+      buildReadme({...input(), introNotes: [], originalFilesNotes: undefined})
+    ).toBe(text)
+  })
+
+  it('rend les notes d’introduction après l’introduction, et remplace la note des fichiers d’origine', () => {
+    const text = buildReadme({
+      ...input(),
+      introNotes: ['Fiches couvertes : Fiche Un.', 'Fil du bureau exclu.'],
+      originalFilesNotes: ['Les PDF des factures se lisent dans Mes factures.'],
+    })
+
+    const intro = text.indexOf(messages.DataExport.readme.intro)
+    const note = text.indexOf('Fiches couvertes : Fiche Un.')
+    expect(intro).toBeGreaterThanOrEqual(0)
+    expect(note).toBeGreaterThan(intro)
+    expect(text).toContain('Fil du bureau exclu.')
+    expect(text).toContain('Les PDF des factures se lisent dans Mes factures.')
+    expect(text).not.toContain(
+      messages.DataExport.readme.documentTemplatesNoFile
+    )
+  })
+})
