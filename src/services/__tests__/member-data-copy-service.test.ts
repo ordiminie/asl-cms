@@ -84,6 +84,7 @@ import {
   openMemberDataCopyArchive,
 } from '@/lib/data-export/archive-storage'
 
+import {getActingContext, getAuthUser} from '../authentication/auth-service'
 import {AuthorizationError} from '../errors/authorization-error'
 import {MemberDataCopySubjectDeletedError} from '../errors/member-data-copy-errors'
 import {NotFoundError} from '../errors/not-found-error'
@@ -753,4 +754,96 @@ describe('openMemberDataCopyArchiveService — téléchargement (choix 5 et 7)',
       expect(openMemberDataCopyArchive).not.toHaveBeenCalled()
     }
   )
+})
+
+describe('session à la place d’un compte — auteur effectif et livraison (s41, ADR 090)', () => {
+  const SUPPORT = {id: 'superadmin', name: 'Zoé Support'}
+  const actingScopes: (string | undefined)[] = []
+
+  const actingAs = (impersonator?: {id: string; name: string}) =>
+    vi.mocked(getActingContext).mockImplementation(async () => {
+      actingScopes.push(scope.current)
+      const user = await getAuthUser()
+      return user ? {user, impersonator} : undefined
+    })
+
+  beforeEach(() => {
+    actingScopes.length = 0
+  })
+
+  afterEach(() => {
+    vi.mocked(getActingContext).mockReset()
+  })
+
+  it('[BUREAU] demande de copie à la place du bureau : le SuperAdmin est le demandeur, lu hors scope', async () => {
+    await setupAuthUserMocked(withRole('board'))
+    actingAs(SUPPORT)
+
+    await requestMemberDataCopyService(ORG, PROFILE, BUREAU_INPUT)
+
+    const [insert] = vi.mocked(insertMemberDataCopyTxnDao).mock.calls[0]
+    expect(insert).toMatchObject({requesterUserId: SUPPORT.id})
+    expect(actingScopes).toEqual([undefined])
+  })
+
+  it('[BUREAU] remise enregistrée à la place du bureau : le SuperAdmin est l’auteur, lu hors scope', async () => {
+    await setupAuthUserMocked(withRole('board'))
+    actingAs(SUPPORT)
+    vi.mocked(getMemberDataCopyDao).mockResolvedValue(
+      copyRow({channel: 'mail', subjectMemberProfileId: PROFILE})
+    )
+    vi.mocked(recordMemberDataCopyDeliveryDao).mockResolvedValue(true)
+
+    await recordMemberDataCopyDeliveryService(ORG, COPY, {
+      deliveredOn: TODAY,
+      mode: 'mail',
+    })
+
+    expect(recordMemberDataCopyDeliveryDao).toHaveBeenCalledWith(
+      expect.objectContaining({byUserId: SUPPORT.id})
+    )
+    expect(actingScopes).toEqual([undefined])
+  })
+
+  it('[MEMBRE] demande en ligne à la place du membre : le demandeur reste le compte vu (clé fonctionnelle)', async () => {
+    await setupAuthUserMocked(withRole('member'))
+    actingAs(SUPPORT)
+
+    await requestMyDataCopyService(ORG)
+
+    const [insert] = vi.mocked(insertMemberDataCopyTxnDao).mock.calls[0]
+    expect(insert).toMatchObject({requesterUserId: userTest.id})
+  })
+
+  it('[MEMBRE] téléchargement à la place du membre : l’archive est rendue, la livraison n’est pas posée', async () => {
+    await setupAuthUserMocked(withRole('member'))
+    actingAs(SUPPORT)
+    vi.mocked(openMemberDataCopyArchive).mockResolvedValue({
+      stream: Readable.from(['zip']),
+      byteSize: 3,
+    })
+    vi.mocked(getMemberDataCopyDao).mockResolvedValue(copyRow())
+
+    const file = await openMemberDataCopyArchiveService(ORG, COPY)
+
+    expect(file.fileName).toBe('copie-donnees-2026-12-08.zip')
+    expect(markDownloadedMemberDataCopyDao).not.toHaveBeenCalled()
+    expect(actingScopes).toEqual([undefined])
+  })
+
+  it('[MEMBRE] hors session à la place : le premier téléchargement pose la livraison', async () => {
+    await setupAuthUserMocked(withRole('member'))
+    actingAs()
+    vi.mocked(openMemberDataCopyArchive).mockResolvedValue({
+      stream: Readable.from(['zip']),
+      byteSize: 3,
+    })
+    vi.mocked(getMemberDataCopyDao).mockResolvedValue(copyRow())
+
+    await openMemberDataCopyArchiveService(ORG, COPY)
+
+    expect(markDownloadedMemberDataCopyDao).toHaveBeenCalledWith(
+      expect.objectContaining({requesterUserId: userTest.id})
+    )
+  })
 })

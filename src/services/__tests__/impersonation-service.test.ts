@@ -128,10 +128,43 @@ describe('openImpersonationService (s48)', () => {
       adminName: 'Zoé',
       targetUserId: TARGET_ID,
       targetName: 'Claire Montel',
+      targetRole: 'owner',
       sessionId: 'session-imitee',
       reason: 'Passation bloquée',
     })
   })
+
+  it.each(['owner', 'board', 'member'] as const)(
+    'copie dans la trace d’ouverture le rôle du compte visé (%s, s41)',
+    async (role) => {
+      vi.mocked(getUserByIdDao).mockResolvedValue(
+        target({
+          organizations: [
+            {
+              id: 'other-membership',
+              organizationId: OTHER_ORG_ID,
+              userId: TARGET_ID,
+              role: role === 'owner' ? 'member' : 'owner',
+              createdAt: new Date(),
+            },
+            {
+              id: 'membership',
+              organizationId: ORG_ID,
+              userId: TARGET_ID,
+              role,
+              createdAt: new Date(),
+            },
+          ],
+        })
+      )
+
+      await open()
+
+      expect(insertImpersonationEventDao).toHaveBeenCalledWith(
+        expect.objectContaining({kind: 'opened', targetRole: role})
+      )
+    }
+  )
 
   it('atterrit dans l’espace membre pour un simple membre', async () => {
     vi.mocked(getUserByIdDao).mockResolvedValue(
@@ -333,9 +366,48 @@ describe('stopImpersonationService (s48)', () => {
       adminName: 'Zoé',
       targetUserId: TARGET_ID,
       targetName: 'Claire Montel',
+      targetRole: 'owner',
       sessionId: 'session-imitee',
       reason: null,
     })
+  })
+
+  it('copie dans la trace de sortie le rôle courant du compte vu (s41)', async () => {
+    const viewed = target({
+      organizations: [
+        {
+          id: 'membership',
+          organizationId: ORG_ID,
+          userId: TARGET_ID,
+          role: 'board',
+          createdAt: new Date(),
+        },
+      ],
+    })
+    vi.mocked(getActingContext).mockResolvedValue({
+      user: viewed,
+      impersonator: {id: SUPPORT_ID, name: 'Zoé'},
+    })
+
+    await stopImpersonationService()
+
+    expect(insertImpersonationEventDao).toHaveBeenCalledWith(
+      expect.objectContaining({kind: 'closed', targetRole: 'board'})
+    )
+  })
+
+  it('appartenance absente à la sortie : rôle nul, la trace est écrite', async () => {
+    vi.mocked(getActingContext).mockResolvedValue({
+      user: target({organizations: []}),
+      impersonator: {id: SUPPORT_ID, name: 'Zoé'},
+    })
+
+    expect(await stopImpersonationService()).toEqual(
+      expect.objectContaining({status: 'closed'})
+    )
+    expect(insertImpersonationEventDao).toHaveBeenCalledWith(
+      expect.objectContaining({kind: 'closed', targetRole: null})
+    )
   })
 
   it('hors imitation : refus, rien n’est appelé', async () => {

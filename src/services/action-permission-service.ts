@@ -7,7 +7,7 @@ import {
 import {withTenant} from '@/db/tenant-scope'
 import {isModuleEnabled} from '@/lib/helper/tenant-helper'
 
-import {getAuthUser} from './authentication/auth-service'
+import {getActingContext, getAuthUser} from './authentication/auth-service'
 import {canPerformAction} from './authorization/action-registry-authorization'
 import {AuthorizationError} from './errors/authorization-error'
 import {
@@ -36,6 +36,7 @@ import {
   ACTION_REGISTRY,
   ActionIdConst,
 } from './types/domain/action-registry-types'
+import {effectiveAuthor} from './types/domain/impersonation-types'
 import {User} from './types/domain/user-types'
 import {
   actionPermissionOrganizationIdSchema,
@@ -241,6 +242,10 @@ export const savePermissionMatrixService = async (
 
   const tenantId = parsed.data.organizationId
   const authUser = await requirePermissionsManager(tenantId)
+  const updatedBy = effectiveAuthor(
+    authUser,
+    (await getActingContext())?.impersonator
+  ).authorUserId
   const enabledModules = await enabledModulesOf(tenantId)
   assertCellsAllowed(parsed.data.cells, enabledModules)
 
@@ -256,7 +261,7 @@ export const savePermissionMatrixService = async (
           ? []
           : [{actionId: row.actionId, role: row.role, allowed: row.allowed}]
     )
-    await replaceActionOverridesTxnDao(tenantId, after, authUser.id)
+    await replaceActionOverridesTxnDao(tenantId, after, updatedBy)
     return {changes: changesBetween(before, after, parsed.data.cells)}
   })
 }

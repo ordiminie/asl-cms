@@ -701,6 +701,13 @@
       "when": 1796925240356,
       "tag": "0099_member_data_copy_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1797226934276,
+      "tag": "0100_serious_supreme_intelligence",
+      "breakpoints": true
     }
   ]
 }

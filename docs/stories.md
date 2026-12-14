@@ -3240,17 +3240,21 @@ d'une association **afin de** reproduire un problème signalé par le bureau san
 
 ### Acceptance criteria
 
-- [ ] Un SuperAdmin choisit une association et un rôle, et navigue avec exactement les droits de ce rôle.
-- [ ] Une bannière permanente signale la simulation en cours et permet d'en sortir depuis n'importe quelle page.
-- [ ] La simulation respecte la matrice de permissions configurée pour l'association simulée (s37), pas les droits par défaut.
-- [ ] Chaque entrée en simulation est tracée avec l'identité du SuperAdmin, l'association, le rôle et l'horodatage.
-- [ ] Cette trace est soit incluse dans l'export d'association (s38), soit **déclarée au registre des exclusions avec son motif** : le test de complétude de s39 continue de passer.
-- [ ] Aucun rôle association ne peut déclencher une simulation ; la fonction n'est pas exposée aux associations.
-- [ ] Une action d'écriture faite en simulation est attribuée dans l'historique au SuperAdmin, pas au rôle simulé.
+⚠️ **Fusionnée dans s48 par l'arbitrage du 14/12/2026 (ADR 090)** : la simulation de rôle passe par la
+session à la place d'un compte, complétée. Critères reformulés en conséquence ; rôle sans titulaire
+hors périmètre, assumé.
+
+- [x] Le SuperAdmin choisit une association et un **titulaire** du rôle voulu (écran SuperAdmin des membres, s48) et navigue avec **exactement** les droits de ce compte, matrice s37 comprise, **sans** ses réglages réservés (`editableBy: 'super_admin'`). Un rôle sans titulaire ne se simule pas (assumé).
+- [x] Une bannière permanente signale la session et permet d'en sortir depuis n'importe quelle page — acquis s48.
+- [x] La matrice de permissions configurée pour l'association s'applique (s37), pas les droits par défaut — acquis s48.
+- [x] Chaque entrée (et sortie) est tracée : SuperAdmin, association, compte visé, **rôle**, horodatage.
+- [x] Cette trace est exportée (s38) ; le test de complétude de s39 continue de passer ; la copie de s40 la classe déjà (`attached`).
+- [x] Aucun rôle d'association ne peut déclencher la session ; la fonction n'est pas exposée aux associations — acquis s48.
+- [x] **Toute** écriture faite pendant la session est attribuée au SuperAdmin (dette de l'ADR 041 §5 soldée), ou n'est pas écrite quand elle prouverait un fait que seul le compte vu peut établir.
 
 ### Dependencies
 
-s01, s03b, s24, s37a, s37b, s38, s39
+s01, s03b, s24, s37a, s37b, s38, s39, s48
 
 ### Agentic notes
 
@@ -3876,6 +3880,8 @@ ADR 039 (un seul chemin de changement de rôle, tracé).
 - **Ne pas confondre avec s41** (simulation de rôle) : s41 consulte le site avec les droits **d'un
   rôle** pour déboguer, sans personne derrière ; s48 agit **en tant qu'une personne précise**. Si
   s48 couvre le besoin de support, s41 pourra être revue (fusion ou retrait) à sa recherche.
+  → Fusion retenue le 14/12/2026 (ADR 090) : s41 complète s48 (rôle tracé, droits exacts, attribution
+  soldée).
 - **Règle transverse posée par cet arbitrage** : aucune règle métier ne limite le SuperAdmin acteur.
   Les stories suivantes vérifient, en design et en revue, qu'il garde un chemin pour agir.
 - **Ordre** : toutes les dépendances sont livrées ou en cours (s14) ; elle peut se jouer dès la
@@ -4582,7 +4588,7 @@ sans modification.
 | s38  | export-donnees                   | 4   | s01b, s02, s04, s04b, s05, s06, s07, s08, s09, s10, s12, s14, s17, s19, s23, s24, s25, s26, s27, s27b, s29, s30, s31, s32, s36, s37a, s37b, s42a, s42b, s52, s53, s54, s55 | F    |
 | s39  | completude-export                | 2   | s38                                                                                                                                                                        | F    |
 | s40  | export-membre                    | 2   | s12, s12d, s22, s23, s24, s38, s39, s53, s54                                                                                                                               | F    |
-| s41  | simulation-role                  | 2   | s01, s03b, s24, s37a, s37b, s38, s39                                                                                                                                       | F    |
+| s41  | simulation-role                  | 2   | s01, s03b, s24, s37a, s37b, s38, s39, s48                                                                                                                                  | F    |
 | s42a | invitation-individuelle          | 4   | s02, s03, s03c, s12, s12d, s52, s53, s54                                                                                                                                   | F    |
 | s42b | lancement-invitations            | 4   | s02, s13, s25, s26, s27, s27b, s28, s42a, s52, s53, s54                                                                                                                    | F    |
 | s43  | locale-unique                    | 2   | s11                                                                                                                                                                        | A    |

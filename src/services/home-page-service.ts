@@ -11,7 +11,7 @@ import {
 } from '@/db/repositories/page-repository'
 import {withTenant} from '@/db/tenant-scope'
 
-import {getAuthUser} from './authentication/auth-service'
+import {getActingContext, getAuthUser} from './authentication/auth-service'
 import {canPerformAction} from './authorization/action-registry-authorization'
 import {AuthorizationError} from './errors/authorization-error'
 import {NotFoundError} from './errors/not-found-error'
@@ -23,6 +23,7 @@ import {
   HomePageForBureauDTO,
   HomePageSaveResult,
 } from './types/domain/home-page-types'
+import {effectiveAuthor} from './types/domain/impersonation-types'
 import {PageWithBlocksDTO} from './types/domain/page-types'
 import {User} from './types/domain/user-types'
 import {
@@ -86,6 +87,10 @@ export const setHomePageService = async (input: {
 
   const {organizationId, pageId} = parsed.data
   const authUser = await requireHomePageManager(organizationId)
+  const updatedBy = authUser
+    ? effectiveAuthor(authUser, (await getActingContext())?.impersonator)
+        .authorUserId
+    : null
 
   if (pageId === null) {
     await withTenant(organizationId, () =>
@@ -108,7 +113,7 @@ export const setHomePageService = async (input: {
         organizationId,
         key: HOME_PAGE_SETTING_KEY,
         value: pageId,
-        updatedBy: authUser?.id ?? null,
+        updatedBy,
       },
     ])
     return {status: 'saved'} as const

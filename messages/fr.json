@@ -7089,7 +7089,7 @@
         "parcel": "Parcelles de l’association.",
         "parcel_ownership": "Périodes de propriété d’une parcelle par une fiche (début inclus, fin exclue).",
         "member_role_event": "Historique des attributions et retraits de rôle.",
-        "impersonation_event": "Journal des connexions du support de la plateforme à la place d’un compte de l’association.",
+        "impersonation_event": "Journal des connexions du support de la plateforme à la place d’un compte de l’association, avec le rôle du compte visé.",
         "member_note": "Notes internes du bureau et échanges avec les membres, par fiche.",
         "campaign": "Campagnes d’envoi aux membres, avec leurs statistiques d’ouverture et de clic.",
         "campaign_recipient": "Destinataires de chaque campagne et état de leur envoi.",

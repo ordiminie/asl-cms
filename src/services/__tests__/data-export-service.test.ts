@@ -55,6 +55,7 @@ import {
 } from '@/lib/data-export/archive-storage'
 import {logger} from '@/lib/logger'
 
+import {getActingContext, getAuthUser} from '../authentication/auth-service'
 import {
   getDataExportStatusService,
   openDataExportArchiveService,
@@ -343,5 +344,44 @@ describe('openDataExportArchiveService — la route de téléchargement', () => 
       })
       expect(openDataExportArchive).toHaveBeenCalledWith(ORG, GEN)
     })
+  })
+})
+
+describe('[PRÉSIDENCE] demande d’export à la place d’un compte — auteur effectif (s41, ADR 090)', () => {
+  const actingScopes: (string | undefined)[] = []
+
+  const actingAs = (impersonator?: {id: string; name: string}) =>
+    vi.mocked(getActingContext).mockImplementation(async () => {
+      actingScopes.push(scope.current)
+      const user = await getAuthUser()
+      return user ? {user, impersonator} : undefined
+    })
+
+  beforeEach(async () => {
+    actingScopes.length = 0
+    await setupAuthUserMocked(withRole('owner'))
+  })
+
+  afterEach(() => {
+    vi.mocked(getActingContext).mockReset()
+  })
+
+  it('à la place de la présidence : le SuperAdmin est le demandeur, lu hors scope', async () => {
+    actingAs({id: 'superadmin', name: 'Zoé Support'})
+
+    await requestDataExportService(ORG)
+
+    const [request] = vi.mocked(requestDataExportTxnDao).mock.calls[0]
+    expect(request).toMatchObject({requestedByUserId: 'superadmin'})
+    expect(actingScopes).toEqual([undefined])
+  })
+
+  it('hors session à la place : le compte connecté est le demandeur', async () => {
+    actingAs()
+
+    await requestDataExportService(ORG)
+
+    const [request] = vi.mocked(requestDataExportTxnDao).mock.calls[0]
+    expect(request).toMatchObject({requestedByUserId: userTest.id})
   })
 })

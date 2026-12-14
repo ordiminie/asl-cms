@@ -1,4 +1,4 @@
-import {beforeEach, describe, expect, it, vi} from 'vitest'
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 
 const scope = vi.hoisted(() => ({current: undefined as string | undefined}))
 
@@ -30,7 +30,7 @@ import {
   getPermissionMatrixService,
   savePermissionMatrixService,
 } from '../action-permission-service'
-import {getAuthUser} from '../authentication/auth-service'
+import {getActingContext, getAuthUser} from '../authentication/auth-service'
 import {AuthorizationError} from '../errors/authorization-error'
 import {getOrganizationByIdService} from '../organization-service'
 import {ActionIdConst} from '../types/domain/action-registry-types'
@@ -295,6 +295,58 @@ describe('savePermissionMatrixService (s37b, criteres 1, 3, 4)', () => {
     expect(replaceActionOverridesTxnDao).toHaveBeenCalledWith(
       ORG_ID,
       expect.anything(),
+      userTest.id
+    )
+  })
+})
+
+describe('savePermissionMatrixService — auteur effectif pendant une session à la place (s41, ADR 090)', () => {
+  const actingScopes: (string | undefined)[] = []
+
+  const actingAs = (impersonator?: {id: string; name: string}) =>
+    vi.mocked(getActingContext).mockImplementation(async () => {
+      actingScopes.push(scope.current)
+      const user = await getAuthUser()
+      return user ? {user, impersonator} : undefined
+    })
+
+  beforeEach(() => {
+    actingScopes.length = 0
+    vi.mocked(getAuthUser).mockResolvedValue(withRole('owner'))
+  })
+
+  afterEach(() => {
+    vi.mocked(getActingContext).mockReset()
+  })
+
+  it('à la place du compte vu : le SuperAdmin est l’auteur, lu avant withTenant', async () => {
+    actingAs({id: 'superadmin', name: 'Zoé Support'})
+
+    await savePermissionMatrixService(ORG_ID, {
+      cells: [boardCell('news.manage', false)],
+    })
+
+    expect(replaceActionOverridesTxnDao).toHaveBeenCalledWith(
+      ORG_ID,
+      expect.any(Array),
+      'superadmin'
+    )
+    expect(actingScopes).toEqual([undefined])
+    expect(
+      vi.mocked(getActingContext).mock.invocationCallOrder[0]
+    ).toBeLessThan(vi.mocked(withTenant).mock.invocationCallOrder.at(-1) ?? 0)
+  })
+
+  it('hors session à la place : le compte connecté est l’auteur', async () => {
+    actingAs()
+
+    await savePermissionMatrixService(ORG_ID, {
+      cells: [boardCell('news.manage', false)],
+    })
+
+    expect(replaceActionOverridesTxnDao).toHaveBeenCalledWith(
+      ORG_ID,
+      expect.any(Array),
       userTest.id
     )
   })
