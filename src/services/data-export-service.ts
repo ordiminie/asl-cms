@@ -27,7 +27,7 @@ import {PRODUCT_LOCALE} from '@/lib/helper/locale-helper'
 import {logger} from '@/lib/logger'
 
 import {getAssociationSettingsService} from './association-settings-service'
-import {getAuthUser} from './authentication/auth-service'
+import {getActingContext, getAuthUser} from './authentication/auth-service'
 import {canPerformAction} from './authorization/action-registry-authorization'
 import {canExportAssociationData} from './authorization/data-export-authorization'
 import {buildDataExportArchiveService} from './data-export-build-service'
@@ -51,6 +51,7 @@ import {
   dataExportFileNameOf,
   type DataExportStatusDTO,
 } from './types/domain/data-export-types'
+import {effectiveAuthor} from './types/domain/impersonation-types'
 import type {
   ScheduledJob,
   ScheduledJobHandlers,
@@ -324,6 +325,10 @@ export const requestDataExportService = async (
   const orgId = parseOrganizationId(organizationId)
   await requireExportRight(orgId)
   const authUser = await getAuthUser()
+  const requestedByUserId = authUser
+    ? effectiveAuthor(authUser, (await getActingContext())?.impersonator)
+        .authorUserId
+    : null
   const generationId = randomUUID()
   const now = new Date()
 
@@ -336,7 +341,7 @@ export const requestDataExportService = async (
       await requestDataExportTxnDao({
         organizationId: orgId,
         generationId,
-        requestedByUserId: authUser?.id ?? null,
+        requestedByUserId,
         requestedAt: now,
       })
       await enqueueScheduledJobTxnDao({

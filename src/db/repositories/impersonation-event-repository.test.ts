@@ -71,6 +71,42 @@ describe('insertImpersonationEventDao', () => {
       ])
     )
   })
+
+  it('écrit le rôle du compte visé dans target_role (s41, ADR 090)', async () => {
+    await insertImpersonationEventDao({
+      organizationId: ORG_ID,
+      kind: 'opened',
+      adminUserId: ADMIN_ID,
+      adminName: 'Zoé Support',
+      targetUserId: TARGET_ID,
+      targetName: 'Claire Montel',
+      targetRole: 'owner',
+      sessionId: 'session-1',
+      reason: null,
+    })
+
+    const [{sql, params}] = sent
+    expect(sql).toContain('"target_role"')
+    expect(params).toContain('owner')
+  })
+
+  it('écrit un target_role nul quand l’appartenance est inconnue', async () => {
+    await insertImpersonationEventDao({
+      organizationId: ORG_ID,
+      kind: 'closed',
+      adminUserId: ADMIN_ID,
+      adminName: 'Zoé Support',
+      targetUserId: TARGET_ID,
+      targetName: 'Claire Montel',
+      targetRole: null,
+      sessionId: 'session-1',
+      reason: null,
+    })
+
+    const [{sql, params}] = sent
+    expect(sql).toContain('"target_role"')
+    expect(params.filter((value) => value === null)).toHaveLength(2)
+  })
 })
 
 describe('traces existantes — « pour le compte de » (s48, critère 6)', () => {

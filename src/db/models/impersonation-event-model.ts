@@ -8,7 +8,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 
-import {organization, user} from './auth-model'
+import {organization, organizationRoleEnum, user} from './auth-model'
 
 export const impersonationEventKindEnum = pgEnum('impersonation_event_kind', [
   'opened',
@@ -18,7 +18,7 @@ export const impersonationEventKindEnum = pgEnum('impersonation_event_kind', [
 /**
  * Trace des sessions ouvertes par le SuperAdmin a la place d'un compte (s48,
  * ADR 041). Table metier : RLS forcee, policy `tenant_isolation` (ADR 002).
- * Stockee, sans ecran ; s38 l'exportera ou la declarera exclue.
+ * Stockee, sans ecran ; exportee par s38.
  *
  * - Une ligne par evenement : `opened` a l'ouverture, `closed` a la sortie
  *   explicite. L'expiration et la deconnexion ne sont pas tracees (ADR 041).
@@ -28,6 +28,9 @@ export const impersonationEventKindEnum = pgEnum('impersonation_event_kind', [
  *   par leur nom copie : l'historique survit a la suppression d'un compte.
  *   Jamais l'email comme identite.
  * - `reason` : motif facultatif saisi a l'ouverture (200 caracteres).
+ * - `target_role` : role du compte vise dans l'association, copie au moment
+ *   ou la ligne est ecrite (s41, ADR 090) ; nul pour l'historique anterieur
+ *   ou quand l'appartenance est introuvable.
  */
 export const impersonationEvent = pgTable(
   'impersonation_event',
@@ -47,6 +50,7 @@ export const impersonationEvent = pgTable(
       onDelete: 'set null',
     }),
     targetName: text('target_name'),
+    targetRole: organizationRoleEnum('target_role'),
     sessionId: text('session_id'),
     reason: text('reason'),
     createdAt: timestamp('created_at', {withTimezone: true})

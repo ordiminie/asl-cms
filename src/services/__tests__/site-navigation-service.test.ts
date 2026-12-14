@@ -1,4 +1,4 @@
-import {beforeEach, describe, expect, it, vi} from 'vitest'
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 
 const scope = vi.hoisted(() => ({current: undefined as string | undefined}))
 
@@ -46,8 +46,10 @@ import {
   upsertOrganizationSettingsDao,
 } from '@/db/repositories/organization-setting-repository'
 import {getPageByIdDao} from '@/db/repositories/page-repository'
+import {withTenant} from '@/db/tenant-scope'
 
 import {getAssociationSettingsService} from '../association-settings-service'
+import {getActingContext, getAuthUser} from '../authentication/auth-service'
 import {AuthorizationError} from '../errors/authorization-error'
 import {NotFoundError} from '../errors/not-found-error'
 import {ValidationParsedZodError} from '../errors/validation-error'
@@ -867,5 +869,48 @@ describe('[BUREAU] entrée libre du menu', () => {
     ).rejects.toThrow(AuthorizationError)
     expect(addMenuLinkDao).not.toHaveBeenCalled()
     expect(updateMenuLinkDao).not.toHaveBeenCalled()
+  })
+})
+
+describe('[BUREAU] saveSiteFooterService — auteur effectif pendant une session à la place (s41, ADR 090)', () => {
+  const actingScopes: (string | undefined)[] = []
+
+  const actingAs = (impersonator?: {id: string; name: string}) =>
+    vi.mocked(getActingContext).mockImplementation(async () => {
+      actingScopes.push(scope.current)
+      const user = await getAuthUser()
+      return user ? {user, impersonator} : undefined
+    })
+
+  beforeEach(() => {
+    actingScopes.length = 0
+  })
+
+  afterEach(() => {
+    vi.mocked(getActingContext).mockReset()
+  })
+
+  it('à la place du compte vu : le SuperAdmin est l’auteur, lu avant withTenant', async () => {
+    actingAs({id: 'superadmin', name: 'Zoé Support'})
+
+    await saveSiteFooterService(ORG_ID, 'Contact : bureau@example.org')
+
+    expect(upsertOrganizationSettingsDao).toHaveBeenCalledWith([
+      expect.objectContaining({updatedBy: 'superadmin'}),
+    ])
+    expect(actingScopes).toEqual([undefined])
+    expect(
+      vi.mocked(getActingContext).mock.invocationCallOrder[0]
+    ).toBeLessThan(vi.mocked(withTenant).mock.invocationCallOrder.at(-1) ?? 0)
+  })
+
+  it('hors session à la place : le compte connecté est l’auteur', async () => {
+    actingAs()
+
+    await saveSiteFooterService(ORG_ID, 'Contact : bureau@example.org')
+
+    expect(upsertOrganizationSettingsDao).toHaveBeenCalledWith([
+      expect.objectContaining({updatedBy: userTest.id}),
+    ])
   })
 })

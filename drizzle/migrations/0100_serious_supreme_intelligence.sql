@@ -1,0 +1,1 @@
+ALTER TABLE "impersonation_event" ADD COLUMN "target_role" "organization_role";

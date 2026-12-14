@@ -6,11 +6,12 @@ import {
 } from '@/db/repositories/organization-setting-repository'
 import {withTenant} from '@/db/tenant-scope'
 
-import {getAuthUser} from './authentication/auth-service'
+import {getActingContext, getAuthUser} from './authentication/auth-service'
 import {canPerformAction} from './authorization/action-registry-authorization'
 import {AuthorizationError} from './errors/authorization-error'
 import {ValidationParsedZodError} from './errors/validation-error'
 import {ActionIdConst} from './types/domain/action-registry-types'
+import {effectiveAuthor} from './types/domain/impersonation-types'
 import {
   PublicSiteAlertDTO,
   SITE_ALERT_ACTIVE_SETTING_KEY,
@@ -87,6 +88,10 @@ export const saveSiteAlertService = async (input: {
   }
 
   const authUser = await requireSiteAlertManager(parsed.data.organizationId)
+  const updatedBy = authUser
+    ? effectiveAuthor(authUser, (await getActingContext())?.impersonator)
+        .authorUserId
+    : null
 
   await withTenant(parsed.data.organizationId, () =>
     saveOrganizationSettingsTxnDao({
@@ -96,7 +101,7 @@ export const saveSiteAlertService = async (input: {
         {key: SITE_ALERT_ACTIVE_SETTING_KEY, value: String(parsed.data.active)},
       ],
       deletions: [],
-      updatedBy: authUser?.id ?? null,
+      updatedBy,
     })
   )
 }

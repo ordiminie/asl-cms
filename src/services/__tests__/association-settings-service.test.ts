@@ -1,4 +1,4 @@
-import {beforeEach, describe, expect, it, vi} from 'vitest'
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 
 const scope = vi.hoisted(() => ({current: undefined as string | undefined}))
 
@@ -28,7 +28,7 @@ import {
   getAssociationSettingsService,
   updateAssociationSettingsService,
 } from '../association-settings-service'
-import {getActingContext} from '../authentication/auth-service'
+import {getActingContext, getAuthUser} from '../authentication/auth-service'
 import {AuthorizationError} from '../errors/authorization-error'
 import {
   ACCENT_HUE_SETTING_KEY,
@@ -274,7 +274,7 @@ describe('updateAssociationSettingsService — limite et réserve réservées au
     )
   })
 
-  it('[IMPERSONATION] un SuperAdmin connecté à la place du bureau les modifie', async () => {
+  it('[IMPERSONATION] un SuperAdmin connecté à la place du bureau ne les modifie pas, rien n’est écrit (s41, ADR 090)', async () => {
     const user = withRole(UserOrganizationRoleConst.ADMIN)
     setupAuthUserMocked(user)
     vi.mocked(getActingContext).mockResolvedValue({
@@ -284,7 +284,24 @@ describe('updateAssociationSettingsService — limite et réserve réservées au
 
     await expect(
       updateAssociationSettingsService(ORG_ID, restrictedChanges)
+    ).rejects.toThrow(AuthorizationError)
+    expect(saveOrganizationSettingsTxnDao).not.toHaveBeenCalled()
+  })
+
+  it('[IMPERSONATION] un lot sans réglage réservé passe toujours', async () => {
+    const user = withRole(UserOrganizationRoleConst.ADMIN)
+    setupAuthUserMocked(user)
+    vi.mocked(getActingContext).mockResolvedValue({
+      user,
+      impersonator: {id: 'superadmin', name: 'Zoé Support'},
+    })
+
+    await expect(
+      updateAssociationSettingsService(ORG_ID, {
+        [CONTACT_EMAIL_SETTING_KEY]: 'bureau@asl.test',
+      })
     ).resolves.toEqual({status: 'saved'})
+    expect(saveOrganizationSettingsTxnDao).toHaveBeenCalledTimes(1)
   })
 
   it('[SUPER_ADMIN] une réserve qui atteint la limite enregistrée est refusée', async () => {
@@ -319,15 +336,17 @@ describe('canEditSuperAdminOnlySettingsService — qui modifie la limite et la r
     await expect(canEditSuperAdminOnlySettingsService()).resolves.toBe(false)
   })
 
-  it('[SUPER_ADMIN] oui, et pendant une session à la place d’un compte aussi', async () => {
+  it('[SUPER_ADMIN] sous son compte : oui', async () => {
     vi.mocked(getActingContext).mockResolvedValue({user: userTestSuperAdmin})
     await expect(canEditSuperAdminOnlySettingsService()).resolves.toBe(true)
+  })
 
+  it('[IMPERSONATION] à la place d’un compte : non, exactement les droits du compte vu (s41, ADR 090)', async () => {
     vi.mocked(getActingContext).mockResolvedValue({
       user: withRole(UserOrganizationRoleConst.ADMIN),
       impersonator: {id: 'superadmin', name: 'Zoé Support'},
     })
-    await expect(canEditSuperAdminOnlySettingsService()).resolves.toBe(true)
+    await expect(canEditSuperAdminOnlySettingsService()).resolves.toBe(false)
   })
 })
 
@@ -409,5 +428,52 @@ describe('updateAssociationSettingsService — variables de la relance (s29, ADR
       status: 'rejected',
       errors: {'billing.reminder.subject': {code: 'unknownVariable'}},
     })
+  })
+})
+
+describe('updateAssociationSettingsService — auteur effectif pendant une session à la place (s41, ADR 090)', () => {
+  const actingScopes: (string | undefined)[] = []
+
+  const actingAs = (impersonator?: {id: string; name: string}) =>
+    vi.mocked(getActingContext).mockImplementation(async () => {
+      actingScopes.push(scope.current)
+      const user = await getAuthUser()
+      return user ? {user, impersonator} : undefined
+    })
+
+  beforeEach(() => {
+    actingScopes.length = 0
+  })
+
+  afterEach(() => {
+    vi.mocked(getActingContext).mockReset()
+  })
+
+  it('à la place du compte vu : le SuperAdmin est l’auteur, lu avant withTenant', async () => {
+    actingAs({id: 'superadmin', name: 'Zoé Support'})
+
+    await updateAssociationSettingsService(ORG_ID, {
+      [CONTACT_EMAIL_SETTING_KEY]: 'bureau@asl.test',
+    })
+
+    expect(saveOrganizationSettingsTxnDao).toHaveBeenCalledWith(
+      expect.objectContaining({updatedBy: 'superadmin'})
+    )
+    expect(actingScopes).toEqual([undefined])
+    expect(
+      vi.mocked(getActingContext).mock.invocationCallOrder[0]
+    ).toBeLessThan(vi.mocked(withTenant).mock.invocationCallOrder.at(-1) ?? 0)
+  })
+
+  it('hors session à la place : le compte connecté est l’auteur', async () => {
+    actingAs()
+
+    await updateAssociationSettingsService(ORG_ID, {
+      [CONTACT_EMAIL_SETTING_KEY]: 'bureau@asl.test',
+    })
+
+    expect(saveOrganizationSettingsTxnDao).toHaveBeenCalledWith(
+      expect.objectContaining({updatedBy: userTest.id})
+    )
   })
 })

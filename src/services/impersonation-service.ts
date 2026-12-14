@@ -24,6 +24,7 @@ import {
   OpenImpersonationResult,
   StopImpersonationResult,
 } from './types/domain/impersonation-types'
+import {OrganizationRole} from './types/domain/organization-types'
 import {User} from './types/domain/user-types'
 import {openImpersonationServiceSchema} from './validation/impersonation-validation'
 
@@ -54,6 +55,18 @@ const isMemberOf = (account: User, organizationId: string) =>
   (account.organizations ?? []).some(
     (membership) => membership.organizationId === organizationId
   )
+
+/**
+ * Le role du compte dans l'association, copie dans la trace (s41, ADR 090) ;
+ * nul si l'appartenance est introuvable : la trace est ecrite quand meme.
+ */
+const membershipRoleOf = (
+  account: User,
+  organizationId: string
+): OrganizationRole | null =>
+  (account.organizations ?? []).find(
+    (membership) => membership.organizationId === organizationId
+  )?.role ?? null
 
 /** Le compte vise, s'il peut l'etre ; sinon le refus a rendre. */
 const checkTarget = async (
@@ -159,6 +172,7 @@ export const openImpersonationService = async (
         adminName: admin.name,
         targetUserId: target.id,
         targetName: target.name,
+        targetRole: membershipRoleOf(target, organizationId),
         sessionId: opened.sessionId,
         reason,
       })
@@ -200,6 +214,7 @@ export const stopImpersonationService =
         adminName: impersonator.name,
         targetUserId: target.id,
         targetName: target.name,
+        targetRole: membershipRoleOf(target, organizationId),
         sessionId,
         reason: null,
       })

@@ -44,7 +44,7 @@ import {PRODUCT_LOCALE} from '@/lib/helper/locale-helper'
 import {logger} from '@/lib/logger'
 
 import {getAssociationSettingsService} from './association-settings-service'
-import {getAuthUser} from './authentication/auth-service'
+import {getActingContext, getAuthUser} from './authentication/auth-service'
 import {
   canProduceMemberDataCopy,
   mayProduceMemberDataCopy,
@@ -73,6 +73,7 @@ import {
   getAccentHue,
   getDataExportRetentionDays,
 } from './types/domain/association-settings-types'
+import {effectiveAuthor} from './types/domain/impersonation-types'
 import {
   type CoveredProfileDTO,
   MEMBER_DATA_COPY_BUILD_JOB_KIND,
@@ -140,6 +141,18 @@ const requireSessionUserId = async (): Promise<string> => {
   const authUser = await getAuthUser()
   if (!authUser?.id) throw new AuthorizationError()
   return authUser.id
+}
+
+/**
+ * L'auteur effectif d'une ecriture du bureau : le SuperAdmin pendant une
+ * session a la place d'un compte (s41, ADR 090). A lire avant `withTenant` :
+ * la session passe par le pool, que le scope retient.
+ */
+const requireEffectiveAuthorId = async (): Promise<string> => {
+  const authUser = await getAuthUser()
+  if (!authUser?.id) throw new AuthorizationError()
+  return effectiveAuthor(authUser, (await getActingContext())?.impersonator)
+    .authorUserId
 }
 
 const requireProduceRight = async (organizationId: string): Promise<void> => {
@@ -734,7 +747,7 @@ export const requestMemberDataCopyService = async (
     receivedOn: string
     channel: MemberDataCopyBureauChannel
   }>(requestMemberDataCopyServiceSchema, input)
-  const userId = await requireSessionUserId()
+  const userId = await requireEffectiveAuthorId()
   const coverage = await readBureauCoverage(
     reference.organizationId,
     reference.memberProfileId
@@ -903,7 +916,7 @@ export const recordMemberDataCopyDeliveryService = async (
   )
   const orgId = reference.organizationId
   await requireProduceRight(orgId)
-  const userId = await requireSessionUserId()
+  const userId = await requireEffectiveAuthorId()
   const row = await readCopy(orgId, reference.copyId)
   const status = effectiveStatusOf(row, new Date())
   if (
@@ -945,7 +958,8 @@ const mayOpen = (
  * Sans session : `UnauthenticatedError` (401). Tout le reste (non UUID, autre
  * compte, copie du bureau par un membre, pas prête, expirée, absente du
  * disque) : `NotFoundError`. Le premier téléchargement d'une copie en ligne
- * par son demandeur trace la livraison (choix 5).
+ * par son demandeur trace la livraison (choix 5), sauf pendant une session a
+ * la place d'un compte : elle prouverait une remise au membre (s41, ADR 090).
  */
 export const openMemberDataCopyArchiveService = async (
   organizationId: string,
@@ -953,6 +967,7 @@ export const openMemberDataCopyArchiveService = async (
 ): Promise<MemberDataCopyArchiveFile> => {
   const authUser = await getAuthUser()
   if (!authUser) throw new UnauthenticatedError()
+  const impersonated = Boolean((await getActingContext())?.impersonator)
 
   const parsed = memberDataCopyReferenceSchema.safeParse({
     organizationId,
@@ -975,7 +990,7 @@ export const openMemberDataCopyArchiveService = async (
 
   const archive = await openMemberDataCopyArchive(orgId, row.id)
   if (!archive) throw new NotFoundError(ARCHIVE_NOT_FOUND)
-  if (row.channel === 'online' && !row.deliveredOn) {
+  if (row.channel === 'online' && !row.deliveredOn && !impersonated) {
     await withTenant(orgId, () =>
       markDownloadedMemberDataCopyDao({
         id: row.id,

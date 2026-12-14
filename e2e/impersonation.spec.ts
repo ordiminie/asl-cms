@@ -21,6 +21,10 @@ import {Client} from 'pg'
  *
  * `localhost` sert TechCorp Solutions, `127.0.0.1` Marketing Pro (seed). La
  * suite e2e tourne sur un seul worker en CI. Jamais lancée en local.
+ *
+ * s41 (ADR 090) : la trace porte le rôle du compte visé ; pendant la session,
+ * exactement les droits du compte vu (réglages réservés en lecture seule,
+ * `/admin` fermé) ; une écriture de réglage est attribuée au SuperAdmin.
  */
 
 const PORT = process.env.PLAYWRIGHT_PORT ?? '3000'
@@ -42,6 +46,16 @@ const RETURNED = 'Vous êtes revenu à votre compte SuperAdmin.'
 const RUN = `${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`
 const RUN_STARTED_AT = new Date()
 const markerOf = (label: string) => `${label} s48-${RUN}`
+const s41MarkerOf = (label: string) => `${label} s41-${RUN}`
+
+/** Écran du bandeau d'alerte (s07) : une écriture de `organization_setting`. */
+const ALERT_ROUTE = '/bureau/alerte'
+const ALERT_TITLE = 'Bandeau d’alerte'
+const ALERT_BANNER_LABEL = "Alerte de l'association"
+const ALERT_SETTING_KEYS = ['site.alert_message', 'site.alert_active']
+/** Aide d'un réglage réservé au SuperAdmin, en lecture seule (s52). */
+const SUPER_ADMIN_ONLY_HELP =
+  'Réglé par l’équipe technique de la plateforme : vous ne pouvez pas le modifier.'
 
 test.use({locale: 'fr-FR'})
 test.describe.configure({mode: 'serial'})
@@ -130,6 +144,7 @@ type ImpersonationEvent = {
   admin_name: string | null
   target_user_id: string | null
   target_name: string | null
+  target_role: string | null
   session_id: string | null
   reason: string | null
 }
@@ -139,9 +154,9 @@ const impersonationEventsOf = (slug: string, targetUserId: string) =>
   inTenant(slug, async (client) => {
     const result = await client.query<ImpersonationEvent>(
       `select kind, admin_user_id, admin_name, target_user_id, target_name,
-              session_id, reason
+              target_role, session_id, reason
          from impersonation_event
-        where target_user_id = $1 and created_at >= $2
+        where target_user_id = $1::uuid and created_at >= $2::timestamptz
         order by created_at, kind desc`,
       [targetUserId, RUN_STARTED_AT]
     )
@@ -159,8 +174,65 @@ const impersonatedSessionsSince = () =>
     return Number(result.rows[0].total)
   })
 
+type AlertSettingRow = {
+  key: string
+  value: string
+  updated_by: string | null
+  updated_at: Date
+}
+
+/** Les lignes du bandeau de TechCorp avant le test d'attribution (s41). */
+let alertSnapshot: {organizationId: string; rows: AlertSettingRow[]} | null =
+  null
+
+const alertSettingsOf = (organizationId: string) =>
+  inTenant(TENANT_A_SLUG, async (client) => {
+    const result = await client.query<AlertSettingRow>(
+      `select key, value, updated_by, updated_at
+         from organization_setting
+        where organization_id = $1::uuid and key = any($2::text[])`,
+      [organizationId, ALERT_SETTING_KEYS]
+    )
+    return result.rows
+  })
+
+/** Remet le bandeau de TechCorp dans l'état d'avant le test d'attribution. */
+const restoreAlertSnapshot = async (client: Client) => {
+  if (!alertSnapshot) return
+  const {organizationId, rows} = alertSnapshot
+  for (const key of ALERT_SETTING_KEYS) {
+    const before = rows.find((row) => row.key === key)
+    if (before) {
+      await client.query(
+        `insert into organization_setting
+           (organization_id, key, value, updated_by, updated_at)
+         values ($1::uuid, $2::text, $3::text, $4::uuid, $5::timestamptz)
+         on conflict (organization_id, key) do update
+           set value = excluded.value,
+               updated_by = excluded.updated_by,
+               updated_at = excluded.updated_at`,
+        [
+          organizationId,
+          key,
+          before.value,
+          before.updated_by,
+          before.updated_at,
+        ]
+      )
+    } else {
+      await client.query(
+        `delete from organization_setting
+          where organization_id = $1::uuid and key = $2::text`,
+        [organizationId, key]
+      )
+    }
+  }
+  alertSnapshot = null
+}
+
 const cleanUpRun = () =>
   asMaintenance(async (client) => {
+    await restoreAlertSnapshot(client)
     await client.query(
       `delete from impersonation_event where created_at >= $1`,
       [RUN_STARTED_AT]
@@ -291,6 +363,7 @@ test.describe('Agir à la place d’un compte — s48', () => {
           admin_name: admin.name,
           target_user_id: member.id,
           target_name: member.name,
+          target_role: 'member',
         })
       }
       expect(events[0].reason).toBe(reason)
@@ -340,6 +413,13 @@ test.describe('Agir à la place d’un compte — s48', () => {
       await expect(bar(page)).toContainText(
         `Vous agissez à la place de ${OWNER_A.name}`
       )
+      const opened = (
+        await impersonationEventsOf(TENANT_A_SLUG, owner.id)
+      ).filter((trace) => trace.kind === 'opened')
+      expect(opened.length).toBeGreaterThan(0)
+      for (const trace of opened) {
+        expect(trace.target_role).toBe('owner')
+      }
 
       await page.goto(`${TENANT_A}/bureau/signalements/${reportId}`, {
         waitUntil: 'networkidle',
@@ -373,6 +453,105 @@ test.describe('Agir à la place d’un compte — s48', () => {
         on_behalf_of_user_id: owner.id,
         on_behalf_of_name: owner.name,
       })
+
+      await bar(page).getByRole('button', {name: BAR_EXIT}).click()
+      await expect(page).toHaveURL(/\?retour=1$/, {timeout: 15_000})
+    } finally {
+      await page.context().close()
+    }
+  })
+
+  test('s41, critère 1 — à la place de la présidence, exactement ses droits : réglages réservés en lecture seule, /admin fermé', async ({
+    browser,
+  }) => {
+    test.setTimeout(180_000)
+    const organizationId = await tenantIdOf(TENANT_A_SLUG)
+
+    const page = await passwordSession(browser, TENANT_A, SUPER_ADMIN)
+    try {
+      await membersScreenOf(page, organizationId)
+      await actAs(page, OWNER_A)
+      await expect(page).toHaveURL(`${TENANT_A}/bureau/pages`, {
+        timeout: 15_000,
+      })
+
+      await page.goto(`${TENANT_A}/bureau/reglages`, {
+        waitUntil: 'networkidle',
+      })
+      await expect(bar(page)).toBeVisible()
+      await expect(page.getByText(SUPER_ADMIN_ONLY_HELP).first()).toBeVisible({
+        timeout: 15_000,
+      })
+
+      await page.goto(`${TENANT_A}/admin`, {waitUntil: 'networkidle'})
+      await expect(
+        page.getByRole('heading', {name: /accès non autorisé/i})
+      ).toBeVisible({timeout: 15_000})
+
+      await page.goto(`${TENANT_A}/bureau/pages`, {waitUntil: 'networkidle'})
+      await bar(page).getByRole('button', {name: BAR_EXIT}).click()
+      await expect(page).toHaveURL(/\?retour=1$/, {timeout: 15_000})
+    } finally {
+      await page.context().close()
+    }
+  })
+
+  test('s41, critère 7 — un bandeau enregistré à la place de la présidence porte le SuperAdmin dans updated_by', async ({
+    browser,
+  }) => {
+    test.setTimeout(180_000)
+    const organizationId = await tenantIdOf(TENANT_A_SLUG)
+    const admin = await userOf(SUPER_ADMIN)
+    const message = s41MarkerOf('Bandeau en imitation')
+    alertSnapshot = {
+      organizationId,
+      rows: await alertSettingsOf(organizationId),
+    }
+
+    const page = await passwordSession(browser, TENANT_A, SUPER_ADMIN)
+    try {
+      await membersScreenOf(page, organizationId)
+      await actAs(page, OWNER_A)
+      await expect(page).toHaveURL(`${TENANT_A}/bureau/pages`, {
+        timeout: 15_000,
+      })
+
+      await page.goto(`${TENANT_A}${ALERT_ROUTE}`, {waitUntil: 'load'})
+      await expect(
+        page.getByRole('heading', {level: 1, name: ALERT_TITLE})
+      ).toBeVisible({timeout: 15_000})
+      await expect(async () => {
+        await page.getByLabel('Message de l’alerte').fill(message)
+        await expect(
+          page
+            .getByRole('region', {name: ALERT_BANNER_LABEL})
+            .filter({hasText: message})
+            .last()
+        ).toBeVisible({timeout: 2000})
+      }).toPass({timeout: 20_000})
+      await page
+        .getByRole('button', {name: 'Afficher le bandeau sur le site'})
+        .click()
+      await expect(page.getByRole('status')).toContainText(
+        'Bandeau affiché sur tout le site',
+        {timeout: 15_000}
+      )
+
+      const saved = await alertSettingsOf(organizationId)
+      expect(saved.map((row) => row.key).sort()).toEqual(
+        [...ALERT_SETTING_KEYS].sort()
+      )
+      for (const row of saved) {
+        expect(row.updated_by, row.key).toBe(admin.id)
+      }
+
+      // Le bandeau est retiré par l'écran (cache invalidé), puis l'état
+      // d'avant est restauré en base par `cleanUpRun`.
+      await page.getByRole('button', {name: 'Retirer le bandeau'}).click()
+      await expect(page.getByRole('status')).toContainText(
+        'Bandeau retiré du site',
+        {timeout: 15_000}
+      )
 
       await bar(page).getByRole('button', {name: BAR_EXIT}).click()
       await expect(page).toHaveURL(/\?retour=1$/, {timeout: 15_000})
@@ -463,8 +642,9 @@ test.describe('Agir à la place d’un compte — s48', () => {
     const insertedId = await inTenant(TENANT_A_SLUG, async (client) => {
       const result = await client.query<{id: string}>(
         `insert into impersonation_event
-           (organization_id, kind, admin_name, target_name)
-         values ($1, 'opened', 'Zourite Studio', $2)
+           (organization_id, kind, admin_name, target_name, target_role)
+         values ($1::uuid, 'opened', 'Zourite Studio', $2::text,
+                 'board'::organization_role)
          returning id`,
         [tenantA, marker]
       )
@@ -472,11 +652,13 @@ test.describe('Agir à la place d’un compte — s48', () => {
     })
 
     const seenFromA = await inTenant(TENANT_A_SLUG, (client) =>
-      client.query(`select id from impersonation_event where id = $1`, [
-        insertedId,
-      ])
+      client.query<{id: string; target_role: string | null}>(
+        `select id, target_role from impersonation_event where id = $1::uuid`,
+        [insertedId]
+      )
     )
     expect(seenFromA.rowCount, 'la trace existe chez TechCorp').toBe(1)
+    expect(seenFromA.rows[0].target_role).toBe('board')
 
     const seenFromB = await inTenant(TENANT_B_SLUG, async (client) => ({
       byId: await client.query(
@@ -503,8 +685,9 @@ test.describe('Agir à la place d’un compte — s48', () => {
       inTenant(TENANT_B_SLUG, (client) =>
         client.query(
           `insert into impersonation_event
-             (organization_id, kind, admin_name, target_name)
-           values ($1, 'opened', 'Zourite Studio', $2)`,
+             (organization_id, kind, admin_name, target_name, target_role)
+           values ($1::uuid, 'opened', 'Zourite Studio', $2::text,
+                   'board'::organization_role)`,
           [tenantA, marker]
         )
       )

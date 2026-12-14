@@ -31,6 +31,7 @@ import {
 } from './types/domain/association-settings-types'
 import {RoleConst} from './types/domain/auth-types'
 import {UNPAID_REMINDER_INVOICES_VARIABLE} from './types/domain/campaign-types'
+import {effectiveAuthor} from './types/domain/impersonation-types'
 import {
   associationSettingsOrganizationIdSchema,
   updateAssociationSettingsServiceSchema,
@@ -104,6 +105,10 @@ export const updateAssociationSettingsService = async (
     )
   }
 
+  const updatedBy = authUser
+    ? effectiveAuthor(authUser, (await getActingContext())?.impersonator)
+        .authorUserId
+    : null
   const tenantId = parsed.data.organizationId
   return withTenant(tenantId, async () => {
     const stored = await getOrganizationSettingsDao(tenantId)
@@ -132,7 +137,7 @@ export const updateAssociationSettingsService = async (
       organizationId: tenantId,
       upserts: validation.upserts,
       deletions: validation.deletions,
-      updatedBy: authUser?.id ?? null,
+      updatedBy,
     })
     return {status: 'saved'}
   })
@@ -147,19 +152,17 @@ const touchesSuperAdminOnlySetting = (
   )
 
 /**
- * Le SuperAdmin agit (s52, ADR 053) : connecte sous son propre compte, ou
- * pendant une session ouverte a la place d'un compte (s48 : seul un
- * SuperAdmin peut l'ouvrir). Seul lui modifie les reglages `editableBy:
- * 'super_admin'` ; la page « Reglages » les montre en lecture seule sinon.
+ * Le SuperAdmin agit sous son propre compte (s52, ADR 053). Seul lui modifie
+ * les reglages `editableBy: 'super_admin'` ; la page « Reglages » les montre en
+ * lecture seule sinon. Pendant une session a la place d'un compte, le
+ * SuperAdmin a exactement les droits du compte vu : refus (s41, ADR 090, qui
+ * remplace l'ADR 053 §7 sur ce point).
  */
 export const canEditSuperAdminOnlySettingsService =
   async (): Promise<boolean> => {
     const acting = await getActingContext()
     if (!acting) return false
-    return (
-      acting.user.role === RoleConst.SUPER_ADMIN ||
-      acting.impersonator !== undefined
-    )
+    return acting.user.role === RoleConst.SUPER_ADMIN && !acting.impersonator
   }
 
 const INVOICE_STATUS_LIST_KEYS = [
